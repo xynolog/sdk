@@ -339,7 +339,7 @@ var generated = js{
 	"context": js{
 		"focus": js{"kind": "resource", "resource": js{
 			"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "description": nil,
-			"representations": []js{{"mediaType": "text/plain", "rel": "display"}},
+			"representations": []js{{"mediaType": "text/plain", "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "rel": "display"}},
 		}},
 		"graph": js{"nodes": []any{}, "edges": []any{}}, "metadata": js{},
 	},

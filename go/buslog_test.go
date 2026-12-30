@@ -352,7 +352,7 @@ func TestWhatIsSentIsWrittenOnceInTheTraceItIsSentWith(t *testing.T) {
 		case RouteUploadResource.Path:
 			_, _ = w.Write([]byte(`{"resourceId":"res-1"}`))
 		case resourcepath.Of(RouteUploadRepresentation.Path, mustResource(t, "res-1")), resourcepath.Of(RouteUploadRepresentation.Path, mustResource(t, "res-2")):
-			_, _ = w.Write([]byte(`{"representation":{"mediaType":"text/plain","rel":"other"}}`))
+			_, _ = w.Write([]byte(`{"representation":{"mediaType":"text/plain","checksum":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","rel":"other"}}`))
 		default:
 			_, _ = w.Write([]byte(`{}`))
 		}
@@ -504,7 +504,7 @@ func TestAnUploadOneOfWhoseSourcesStatesNoLengthIsWrittenWithNoSize(t *testing.T
 		_, _ = io.Copy(io.Discard, r.Body)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusAccepted)
-		_, _ = w.Write([]byte(`{"resourceId":"res-1","representation":{"mediaType":"text/plain","rel":"other"}}`))
+		_, _ = w.Write([]byte(`{"resourceId":"res-1","representation":{"mediaType":"text/plain","checksum":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","rel":"other"}}`))
 	}))
 	defer gateway.Close()
 	transport := transportTo(gateway.URL, gateway.Client(), NewVariable("a-token"), nil)

@@ -1192,6 +1192,66 @@ public struct ArchivistDefaultEntityTypes: Codable, Sendable, Hashable {
   }
 }
 
+public struct ArchivistDerived: Codable, Sendable, Hashable {
+  public var comment: String
+  public var files: ArchivistDerivedFiles
+  public var holes: [PathHole]
+  public init(comment: String, files: ArchivistDerivedFiles, holes: [PathHole]) {
+    self.comment = comment
+    self.files = files
+    self.holes = holes
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "files", "holes"], in: "ArchivistDerived")
+    self.comment = try c.value("$comment")
+    self.files = try c.value("files")
+    self.holes = try c.value("holes")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.files, as: "files")
+    try c.encode(self.holes, as: "holes")
+  }
+}
+
+public struct ArchivistDerivedFiles: Codable, Sendable, Hashable {
+  public var view: DerivedFile
+  public var entityTypes: DerivedFile
+  public var tagSchemas: DerivedFile
+  public var profiles: DerivedFile
+  public var storageUri: DerivedFile
+  public init(
+    view: DerivedFile, entityTypes: DerivedFile, tagSchemas: DerivedFile, profiles: DerivedFile,
+    storageUri: DerivedFile
+  ) {
+    self.view = view
+    self.entityTypes = entityTypes
+    self.tagSchemas = tagSchemas
+    self.profiles = profiles
+    self.storageUri = storageUri
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["view", "entityTypes", "tagSchemas", "profiles", "storageUri"], in: "ArchivistDerivedFiles")
+    self.view = try c.value("view")
+    self.entityTypes = try c.value("entityTypes")
+    self.tagSchemas = try c.value("tagSchemas")
+    self.profiles = try c.value("profiles")
+    self.storageUri = try c.value("storageUri")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.view, as: "view")
+    try c.encode(self.entityTypes, as: "entityTypes")
+    try c.encode(self.tagSchemas, as: "tagSchemas")
+    try c.encode(self.profiles, as: "profiles")
+    try c.encode(self.storageUri, as: "storageUri")
+  }
+}
+
 public struct ArchivistEngines: Codable, Sendable, Hashable {
   public var jobs: ArchivistEnginesJobs
   public var actors: ArchivistEnginesActors
@@ -1368,152 +1428,45 @@ public enum ArchivistHealthStatus: String, Codable, Sendable, CaseIterable {
 public struct ArchivistLayout: Codable, Sendable, Hashable {
   public var comment: String
   public var folder: String
-  public var projectFile: String
-  public var stack: ArchivistLayoutStack
+  public var files: ArchivistLayoutFiles
+  public var holes: [PathHole]
+  public var stackDirectory: String
   public var streams: ArchivistLayoutStreams
-  public var chosenFiles: ArchivistLayoutChosenFiles
   public var eventFile: ArchivistLayoutEventFile
-  public var storedEvent: JSONValue
-  public var view: ArchivistLayoutView
-  public var projections: ArchivistLayoutProjections
-  public var storageUriIndex: ArchivistLayoutStorageUriIndex
   public init(
-    comment: String, folder: String, projectFile: String, stack: ArchivistLayoutStack,
-    streams: ArchivistLayoutStreams, chosenFiles: ArchivistLayoutChosenFiles,
-    eventFile: ArchivistLayoutEventFile, storedEvent: JSONValue, view: ArchivistLayoutView,
-    projections: ArchivistLayoutProjections, storageUriIndex: ArchivistLayoutStorageUriIndex
+    comment: String, folder: String, files: ArchivistLayoutFiles, holes: [PathHole],
+    stackDirectory: String, streams: ArchivistLayoutStreams, eventFile: ArchivistLayoutEventFile
   ) {
     self.comment = comment
     self.folder = folder
-    self.projectFile = projectFile
-    self.stack = stack
+    self.files = files
+    self.holes = holes
+    self.stackDirectory = stackDirectory
     self.streams = streams
-    self.chosenFiles = chosenFiles
     self.eventFile = eventFile
-    self.storedEvent = storedEvent
-    self.view = view
-    self.projections = projections
-    self.storageUriIndex = storageUriIndex
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      [
-        "$comment", "folder", "projectFile", "stack", "streams", "chosenFiles", "eventFile",
-        "storedEvent", "view", "projections", "storageUriIndex",
-      ], in: "ArchivistLayout")
+      ["$comment", "folder", "files", "holes", "stackDirectory", "streams", "eventFile"],
+      in: "ArchivistLayout")
     self.comment = try c.value("$comment")
     self.folder = try c.value("folder")
-    self.projectFile = try c.value("projectFile")
-    self.stack = try c.value("stack")
+    self.files = try c.value("files")
+    self.holes = try c.value("holes")
+    self.stackDirectory = try c.value("stackDirectory")
     self.streams = try c.value("streams")
-    self.chosenFiles = try c.value("chosenFiles")
     self.eventFile = try c.value("eventFile")
-    self.storedEvent = try c.value("storedEvent")
-    self.view = try c.value("view")
-    self.projections = try c.value("projections")
-    self.storageUriIndex = try c.value("storageUriIndex")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.comment, as: "$comment")
     try c.encode(self.folder, as: "folder")
-    try c.encode(self.projectFile, as: "projectFile")
-    try c.encode(self.stack, as: "stack")
+    try c.encode(self.files, as: "files")
+    try c.encode(self.holes, as: "holes")
+    try c.encode(self.stackDirectory, as: "stackDirectory")
     try c.encode(self.streams, as: "streams")
-    try c.encode(self.chosenFiles, as: "chosenFiles")
     try c.encode(self.eventFile, as: "eventFile")
-    try c.encode(self.storedEvent, as: "storedEvent")
-    try c.encode(self.view, as: "view")
-    try c.encode(self.projections, as: "projections")
-    try c.encode(self.storageUriIndex, as: "storageUriIndex")
-  }
-}
-
-public struct ArchivistLayoutChosenFiles: Codable, Sendable, Hashable {
-  public var message: ArchivistLayoutChosenFilesMessage
-  public var givenText: ArchivistLayoutChosenFilesGivenText
-  public var anchoredText: ArchivistLayoutChosenFilesAnchoredText
-  public init(
-    message: ArchivistLayoutChosenFilesMessage, givenText: ArchivistLayoutChosenFilesGivenText,
-    anchoredText: ArchivistLayoutChosenFilesAnchoredText
-  ) {
-    self.message = message
-    self.givenText = givenText
-    self.anchoredText = anchoredText
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["message", "givenText", "anchoredText"], in: "ArchivistLayoutChosenFiles")
-    self.message = try c.value("message")
-    self.givenText = try c.value("givenText")
-    self.anchoredText = try c.value("anchoredText")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.message, as: "message")
-    try c.encode(self.givenText, as: "givenText")
-    try c.encode(self.anchoredText, as: "anchoredText")
-  }
-}
-
-public struct ArchivistLayoutChosenFilesAnchoredText: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutStreamsResourceTree
-  public var path: String
-  public init(tree: ArchivistLayoutStreamsResourceTree, path: String) {
-    self.tree = tree
-    self.path = path
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["tree", "path"], in: "ArchivistLayoutChosenFilesAnchoredText")
-    self.tree = try c.value("tree")
-    self.path = try c.value("path")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.tree, as: "tree")
-    try c.encode(self.path, as: "path")
-  }
-}
-
-public struct ArchivistLayoutChosenFilesGivenText: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutStreamsResourceTree
-  public var path: String
-  public init(tree: ArchivistLayoutStreamsResourceTree, path: String) {
-    self.tree = tree
-    self.path = path
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["tree", "path"], in: "ArchivistLayoutChosenFilesGivenText")
-    self.tree = try c.value("tree")
-    self.path = try c.value("path")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.tree, as: "tree")
-    try c.encode(self.path, as: "path")
-  }
-}
-
-public struct ArchivistLayoutChosenFilesMessage: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutStreamsResourceTree
-  public var path: String
-  public init(tree: ArchivistLayoutStreamsResourceTree, path: String) {
-    self.tree = tree
-    self.path = path
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["tree", "path"], in: "ArchivistLayoutChosenFilesMessage")
-    self.tree = try c.value("tree")
-    self.path = try c.value("path")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.tree, as: "tree")
-    try c.encode(self.path, as: "path")
   }
 }
 
@@ -1545,103 +1498,70 @@ public struct ArchivistLayoutEventFile: Codable, Sendable, Hashable {
   }
 }
 
-public struct ArchivistLayoutProjections: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutStreamsResourceTree
-  public var path: String
-  public var files: [ArchivistLayoutProjectionsFilesItem]
+public struct ArchivistLayoutFiles: Codable, Sendable, Hashable {
+  public var projectFile: KnowledgeBaseFile
+  public var knowledgeBase: KnowledgeBaseFile
+  public var knowledgeIndex: KnowledgeBaseFile
+  public var inference: KnowledgeBaseFile
+  public var resourceEvents: KnowledgeBaseFile
+  public var vocabularyEvents: KnowledgeBaseFile
+  public var principalEvents: KnowledgeBaseFile
+  public var conversationEvents: KnowledgeBaseFile
+  public var message: KnowledgeBaseFile
+  public var givenText: KnowledgeBaseFile
+  public var anchoredText: KnowledgeBaseFile
   public init(
-    tree: ArchivistLayoutStreamsResourceTree, path: String,
-    files: [ArchivistLayoutProjectionsFilesItem]
+    projectFile: KnowledgeBaseFile, knowledgeBase: KnowledgeBaseFile,
+    knowledgeIndex: KnowledgeBaseFile, inference: KnowledgeBaseFile,
+    resourceEvents: KnowledgeBaseFile, vocabularyEvents: KnowledgeBaseFile,
+    principalEvents: KnowledgeBaseFile, conversationEvents: KnowledgeBaseFile,
+    message: KnowledgeBaseFile, givenText: KnowledgeBaseFile, anchoredText: KnowledgeBaseFile
   ) {
-    self.tree = tree
-    self.path = path
-    self.files = files
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["tree", "path", "files"], in: "ArchivistLayoutProjections")
-    self.tree = try c.value("tree")
-    self.path = try c.value("path")
-    self.files = try c.value("files")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.tree, as: "tree")
-    try c.encode(self.path, as: "path")
-    try c.encode(self.files, as: "files")
-  }
-}
-
-public struct ArchivistLayoutProjectionsFilesItem: Codable, Sendable, Hashable {
-  public var name: String
-  public var schema: JSONValue
-  public init(name: String, schema: JSONValue) {
-    self.name = name
-    self.schema = schema
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["name", "schema"], in: "ArchivistLayoutProjectionsFilesItem")
-    self.name = try c.value("name")
-    self.schema = try c.value("schema")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.name, as: "name")
-    try c.encode(self.schema, as: "schema")
-  }
-}
-
-public struct ArchivistLayoutStack: Codable, Sendable, Hashable {
-  public var directory: String
-  public var knowledgeBase: String
-  public var knowledgeIndex: String
-  public var inference: String
-  public init(directory: String, knowledgeBase: String, knowledgeIndex: String, inference: String) {
-    self.directory = directory
+    self.projectFile = projectFile
     self.knowledgeBase = knowledgeBase
     self.knowledgeIndex = knowledgeIndex
     self.inference = inference
+    self.resourceEvents = resourceEvents
+    self.vocabularyEvents = vocabularyEvents
+    self.principalEvents = principalEvents
+    self.conversationEvents = conversationEvents
+    self.message = message
+    self.givenText = givenText
+    self.anchoredText = anchoredText
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["directory", "knowledgeBase", "knowledgeIndex", "inference"], in: "ArchivistLayoutStack")
-    self.directory = try c.value("directory")
+      [
+        "projectFile", "knowledgeBase", "knowledgeIndex", "inference", "resourceEvents",
+        "vocabularyEvents", "principalEvents", "conversationEvents", "message", "givenText",
+        "anchoredText",
+      ], in: "ArchivistLayoutFiles")
+    self.projectFile = try c.value("projectFile")
     self.knowledgeBase = try c.value("knowledgeBase")
     self.knowledgeIndex = try c.value("knowledgeIndex")
     self.inference = try c.value("inference")
+    self.resourceEvents = try c.value("resourceEvents")
+    self.vocabularyEvents = try c.value("vocabularyEvents")
+    self.principalEvents = try c.value("principalEvents")
+    self.conversationEvents = try c.value("conversationEvents")
+    self.message = try c.value("message")
+    self.givenText = try c.value("givenText")
+    self.anchoredText = try c.value("anchoredText")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.directory, as: "directory")
+    try c.encode(self.projectFile, as: "projectFile")
     try c.encode(self.knowledgeBase, as: "knowledgeBase")
     try c.encode(self.knowledgeIndex, as: "knowledgeIndex")
     try c.encode(self.inference, as: "inference")
-  }
-}
-
-public struct ArchivistLayoutStorageUriIndex: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutStreamsResourceTree
-  public var path: String
-  public var schema: JSONValue
-  public init(tree: ArchivistLayoutStreamsResourceTree, path: String, schema: JSONValue) {
-    self.tree = tree
-    self.path = path
-    self.schema = schema
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["tree", "path", "schema"], in: "ArchivistLayoutStorageUriIndex")
-    self.tree = try c.value("tree")
-    self.path = try c.value("path")
-    self.schema = try c.value("schema")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.tree, as: "tree")
-    try c.encode(self.path, as: "path")
-    try c.encode(self.schema, as: "schema")
+    try c.encode(self.resourceEvents, as: "resourceEvents")
+    try c.encode(self.vocabularyEvents, as: "vocabularyEvents")
+    try c.encode(self.principalEvents, as: "principalEvents")
+    try c.encode(self.conversationEvents, as: "conversationEvents")
+    try c.encode(self.message, as: "message")
+    try c.encode(self.givenText, as: "givenText")
+    try c.encode(self.anchoredText, as: "anchoredText")
   }
 }
 
@@ -1679,126 +1599,81 @@ public struct ArchivistLayoutStreams: Codable, Sendable, Hashable {
 
 public struct ArchivistLayoutStreamsConversation: Codable, Sendable, Hashable {
   public var name: String
-  public var tree: ArchivistLayoutStreamsResourceTree
-  public var path: String
-  public init(name: String, tree: ArchivistLayoutStreamsResourceTree, path: String) {
+  public var directory: String
+  public init(name: String, directory: String) {
     self.name = name
-    self.tree = tree
-    self.path = path
+    self.directory = directory
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["name", "tree", "path"], in: "ArchivistLayoutStreamsConversation")
+    try c.refuseUnknown(["name", "directory"], in: "ArchivistLayoutStreamsConversation")
     self.name = try c.value("name")
-    self.tree = try c.value("tree")
-    self.path = try c.value("path")
+    self.directory = try c.value("directory")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.name, as: "name")
-    try c.encode(self.tree, as: "tree")
-    try c.encode(self.path, as: "path")
+    try c.encode(self.directory, as: "directory")
   }
 }
 
 public struct ArchivistLayoutStreamsPrincipal: Codable, Sendable, Hashable {
   public var name: String
-  public var tree: ArchivistLayoutStreamsResourceTree
-  public var path: String
-  public init(name: String, tree: ArchivistLayoutStreamsResourceTree, path: String) {
+  public var directory: String
+  public init(name: String, directory: String) {
     self.name = name
-    self.tree = tree
-    self.path = path
+    self.directory = directory
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["name", "tree", "path"], in: "ArchivistLayoutStreamsPrincipal")
+    try c.refuseUnknown(["name", "directory"], in: "ArchivistLayoutStreamsPrincipal")
     self.name = try c.value("name")
-    self.tree = try c.value("tree")
-    self.path = try c.value("path")
+    self.directory = try c.value("directory")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.name, as: "name")
-    try c.encode(self.tree, as: "tree")
-    try c.encode(self.path, as: "path")
+    try c.encode(self.directory, as: "directory")
   }
 }
 
 public struct ArchivistLayoutStreamsResource: Codable, Sendable, Hashable {
   public var name: String
-  public var tree: ArchivistLayoutStreamsResourceTree
-  public var path: String
-  public init(name: String, tree: ArchivistLayoutStreamsResourceTree, path: String) {
+  public var directory: String
+  public init(name: String, directory: String) {
     self.name = name
-    self.tree = tree
-    self.path = path
+    self.directory = directory
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["name", "tree", "path"], in: "ArchivistLayoutStreamsResource")
+    try c.refuseUnknown(["name", "directory"], in: "ArchivistLayoutStreamsResource")
     self.name = try c.value("name")
-    self.tree = try c.value("tree")
-    self.path = try c.value("path")
+    self.directory = try c.value("directory")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.name, as: "name")
-    try c.encode(self.tree, as: "tree")
-    try c.encode(self.path, as: "path")
+    try c.encode(self.directory, as: "directory")
   }
-}
-
-public enum ArchivistLayoutStreamsResourceTree: String, Codable, Sendable, CaseIterable {
-  case root = "root"
-  case stateHome = "stateHome"
 }
 
 public struct ArchivistLayoutStreamsVocabulary: Codable, Sendable, Hashable {
   public var name: String
-  public var tree: ArchivistLayoutStreamsResourceTree
-  public var path: String
-  public init(name: String, tree: ArchivistLayoutStreamsResourceTree, path: String) {
+  public var directory: String
+  public init(name: String, directory: String) {
     self.name = name
-    self.tree = tree
-    self.path = path
+    self.directory = directory
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["name", "tree", "path"], in: "ArchivistLayoutStreamsVocabulary")
+    try c.refuseUnknown(["name", "directory"], in: "ArchivistLayoutStreamsVocabulary")
     self.name = try c.value("name")
-    self.tree = try c.value("tree")
-    self.path = try c.value("path")
+    self.directory = try c.value("directory")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.name, as: "name")
-    try c.encode(self.tree, as: "tree")
-    try c.encode(self.path, as: "path")
-  }
-}
-
-public struct ArchivistLayoutView: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutStreamsResourceTree
-  public var path: String
-  public var schema: JSONValue
-  public init(tree: ArchivistLayoutStreamsResourceTree, path: String, schema: JSONValue) {
-    self.tree = tree
-    self.path = path
-    self.schema = schema
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["tree", "path", "schema"], in: "ArchivistLayoutView")
-    self.tree = try c.value("tree")
-    self.path = try c.value("path")
-    self.schema = try c.value("schema")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.tree, as: "tree")
-    try c.encode(self.path, as: "path")
-    try c.encode(self.schema, as: "schema")
+    try c.encode(self.directory, as: "directory")
   }
 }
 
@@ -9240,6 +9115,44 @@ extension Delivered: Hashable where P: Hashable {
 
 extension Delivered: Held {
   public static var heldShape: Shape { Shape(ref: "Delivered") }
+}
+
+public struct DerivedFile: Codable, Sendable, Hashable {
+  public var what: String
+  public var path: String
+  public var shardedBy: DerivedFileShardedBy?
+  public var schema: JSONValue
+  public init(what: String, path: String, shardedBy: DerivedFileShardedBy? = nil, schema: JSONValue)
+  {
+    self.what = what
+    self.path = path
+    self.shardedBy = shardedBy
+    self.schema = schema
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["what", "path", "shardedBy", "schema"], in: "DerivedFile")
+    self.what = try c.value("what")
+    self.path = try c.value("path")
+    self.shardedBy = try c.ifPresent("shardedBy")
+    self.schema = try c.value("schema")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.what, as: "what")
+    try c.encode(self.path, as: "path")
+    try c.encodeIfPresent(self.shardedBy, as: "shardedBy")
+    try c.encode(self.schema, as: "schema")
+  }
+}
+
+extension DerivedFile: Held {
+  public static var heldShape: Shape { Shape(ref: "DerivedFile") }
+}
+
+public enum DerivedFileShardedBy: String, Codable, Sendable, CaseIterable {
+  case resourceId = "resourceId"
+  case uri = "uri"
 }
 
 public enum DerivedTextMediaType: String, Codable, Sendable, CaseIterable {
@@ -17877,6 +17790,85 @@ extension KnowledgeBase: Held {
   public static var heldShape: Shape { Shape(ref: "KnowledgeBase") }
 }
 
+public struct KnowledgeBaseFile: Codable, Sendable, Hashable {
+  public var what: String
+  public var path: String
+  public var shardedBy: KnowledgeBaseFileShardedBy?
+  public var encoding: KnowledgeBaseFileEncoding
+  public var schema: JSONValue?
+  public var writtenBy: KnowledgeBaseFileWrittenBy
+  public var change: KnowledgeBaseFileChange
+  public var required: Bool
+  public init(
+    what: String, path: String, shardedBy: KnowledgeBaseFileShardedBy? = nil,
+    encoding: KnowledgeBaseFileEncoding, schema: JSONValue? = nil,
+    writtenBy: KnowledgeBaseFileWrittenBy, change: KnowledgeBaseFileChange, required: Bool
+  ) {
+    self.what = what
+    self.path = path
+    self.shardedBy = shardedBy
+    self.encoding = encoding
+    self.schema = schema
+    self.writtenBy = writtenBy
+    self.change = change
+    self.required = required
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["what", "path", "shardedBy", "encoding", "schema", "writtenBy", "change", "required"],
+      in: "KnowledgeBaseFile")
+    self.what = try c.value("what")
+    self.path = try c.value("path")
+    self.shardedBy = try c.ifPresent("shardedBy")
+    self.encoding = try c.value("encoding")
+    self.schema = try c.ifPresent("schema")
+    self.writtenBy = try c.value("writtenBy")
+    self.change = try c.value("change")
+    self.required = try c.value("required")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.what, as: "what")
+    try c.encode(self.path, as: "path")
+    try c.encodeIfPresent(self.shardedBy, as: "shardedBy")
+    try c.encode(self.encoding, as: "encoding")
+    try c.encodeIfPresent(self.schema, as: "schema")
+    try c.encode(self.writtenBy, as: "writtenBy")
+    try c.encode(self.change, as: "change")
+    try c.encode(self.required, as: "required")
+  }
+}
+
+extension KnowledgeBaseFile: Held {
+  public static var heldShape: Shape { Shape(ref: "KnowledgeBaseFile") }
+}
+
+public enum KnowledgeBaseFileChange: String, Codable, Sendable, CaseIterable {
+  case appended = "appended"
+  case writtenOver = "writtenOver"
+  case never = "never"
+}
+
+public enum KnowledgeBaseFileEncoding: String, Codable, Sendable, CaseIterable {
+  case yaml = "yaml"
+  case json = "json"
+  case jsonLines = "jsonLines"
+  case text = "text"
+  case bytes = "bytes"
+}
+
+public enum KnowledgeBaseFileShardedBy: String, Codable, Sendable, CaseIterable {
+  case resourceId = "resourceId"
+  case conversationId = "conversationId"
+  case principalDid = "principalDid"
+}
+
+public enum KnowledgeBaseFileWrittenBy: String, Codable, Sendable, CaseIterable {
+  case archivist = "archivist"
+  case person = "person"
+}
+
 public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
   public var name: String
   public var key: String
@@ -18461,6 +18453,23 @@ public struct LastEventIds: Codable, Sendable, Hashable {
 
 extension LastEventIds: Held {
   public static var heldShape: Shape { Shape(ref: "LastEventIds") }
+}
+
+public struct LeanAxioms: Codable, Sendable, Hashable {
+  public var value: [String]
+  public init(_ value: [String]) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode([String].self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension LeanAxioms: Held {
+  public static var heldShape: Shape { Shape(ref: "LeanAxioms") }
 }
 
 public struct LibrarianAnswerFormats: Codable, Sendable, Hashable {
@@ -21793,6 +21802,34 @@ public struct PageAnchoredTextExtractedLinesItem: Codable, Sendable, Hashable {
   }
 }
 
+public struct PathHole: Codable, Sendable, Hashable {
+  public var name: String
+  public var what: String
+  public var schema: JSONValue
+  public init(name: String, what: String, schema: JSONValue) {
+    self.name = name
+    self.what = what
+    self.schema = schema
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "what", "schema"], in: "PathHole")
+    self.name = try c.value("name")
+    self.what = try c.value("what")
+    self.schema = try c.value("schema")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.what, as: "what")
+    try c.encode(self.schema, as: "schema")
+  }
+}
+
+extension PathHole: Held {
+  public static var heldShape: Shape { Shape(ref: "PathHole") }
+}
+
 public enum PdfClass: String, Codable, Sendable, CaseIterable {
   case a = "A"
   case b = "B"
@@ -23015,7 +23052,7 @@ public struct Representation: Codable, Sendable, Hashable {
   public var storageUri: String?
   public var filename: String?
   public var byteSize: Int?
-  public var checksum: String?
+  public var checksum: String
   public var encoding: String?
   public var language: String?
   public var width: Int?
@@ -23032,7 +23069,7 @@ public struct Representation: Codable, Sendable, Hashable {
   public var rest: [String: JSONValue]
   public init(
     id: String? = nil, type: OneOrMoreStrings? = nil, mediaType: String, storageUri: String? = nil,
-    filename: String? = nil, byteSize: Int? = nil, checksum: String? = nil, encoding: String? = nil,
+    filename: String? = nil, byteSize: Int? = nil, checksum: String, encoding: String? = nil,
     language: String? = nil, width: Int? = nil, height: Int? = nil, duration: Double? = nil,
     created: String? = nil, modified: String? = nil, conformsTo: OneOrMoreUris? = nil,
     tags: [String]? = nil, rel: RepresentationRel? = nil, contentChecksum: String? = nil,
@@ -23068,7 +23105,7 @@ public struct Representation: Codable, Sendable, Hashable {
     self.storageUri = try c.ifPresent("storageUri")
     self.filename = try c.ifPresent("filename")
     self.byteSize = try c.ifPresent("byteSize")
-    self.checksum = try c.ifPresent("checksum")
+    self.checksum = try c.value("checksum")
     self.encoding = try c.ifPresent("encoding")
     self.language = try c.ifPresent("language")
     self.width = try c.ifPresent("width")
@@ -23103,7 +23140,7 @@ public struct Representation: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.storageUri, as: "storageUri")
     try c.encodeIfPresent(self.filename, as: "filename")
     try c.encodeIfPresent(self.byteSize, as: "byteSize")
-    try c.encodeIfPresent(self.checksum, as: "checksum")
+    try c.encode(self.checksum, as: "checksum")
     try c.encodeIfPresent(self.encoding, as: "encoding")
     try c.encodeIfPresent(self.language, as: "language")
     try c.encodeIfPresent(self.width, as: "width")
@@ -23931,7 +23968,7 @@ public indirect enum ResourceDescriptorRepresentations: Codable, Sendable, Hasha
   static let members: [[UnionSignature]] = [
     [
       UnionSignature(
-        kind: .object, required: ["mediaType"], allowed: nil,
+        kind: .object, required: ["mediaType", "checksum"], allowed: nil,
         fixed: [
           .init(
             property: "rel",
@@ -29056,39 +29093,134 @@ public struct StewardFollowed: Codable, Sendable, Hashable {
   }
 }
 
+public struct StewardRulePart: Codable, Sendable, Hashable {
+  public var not: StewardRulePartNot?
+  public var word: String
+  public var of: [String]
+  public init(not: StewardRulePartNot? = nil, word: String, of: [String]) {
+    self.not = not
+    self.word = word
+    self.of = of
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["not", "word", "of"], in: "StewardRulePart")
+    self.not = try c.ifPresent("not")
+    self.word = try c.value("word")
+    self.of = try c.value("of")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self.not, as: "not")
+    try c.encode(self.word, as: "word")
+    try c.encode(self.of, as: "of")
+  }
+}
+
+extension StewardRulePart: Held {
+  public static var heldShape: Shape { Shape(ref: "StewardRulePart") }
+}
+
+public enum StewardRulePartNot: Codable, Sendable, Hashable {
+  case value
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    guard try c.decode(Bool.self) == true else {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: "StewardRulePartNot")
+    }
+    self = .value
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(true)
+  }
+}
+
 public struct StewardRules: Codable, Sendable, Hashable {
   public var comment: String
+  public var definitions: [StewardRulesDefinitionsItem]
   public var rules: [StewardRulesRulesItem]
   public var pauseAfterCount: Int
-  public init(comment: String, rules: [StewardRulesRulesItem], pauseAfterCount: Int) {
+  public init(
+    comment: String, definitions: [StewardRulesDefinitionsItem], rules: [StewardRulesRulesItem],
+    pauseAfterCount: Int
+  ) {
     self.comment = comment
+    self.definitions = definitions
     self.rules = rules
     self.pauseAfterCount = pauseAfterCount
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["$comment", "rules", "pauseAfterCount"], in: "StewardRules")
+    try c.refuseUnknown(
+      ["$comment", "definitions", "rules", "pauseAfterCount"], in: "StewardRules")
     self.comment = try c.value("$comment")
+    self.definitions = try c.value("definitions")
     self.rules = try c.value("rules")
     self.pauseAfterCount = try c.value("pauseAfterCount")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.comment, as: "$comment")
+    try c.encode(self.definitions, as: "definitions")
     try c.encode(self.rules, as: "rules")
     try c.encode(self.pauseAfterCount, as: "pauseAfterCount")
   }
 }
 
+public struct StewardRulesDefinitionsItem: Codable, Sendable, Hashable {
+  public var word: String
+  public var of: [String]
+  public var ways: [StewardRulesDefinitionsItemWaysItem]
+  public init(word: String, of: [String], ways: [StewardRulesDefinitionsItemWaysItem]) {
+    self.word = word
+    self.of = of
+    self.ways = ways
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["word", "of", "ways"], in: "StewardRulesDefinitionsItem")
+    self.word = try c.value("word")
+    self.of = try c.value("of")
+    self.ways = try c.value("ways")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.word, as: "word")
+    try c.encode(self.of, as: "of")
+    try c.encode(self.ways, as: "ways")
+  }
+}
+
+public struct StewardRulesDefinitionsItemWaysItem: Codable, Sendable, Hashable {
+  public var name: String
+  public var `where`: [StewardRulePart]
+  public init(name: String, `where`: [StewardRulePart]) {
+    self.name = name
+    self.`where` = `where`
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "where"], in: "StewardRulesDefinitionsItemWaysItem")
+    self.name = try c.value("name")
+    self.`where` = try c.value("where")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.`where`, as: "where")
+  }
+}
+
 public struct StewardRulesRulesItem: Codable, Sendable, Hashable {
   public var name: String
-  public var `where`: [StewardRulesRulesItemWhereItem]
+  public var `where`: [StewardRulePart]
   public var holds: StewardRulesRulesItemHolds
   public var make: StewardRulesRulesItemMake
   public var `for`: StewardRulesRulesItemFor
   public var retry: StewardRulesRulesItemRetry
   public init(
-    name: String, `where`: [StewardRulesRulesItemWhereItem], holds: StewardRulesRulesItemHolds,
+    name: String, `where`: [StewardRulePart], holds: StewardRulesRulesItemHolds,
     make: StewardRulesRulesItemMake, `for`: StewardRulesRulesItemFor,
     retry: StewardRulesRulesItemRetry
   ) {
@@ -29146,9 +29278,9 @@ public enum StewardRulesRulesItemForWord: String, Codable, Sendable, CaseIterabl
 }
 
 public struct StewardRulesRulesItemHolds: Codable, Sendable, Hashable {
-  public var word: StewardRulesRulesItemHoldsWord
+  public var word: String
   public var of: [String]
-  public init(word: StewardRulesRulesItemHoldsWord, of: [String]) {
+  public init(word: String, of: [String]) {
     self.word = word
     self.of = of
   }
@@ -29163,14 +29295,6 @@ public struct StewardRulesRulesItemHolds: Codable, Sendable, Hashable {
     try c.encode(self.word, as: "word")
     try c.encode(self.of, as: "of")
   }
-}
-
-public enum StewardRulesRulesItemHoldsWord: String, Codable, Sendable, CaseIterable {
-  case resource = "resource"
-  case archived = "archived"
-  case content = "content"
-  case textual = "textual"
-  case text = "text"
 }
 
 public struct StewardRulesRulesItemMake: Codable, Sendable, Hashable {
@@ -29217,81 +29341,93 @@ public struct StewardRulesRulesItemRetry: Codable, Sendable, Hashable {
   }
 }
 
-public struct StewardRulesRulesItemWhereItem: Codable, Sendable, Hashable {
-  public var not: StewardRulesRulesItemWhereItemNot?
-  public var word: StewardRulesRulesItemWhereItemWord
-  public var of: [String]
-  public init(
-    not: StewardRulesRulesItemWhereItemNot? = nil, word: StewardRulesRulesItemWhereItemWord,
-    of: [String]
-  ) {
-    self.not = not
-    self.word = word
-    self.of = of
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["not", "word", "of"], in: "StewardRulesRulesItemWhereItem")
-    self.not = try c.ifPresent("not")
-    self.word = try c.value("word")
-    self.of = try c.value("of")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encodeIfPresent(self.not, as: "not")
-    try c.encode(self.word, as: "word")
-    try c.encode(self.of, as: "of")
-  }
-}
-
-public enum StewardRulesRulesItemWhereItemNot: Codable, Sendable, Hashable {
-  case value
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.singleValueContainer()
-    guard try c.decode(Bool.self) == true else {
-      throw DecodingError.dataCorruptedError(
-        in: c, debugDescription: "StewardRulesRulesItemWhereItemNot")
-    }
-    self = .value
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.singleValueContainer()
-    try c.encode(true)
-  }
-}
-
-public enum StewardRulesRulesItemWhereItemWord: String, Codable, Sendable, CaseIterable {
-  case resource = "resource"
-  case archived = "archived"
-  case content = "content"
-  case textual = "textual"
-  case text = "text"
-}
-
 public struct StewardWords: Codable, Sendable, Hashable {
   public var comment: String
-  public var predicates: [StewardWordsPredicatesItem]
+  public var facts: [StewardWordsFactsItem]
   public var people: [StewardWordsPeopleItem]
-  public init(
-    comment: String, predicates: [StewardWordsPredicatesItem], people: [StewardWordsPeopleItem]
-  ) {
+  public init(comment: String, facts: [StewardWordsFactsItem], people: [StewardWordsPeopleItem]) {
     self.comment = comment
-    self.predicates = predicates
+    self.facts = facts
     self.people = people
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["$comment", "predicates", "people"], in: "StewardWords")
+    try c.refuseUnknown(["$comment", "facts", "people"], in: "StewardWords")
     self.comment = try c.value("$comment")
-    self.predicates = try c.value("predicates")
+    self.facts = try c.value("facts")
     self.people = try c.value("people")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.comment, as: "$comment")
-    try c.encode(self.predicates, as: "predicates")
+    try c.encode(self.facts, as: "facts")
     try c.encode(self.people, as: "people")
   }
+}
+
+public struct StewardWordsFactsItem: Codable, Sendable, Hashable {
+  public var word: StewardWordsFactsItemWord
+  public var of: [StewardWordsFactsItemOfItem]
+  public var means: String
+  public var madeBy: StewardWordsFactsItemMadeBy?
+  public init(
+    word: StewardWordsFactsItemWord, of: [StewardWordsFactsItemOfItem], means: String,
+    madeBy: StewardWordsFactsItemMadeBy? = nil
+  ) {
+    self.word = word
+    self.of = of
+    self.means = means
+    self.madeBy = madeBy
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["word", "of", "means", "madeBy"], in: "StewardWordsFactsItem")
+    self.word = try c.value("word")
+    self.of = try c.value("of")
+    self.means = try c.value("means")
+    self.madeBy = try c.ifPresent("madeBy")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.word, as: "word")
+    try c.encode(self.of, as: "of")
+    try c.encode(self.means, as: "means")
+    try c.encodeIfPresent(self.madeBy, as: "madeBy")
+  }
+}
+
+public struct StewardWordsFactsItemMadeBy: Codable, Sendable, Hashable {
+  public var jobType: JobType
+  public var yields: JobYield?
+  public init(jobType: JobType, yields: JobYield? = nil) {
+    self.jobType = jobType
+    self.yields = yields
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["jobType", "yields"], in: "StewardWordsFactsItemMadeBy")
+    self.jobType = try c.value("jobType")
+    self.yields = try c.ifPresent("yields")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.jobType, as: "jobType")
+    try c.encodeIfPresent(self.yields, as: "yields")
+  }
+}
+
+public enum StewardWordsFactsItemOfItem: String, Codable, Sendable, CaseIterable {
+  case resource = "resource"
+  case content = "content"
+}
+
+public enum StewardWordsFactsItemWord: String, Codable, Sendable, CaseIterable {
+  case resource = "resource"
+  case archived = "archived"
+  case content = "content"
+  case decoded = "decoded"
+  case derived = "derived"
+  case anchored = "anchored"
 }
 
 public struct StewardWordsPeopleItem: Codable, Sendable, Hashable {
@@ -29325,70 +29461,6 @@ public enum StewardWordsPeopleItemOfItem: String, Codable, Sendable, CaseIterabl
 
 public enum StewardWordsPeopleItemWord: String, Codable, Sendable, CaseIterable {
   case creator = "creator"
-}
-
-public struct StewardWordsPredicatesItem: Codable, Sendable, Hashable {
-  public var word: StewardWordsPredicatesItemWord
-  public var of: [StewardWordsPredicatesItemOfItem]
-  public var means: String
-  public var madeBy: StewardWordsPredicatesItemMadeBy?
-  public init(
-    word: StewardWordsPredicatesItemWord, of: [StewardWordsPredicatesItemOfItem], means: String,
-    madeBy: StewardWordsPredicatesItemMadeBy? = nil
-  ) {
-    self.word = word
-    self.of = of
-    self.means = means
-    self.madeBy = madeBy
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["word", "of", "means", "madeBy"], in: "StewardWordsPredicatesItem")
-    self.word = try c.value("word")
-    self.of = try c.value("of")
-    self.means = try c.value("means")
-    self.madeBy = try c.ifPresent("madeBy")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.word, as: "word")
-    try c.encode(self.of, as: "of")
-    try c.encode(self.means, as: "means")
-    try c.encodeIfPresent(self.madeBy, as: "madeBy")
-  }
-}
-
-public struct StewardWordsPredicatesItemMadeBy: Codable, Sendable, Hashable {
-  public var jobType: JobType
-  public var yields: JobYield?
-  public init(jobType: JobType, yields: JobYield? = nil) {
-    self.jobType = jobType
-    self.yields = yields
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["jobType", "yields"], in: "StewardWordsPredicatesItemMadeBy")
-    self.jobType = try c.value("jobType")
-    self.yields = try c.ifPresent("yields")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.jobType, as: "jobType")
-    try c.encodeIfPresent(self.yields, as: "yields")
-  }
-}
-
-public enum StewardWordsPredicatesItemOfItem: String, Codable, Sendable, CaseIterable {
-  case resource = "resource"
-  case content = "content"
-}
-
-public enum StewardWordsPredicatesItemWord: String, Codable, Sendable, CaseIterable {
-  case resource = "resource"
-  case archived = "archived"
-  case content = "content"
-  case textual = "textual"
-  case text = "text"
 }
 
 public struct StorageUriEntry: Codable, Sendable, Hashable {
@@ -39429,6 +39501,23 @@ internal let requiredSchemas: [String: Shape] = {
       "correlationId": Shape(kinds: [.string], minLength: 1), "scope": Shape(ref: "ResourceId"),
       "trace": Shape(ref: "TraceCarrier"), "userId": Shape(ref: "UserId"),
     ], closed: ["correlationId", "payload", "scope", "trace", "userId"])
+  table["DerivedFile"] = Shape(
+    kinds: [.object], required: ["what", "path", "schema"],
+    members: [
+      "path": Shape(kinds: [.string], minLength: 1),
+      "shardedBy": Shape(kinds: [.string], enumeration: [.string("resourceId"), .string("uri")]),
+      "what": Shape(
+        kinds: [.string],
+        pattern: [
+          .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+          .step(
+            Step(
+              of: [
+                0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+              ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+        ]),
+    ], closed: ["path", "schema", "shardedBy", "what"])
   table["DerivedTextMediaType"] = Shape(kinds: [.string], enumeration: [.string("application/pdf")])
   table["DeviceCode"] = Shape(
     kinds: [.object], required: ["userCode", "verificationUri", "expiresIn"],
@@ -41865,6 +41954,34 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   table["KnowledgeBase"] = Shape(
     kinds: [.object], allOf: [Shape(ref: "KbTarget"), Shape(ref: "NewKnowledgeBase")])
+  table["KnowledgeBaseFile"] = Shape(
+    kinds: [.object], required: ["what", "path", "encoding", "writtenBy", "change", "required"],
+    members: [
+      "change": Shape(
+        kinds: [.string],
+        enumeration: [.string("appended"), .string("writtenOver"), .string("never")]),
+      "encoding": Shape(
+        kinds: [.string],
+        enumeration: [
+          .string("yaml"), .string("json"), .string("jsonLines"), .string("text"), .string("bytes"),
+        ]), "path": Shape(kinds: [.string], minLength: 1), "required": Shape(kinds: [.boolean]),
+      "shardedBy": Shape(
+        kinds: [.string],
+        enumeration: [.string("resourceId"), .string("conversationId"), .string("principalDid")]),
+      "what": Shape(
+        kinds: [.string],
+        pattern: [
+          .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+          .step(
+            Step(
+              of: [
+                0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+              ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+        ]),
+      "writtenBy": Shape(kinds: [.string], enumeration: [.string("archivist"), .string("person")]),
+    ],
+    closed: ["change", "encoding", "path", "required", "schema", "shardedBy", "what", "writtenBy"])
   table["KnowledgeBaseStatus"] = Shape(
     kinds: [.object],
     required: ["name", "key", "recorded", "placement", "starting", "healthy", "services"],
@@ -42023,6 +42140,19 @@ internal let requiredSchemas: [String: Shape] = {
     ], closed: ["apiVersion", "kind", "metadata", "spec"])
   table["LastEventIds"] = Shape(
     kinds: [.object], values: Shape(ref: "PersistedEventId"), names: Shape(ref: "ResourceId"))
+  table["LeanAxioms"] = Shape(
+    kinds: [.array], minItems: 1,
+    items: Shape(
+      kinds: [.string],
+      pattern: [
+        .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+        .step(
+          Step(
+            of: [
+              0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+              8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+            ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+      ]))
   table["LibrarianConfig"] = Shape(
     kinds: [.object],
     required: [
@@ -42999,6 +43129,27 @@ internal let requiredSchemas: [String: Shape] = {
       "unreadPages": Shape(
         kinds: [.array], items: Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0)),
     ], closed: ["lines", "method", "ocrConfidence", "pdfClass", "text", "unreadPages"])
+  table["PathHole"] = Shape(
+    kinds: [.object], required: ["name", "what", "schema"],
+    members: [
+      "name": Shape(
+        kinds: [.string],
+        pattern: [
+          .step(Step(of: [97...122], min: 1, max: 1)),
+          .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+        ]),
+      "what": Shape(
+        kinds: [.string],
+        pattern: [
+          .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+          .step(
+            Step(
+              of: [
+                0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+              ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+        ]),
+    ], closed: ["name", "schema", "what"])
   table["PdfClass"] = Shape(
     kinds: [.string],
     enumeration: [
@@ -43661,7 +43812,7 @@ internal let requiredSchemas: [String: Shape] = {
       .step(Step(of: [0...9, 11...12, 14...8231, 8234...1_114_111], min: 1, max: nil)),
     ])
   table["Representation"] = Shape(
-    kinds: [.object], required: ["mediaType"],
+    kinds: [.object], required: ["mediaType", "checksum"],
     members: [
       "@id": Shape(kinds: [.string]), "@type": Shape(ref: "OneOrMoreStrings"),
       "byteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
@@ -45105,6 +45256,27 @@ internal let requiredSchemas: [String: Shape] = {
       "knowledgeBases": Shape(kinds: [.array], items: Shape(ref: "KnowledgeBaseStatus")),
       "shared": Shape(kinds: [.array], items: Shape(ref: "ServiceStatus")),
     ], closed: ["knowledgeBases", "shared"])
+  table["StewardRulePart"] = Shape(
+    kinds: [.object], required: ["word", "of"],
+    members: [
+      "not": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
+      "of": Shape(
+        kinds: [.array], minItems: 1,
+        items: Shape(kinds: [.string], pattern: [.step(Step(of: [97...122], min: 1, max: 1))])),
+      "word": Shape(
+        kinds: [.string],
+        pattern: [
+          .step(Step(of: [97...122], min: 1, max: nil)),
+          .group(
+            Group(
+              either: [
+                [
+                  .step(Step(of: [45...45], min: 1, max: 1)),
+                  .step(Step(of: [97...122], min: 1, max: nil)),
+                ]
+              ], min: 0, max: nil)),
+        ]),
+    ], closed: ["not", "of", "word"])
   table["StorageUriEntry"] = Shape(
     kinds: [.object], required: ["uri", "resourceId"],
     members: ["resourceId": Shape(ref: "ResourceId"), "uri": Shape(kinds: [.string])],

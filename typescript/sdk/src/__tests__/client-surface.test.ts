@@ -528,7 +528,9 @@ function recordingContent(calls: Recorded[]): IContentTransport {
         operation: 'putRepresentation',
         given: wired({ resourceId: id, ...(await givenOf(request)) }),
       });
-      return { representation: { mediaType: request.format } };
+      return {
+        representation: { mediaType: request.format, checksum: 'a'.repeat(64) },
+      };
     },
     async putAnchoredText(id, request) {
       calls.push({
@@ -538,6 +540,7 @@ function recordingContent(calls: Recorded[]): IContentTransport {
       return {
         representation: {
           mediaType: 'application/vnd.xynolog.anchored-text+json',
+          checksum: 'a'.repeat(64),
         },
       };
     },

@@ -8,7 +8,7 @@ namespace Xynolog.Types;
 public sealed record StewardRulesRulesItem
 {
     [global::Xynolog.Serialization.Wire("name")] public required string Name { get; init; }
-    [global::Xynolog.Serialization.Wire("where")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.StewardRulesRulesItemWhereItem> Where { get; init; }
+    [global::Xynolog.Serialization.Wire("where")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.StewardRulePart> Where { get; init; }
     [global::Xynolog.Serialization.Wire("holds")] public required global::Xynolog.Types.StewardRulesRulesItemHolds Holds { get; init; }
     [global::Xynolog.Serialization.Wire("make")] public required global::Xynolog.Types.StewardRulesRulesItemMake Make { get; init; }
     [global::Xynolog.Serialization.Wire("for")] public required global::Xynolog.Types.StewardRulesRulesItemFor For { get; init; }

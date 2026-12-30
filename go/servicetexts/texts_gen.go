@@ -6,34 +6,141 @@ package servicetexts
 
 import "fmt"
 
-// ArchivistLayoutStackInference fills
-// protocol/specs/src/archivist/layout.json, /stack/inference. Where the
-// stack's documents are in the working tree: the launcher reads them, and the
-// Archivist does not. An Inference document, by its `metadata.name`.
-func ArchivistLayoutStackInference(inferenceName string) string {
+// ArchivistDerivedFilesViewPath fills
+// protocol/specs/src/archivist/derived.json, /files/view/path. Each kind of
+// derived file, by its name. One kind of file the Archivist makes of the
+// record and can make again, as definitions/tables/archivist/derived.ml lists
+// them. Each is JSON indented by two spaces. Its whole path from the state
+// directory, `/`-separated. What fills each part in braces is in the table's
+// `holes`.
+func ArchivistDerivedFilesViewPath(shard string, resourceId string) string {
+	return "resources/" + shard + "/" + resourceId + ".json"
+}
+
+// ArchivistDerivedFilesStorageUriPath fills
+// protocol/specs/src/archivist/derived.json, /files/storageUri/path. Each
+// kind of derived file, by its name. One kind of file the Archivist makes of
+// the record and can make again, as definitions/tables/archivist/derived.ml
+// lists them. Each is JSON indented by two spaces. Its whole path from the
+// state directory, `/`-separated. What fills each part in braces is in the
+// table's `holes`.
+func ArchivistDerivedFilesStorageUriPath(shard string, uriHash string) string {
+	return "projections/storage-uri/" + shard + "/" + uriHash + ".json"
+}
+
+// ArchivistLayoutFilesInferencePath fills
+// protocol/specs/src/archivist/layout.json, /files/inference/path. Every kind
+// of file in the folder, by its name. A file there that is of none of them is
+// no part of a knowledge base. One kind of file in a knowledge base's folder,
+// as `files` in definitions/tables/archivist/layout.ml lists them: where a
+// file of the kind is, what it holds, who writes it, and whether it may
+// change. Its whole path from the root of the working tree, `/`-separated.
+// What fills each part in braces is in the table's `holes`.
+func ArchivistLayoutFilesInferencePath(inferenceName string) string {
 	return ".xyno/stack/inference/" + inferenceName + ".yaml"
+}
+
+// ArchivistLayoutFilesResourceEventsPath fills
+// protocol/specs/src/archivist/layout.json, /files/resourceEvents/path. Every
+// kind of file in the folder, by its name. A file there that is of none of
+// them is no part of a knowledge base. One kind of file in a knowledge base's
+// folder, as `files` in definitions/tables/archivist/layout.ml lists them:
+// where a file of the kind is, what it holds, who writes it, and whether it
+// may change. Its whole path from the root of the working tree,
+// `/`-separated. What fills each part in braces is in the table's `holes`.
+func ArchivistLayoutFilesResourceEventsPath(shard string, resourceId string, eventFile string) string {
+	return ".xyno/resources/" + shard + "/" + resourceId + "/" + eventFile
+}
+
+// ArchivistLayoutFilesVocabularyEventsPath fills
+// protocol/specs/src/archivist/layout.json, /files/vocabularyEvents/path.
+// Every kind of file in the folder, by its name. A file there that is of none
+// of them is no part of a knowledge base. One kind of file in a knowledge
+// base's folder, as `files` in definitions/tables/archivist/layout.ml lists
+// them: where a file of the kind is, what it holds, who writes it, and
+// whether it may change. Its whole path from the root of the working tree,
+// `/`-separated. What fills each part in braces is in the table's `holes`.
+func ArchivistLayoutFilesVocabularyEventsPath(eventFile string) string {
+	return ".xyno/vocabulary/" + eventFile
+}
+
+// ArchivistLayoutFilesPrincipalEventsPath fills
+// protocol/specs/src/archivist/layout.json, /files/principalEvents/path.
+// Every kind of file in the folder, by its name. A file there that is of none
+// of them is no part of a knowledge base. One kind of file in a knowledge
+// base's folder, as `files` in definitions/tables/archivist/layout.ml lists
+// them: where a file of the kind is, what it holds, who writes it, and
+// whether it may change. Its whole path from the root of the working tree,
+// `/`-separated. What fills each part in braces is in the table's `holes`.
+func ArchivistLayoutFilesPrincipalEventsPath(shard string, didHash string, eventFile string) string {
+	return ".xyno/principals/" + shard + "/" + didHash + "/" + eventFile
+}
+
+// ArchivistLayoutFilesConversationEventsPath fills
+// protocol/specs/src/archivist/layout.json, /files/conversationEvents/path.
+// Every kind of file in the folder, by its name. A file there that is of none
+// of them is no part of a knowledge base. One kind of file in a knowledge
+// base's folder, as `files` in definitions/tables/archivist/layout.ml lists
+// them: where a file of the kind is, what it holds, who writes it, and
+// whether it may change. Its whole path from the root of the working tree,
+// `/`-separated. What fills each part in braces is in the table's `holes`.
+func ArchivistLayoutFilesConversationEventsPath(shard string, conversationId string, eventFile string) string {
+	return ".xyno/conversations/" + shard + "/" + conversationId + "/" + eventFile
+}
+
+// ArchivistLayoutFilesMessagePath fills
+// protocol/specs/src/archivist/layout.json, /files/message/path. Every kind
+// of file in the folder, by its name. A file there that is of none of them is
+// no part of a knowledge base. One kind of file in a knowledge base's folder,
+// as `files` in definitions/tables/archivist/layout.ml lists them: where a
+// file of the kind is, what it holds, who writes it, and whether it may
+// change. Its whole path from the root of the working tree, `/`-separated.
+// What fills each part in braces is in the table's `holes`.
+func ArchivistLayoutFilesMessagePath(shard string, conversationId string, resourceId string) string {
+	return ".xyno/conversations/" + shard + "/" + conversationId + "/" + resourceId
+}
+
+// ArchivistLayoutFilesGivenTextPath fills
+// protocol/specs/src/archivist/layout.json, /files/givenText/path. Every kind
+// of file in the folder, by its name. A file there that is of none of them is
+// no part of a knowledge base. One kind of file in a knowledge base's folder,
+// as `files` in definitions/tables/archivist/layout.ml lists them: where a
+// file of the kind is, what it holds, who writes it, and whether it may
+// change. Its whole path from the root of the working tree, `/`-separated.
+// What fills each part in braces is in the table's `holes`.
+func ArchivistLayoutFilesGivenTextPath(contentChecksum string) string {
+	return ".xyno/conversations/given/" + contentChecksum
+}
+
+// ArchivistLayoutFilesAnchoredTextPath fills
+// protocol/specs/src/archivist/layout.json, /files/anchoredText/path. Every
+// kind of file in the folder, by its name. A file there that is of none of
+// them is no part of a knowledge base. One kind of file in a knowledge base's
+// folder, as `files` in definitions/tables/archivist/layout.ml lists them:
+// where a file of the kind is, what it holds, who writes it, and whether it
+// may change. Its whole path from the root of the working tree,
+// `/`-separated. What fills each part in braces is in the table's `holes`.
+func ArchivistLayoutFilesAnchoredTextPath(shard string, resourceId string, contentChecksum string) string {
+	return ".xyno/resources/" + shard + "/" + resourceId + "/" + contentChecksum + ".json"
 }
 
 // ArchivistLayoutStreamsResourceName fills
 // protocol/specs/src/archivist/layout.json, /streams/resource/name. Each kind
 // of stream the record has, as definitions/tables/bus/registry.ml says which
 // kind an event is in: what a stream of it is called, and its directory. A
-// resource's stream. Its directory also holds the resource's anchored texts,
-// each named by the content it was read from, which is no event file's name.
-// The stream's name: what follows the knowledge base's DID and a `/` in a
-// link to what it is of.
+// resource's stream. The stream's name: what follows the knowledge base's DID
+// and a `/` in a link to what it is of.
 func ArchivistLayoutStreamsResourceName(resourceId string) string {
 	return "resources/" + resourceId
 }
 
-// ArchivistLayoutStreamsResourcePath fills
-// protocol/specs/src/archivist/layout.json, /streams/resource/path. Each kind
-// of stream the record has, as definitions/tables/bus/registry.ml says which
-// kind an event is in: what a stream of it is called, and its directory. A
-// resource's stream. Its directory also holds the resource's anchored texts,
-// each named by the content it was read from, which is no event file's name.
-// Its path in its tree, `/`-separated.
-func ArchivistLayoutStreamsResourcePath(shard string, resourceId string) string {
+// ArchivistLayoutStreamsResourceDirectory fills
+// protocol/specs/src/archivist/layout.json, /streams/resource/directory. Each
+// kind of stream the record has, as definitions/tables/bus/registry.ml says
+// which kind an event is in: what a stream of it is called, and its
+// directory. A resource's stream. Its directory, from the root of the working
+// tree.
+func ArchivistLayoutStreamsResourceDirectory(shard string, resourceId string) string {
 	return ".xyno/resources/" + shard + "/" + resourceId
 }
 
@@ -47,13 +154,13 @@ func ArchivistLayoutStreamsPrincipalName(principalDid string) string {
 	return "principals/" + principalDid
 }
 
-// ArchivistLayoutStreamsPrincipalPath fills
-// protocol/specs/src/archivist/layout.json, /streams/principal/path. Each
-// kind of stream the record has, as definitions/tables/bus/registry.ml says
-// which kind an event is in: what a stream of it is called, and its
-// directory. A person's stream, or an agent's. Its path in its tree,
-// `/`-separated.
-func ArchivistLayoutStreamsPrincipalPath(shard string, didHash string) string {
+// ArchivistLayoutStreamsPrincipalDirectory fills
+// protocol/specs/src/archivist/layout.json, /streams/principal/directory.
+// Each kind of stream the record has, as definitions/tables/bus/registry.ml
+// says which kind an event is in: what a stream of it is called, and its
+// directory. A person's stream, or an agent's. Its directory, from the root
+// of the working tree.
+func ArchivistLayoutStreamsPrincipalDirectory(shard string, didHash string) string {
 	return ".xyno/principals/" + shard + "/" + didHash
 }
 
@@ -68,43 +175,15 @@ func ArchivistLayoutStreamsConversationName(conversationId string) string {
 	return "conversations/" + conversationId
 }
 
-// ArchivistLayoutStreamsConversationPath fills
-// protocol/specs/src/archivist/layout.json, /streams/conversation/path. Each
-// kind of stream the record has, as definitions/tables/bus/registry.ml says
-// which kind an event is in: what a stream of it is called, and its
+// ArchivistLayoutStreamsConversationDirectory fills
+// protocol/specs/src/archivist/layout.json, /streams/conversation/directory.
+// Each kind of stream the record has, as definitions/tables/bus/registry.ml
+// says which kind an event is in: what a stream of it is called, and its
 // directory. A conversation's stream. Its directory also holds the files of
 // the conversation's messages, each named by its resource's id, which is no
-// event file's name. Its path in its tree, `/`-separated.
-func ArchivistLayoutStreamsConversationPath(shard string, conversationId string) string {
+// event file's name. Its directory, from the root of the working tree.
+func ArchivistLayoutStreamsConversationDirectory(shard string, conversationId string) string {
 	return ".xyno/conversations/" + shard + "/" + conversationId
-}
-
-// ArchivistLayoutChosenFilesMessagePath fills
-// protocol/specs/src/archivist/layout.json, /chosenFiles/message/path. Where
-// the file of a resource is, when the Archivist chooses its place and no
-// sender names one. A message of a conversation, in the conversation's
-// directory. Its path in its tree, `/`-separated.
-func ArchivistLayoutChosenFilesMessagePath(shard string, conversationId string, resourceId string) string {
-	return ".xyno/conversations/" + shard + "/" + conversationId + "/" + resourceId
-}
-
-// ArchivistLayoutChosenFilesGivenTextPath fills
-// protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.
-// Where the file of a resource is, when the Archivist chooses its place and
-// no sender names one. A text given to a model: its instructions, or its tool
-// definitions. Its path in its tree, `/`-separated.
-func ArchivistLayoutChosenFilesGivenTextPath(contentChecksum string) string {
-	return ".xyno/conversations/given/" + contentChecksum
-}
-
-// ArchivistLayoutChosenFilesAnchoredTextPath fills
-// protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.
-// Where the file of a resource is, when the Archivist chooses its place and
-// no sender names one. The anchored text of one content of a resource, which
-// has at most one: it is in the resource's directory, named by that content's
-// checksum. Its path in its tree, `/`-separated.
-func ArchivistLayoutChosenFilesAnchoredTextPath(shard string, resourceId string, contentChecksum string) string {
-	return ".xyno/resources/" + shard + "/" + resourceId + "/" + contentChecksum + ".json"
 }
 
 // ArchivistLayoutEventFileName fills
@@ -112,22 +191,6 @@ func ArchivistLayoutChosenFilesAnchoredTextPath(shard string, resourceId string,
 // stream. A file's name, `{number}` its number in `digits` decimal digits.
 func ArchivistLayoutEventFileName(number uint64) string {
 	return "events-" + fmt.Sprintf("%06d", number) + ".jsonl"
-}
-
-// ArchivistLayoutViewPath fills protocol/specs/src/archivist/layout.json,
-// /view/path. A resource's view, in the state directory. Its path in its
-// tree, `/`-separated.
-func ArchivistLayoutViewPath(shard string, resourceId string) string {
-	return "resources/" + shard + "/" + resourceId + ".json"
-}
-
-// ArchivistLayoutStorageUriIndexPath fills
-// protocol/specs/src/archivist/layout.json, /storageUriIndex/path. An entry
-// of the storage-uri index, which names the resource that holds the file at a
-// storage URI, as its display or as another of its representations. Its path
-// in its tree, `/`-separated.
-func ArchivistLayoutStorageUriIndexPath(shard string, uriHash string) string {
-	return "projections/storage-uri/" + shard + "/" + uriHash + ".json"
 }
 
 // ArchivistMessagesBootNoProjectFile fills

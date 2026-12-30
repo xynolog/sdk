@@ -1125,9 +1125,286 @@ pub fn archivist_default_entity_types(
     read(root, "specs/src/archivist/default-entity-types.json")
 }
 
+/// `specs/src/archivist/derived.json`, read as `types::ArchivistDerived`.
+pub fn archivist_derived(root: &Path) -> Result<types::ArchivistDerived, Error> {
+    read(root, "specs/src/archivist/derived.json")
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistEventRuleCasesView {
+    pub view: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistEventRuleCasesVocabulary {
+    #[serde(rename = "entityTypes")]
+    pub entity_types: Value,
+    #[serde(rename = "tagSchemas")]
+    pub tag_schemas: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistEventRuleCasesConversation {
+    pub conversation: Value,
+    pub runs: Vec<Value>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ArchivistEventRuleCasesMisfitDoesNotFit;
+
+constant!(ArchivistEventRuleCasesMisfitDoesNotFit, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistEventRuleCasesMisfit {
+    #[serde(rename = "doesNotFit")]
+    pub does_not_fit: ArchivistEventRuleCasesMisfitDoesNotFit,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum ArchivistEventRuleCasesComesTo {
+    View(ArchivistEventRuleCasesView),
+    Vocabulary(ArchivistEventRuleCasesVocabulary),
+    Conversation(ArchivistEventRuleCasesConversation),
+    Misfit(ArchivistEventRuleCasesMisfit),
+}
+
+impl ArchivistEventRuleCasesComesTo {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["view"],
+            allowed: Some(&["view"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["entityTypes", "tagSchemas"],
+            allowed: Some(&["entityTypes", "tagSchemas"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["conversation", "runs"],
+            allowed: Some(&["conversation", "runs"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["doesNotFit"],
+            allowed: Some(&["doesNotFit"]),
+            fixed: &[("doesNotFit", &[Literal::Boolean(true)])],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    ArchivistEventRuleCasesComesTo,
+    View,
+    Vocabulary,
+    Conversation,
+    Misfit,
+);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistEventRuleCasesCasesItem {
+    pub why: String,
+    pub events: Vec<Value>,
+    #[serde(rename = "comesTo")]
+    pub comes_to: ArchivistEventRuleCasesComesTo,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistEventRuleCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<ArchivistEventRuleCasesCasesItem>,
+}
+
+/// `specs/src/archivist/event-rule-cases.json`, read as `ArchivistEventRuleCases`.
+pub fn archivist_event_rule_cases(root: &Path) -> Result<ArchivistEventRuleCases, Error> {
+    read(root, "specs/src/archivist/event-rule-cases.json")
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistExampleCasesContentItem {
+    pub path: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistExampleCasesFilesItem {
+    pub path: String,
+    pub text: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub value: Option<Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistExampleCasesDerivedItem {
+    pub path: String,
+    pub value: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistExampleCasesConversationsItem {
+    pub conversation: Value,
+    pub runs: Vec<Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistExampleCasesCasesItem {
+    pub why: String,
+    pub content: Vec<ArchivistExampleCasesContentItem>,
+    pub files: Vec<ArchivistExampleCasesFilesItem>,
+    pub derived: Vec<ArchivistExampleCasesDerivedItem>,
+    pub conversations: Vec<ArchivistExampleCasesConversationsItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistExampleCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<ArchivistExampleCasesCasesItem>,
+}
+
+/// `specs/src/archivist/example-cases.json`, read as `ArchivistExampleCases`.
+pub fn archivist_example_cases(root: &Path) -> Result<ArchivistExampleCases, Error> {
+    read(root, "specs/src/archivist/example-cases.json")
+}
+
 /// `specs/src/archivist/layout.json`, read as `types::ArchivistLayout`.
 pub fn archivist_layout(root: &Path) -> Result<types::ArchivistLayout, Error> {
     read(root, "specs/src/archivist/layout.json")
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLeanEventRuleCasesView {
+    pub view: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLeanEventRuleCasesVocabulary {
+    #[serde(rename = "entityTypes")]
+    pub entity_types: Value,
+    #[serde(rename = "tagSchemas")]
+    pub tag_schemas: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLeanEventRuleCasesConversation {
+    pub conversation: Value,
+    pub runs: Vec<Value>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ArchivistLeanEventRuleCasesMisfitDoesNotFit;
+
+constant!(ArchivistLeanEventRuleCasesMisfitDoesNotFit, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLeanEventRuleCasesMisfit {
+    #[serde(rename = "doesNotFit")]
+    pub does_not_fit: ArchivistLeanEventRuleCasesMisfitDoesNotFit,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo {
+    View(ArchivistLeanEventRuleCasesView),
+    Vocabulary(ArchivistLeanEventRuleCasesVocabulary),
+    Conversation(ArchivistLeanEventRuleCasesConversation),
+    Misfit(ArchivistLeanEventRuleCasesMisfit),
+}
+
+impl ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["view"],
+            allowed: Some(&["view"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["entityTypes", "tagSchemas"],
+            allowed: Some(&["entityTypes", "tagSchemas"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["conversation", "runs"],
+            allowed: Some(&["conversation", "runs"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["doesNotFit"],
+            allowed: Some(&["doesNotFit"]),
+            fixed: &[("doesNotFit", &[Literal::Boolean(true)])],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo,
+    View,
+    Vocabulary,
+    Conversation,
+    Misfit,
+);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLeanEventRuleCasesCasesItem {
+    pub why: String,
+    pub axioms: Vec<String>,
+    pub events: Vec<Value>,
+    #[serde(rename = "comesTo")]
+    pub comes_to: ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLeanEventRuleCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<ArchivistLeanEventRuleCasesCasesItem>,
+}
+
+/// `specs/src/archivist/lean-event-rule-cases.json`, read as `ArchivistLeanEventRuleCases`.
+pub fn archivist_lean_event_rule_cases(root: &Path) -> Result<ArchivistLeanEventRuleCases, Error> {
+    read(root, "specs/src/archivist/lean-event-rule-cases.json")
 }
 
 /// `specs/src/archivist/messages.json`, read as `types::ArchivistMessages`.
@@ -13230,57 +13507,43 @@ pub fn steward_pause_cases(root: &Path) -> Result<StewardPauseCases, Error> {
     read(root, "specs/src/steward/pause-cases.json")
 }
 
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum StewardRuleCasesStewardRulesWord {
-    #[serde(rename = "resource")]
-    Resource,
-    #[serde(rename = "archived")]
-    Archived,
-    #[serde(rename = "content")]
-    Content,
-    #[serde(rename = "textual")]
-    Textual,
-    #[serde(rename = "text")]
-    Text,
-}
-
-impl StewardRuleCasesStewardRulesWord {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            StewardRuleCasesStewardRulesWord::Resource => "resource",
-            StewardRuleCasesStewardRulesWord::Archived => "archived",
-            StewardRuleCasesStewardRulesWord::Content => "content",
-            StewardRuleCasesStewardRulesWord::Textual => "textual",
-            StewardRuleCasesStewardRulesWord::Text => "text",
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct StewardRuleCasesStewardRulesWhereItemNot;
+pub struct StewardRuleCasesStewardRulePartNot;
 
-constant!(StewardRuleCasesStewardRulesWhereItemNot, bool, true);
+constant!(StewardRuleCasesStewardRulePartNot, bool, true);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct StewardRuleCasesStewardRulesWhereItem {
+pub struct StewardRuleCasesStewardRulePart {
     #[serde(
         default,
         deserialize_with = "stated",
         skip_serializing_if = "Option::is_none"
     )]
-    pub not: Option<StewardRuleCasesStewardRulesWhereItemNot>,
-    pub word: StewardRuleCasesStewardRulesWord,
+    pub not: Option<StewardRuleCasesStewardRulePartNot>,
+    pub word: String,
     pub of: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct StewardRuleCasesStewardRulesWaysItem {
+    pub name: String,
+    pub r#where: Vec<StewardRuleCasesStewardRulePart>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRuleCasesStewardRulesDefinitionsItem {
+    pub word: String,
+    pub of: Vec<String>,
+    pub ways: Vec<StewardRuleCasesStewardRulesWaysItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct StewardRuleCasesStewardRulesHolds {
-    pub word: StewardRuleCasesStewardRulesWord,
+    pub word: String,
     pub of: Vec<String>,
 }
 
@@ -13368,7 +13631,7 @@ pub struct StewardRuleCasesStewardRulesRetry {
 #[serde(deny_unknown_fields)]
 pub struct StewardRuleCasesStewardRulesRulesItem {
     pub name: String,
-    pub r#where: Vec<StewardRuleCasesStewardRulesWhereItem>,
+    pub r#where: Vec<StewardRuleCasesStewardRulePart>,
     pub holds: StewardRuleCasesStewardRulesHolds,
     pub make: StewardRuleCasesStewardRulesMake,
     pub r#for: StewardRuleCasesStewardRulesFor,
@@ -13422,6 +13685,7 @@ pub struct StewardRuleCasesCasesItem {
 pub struct StewardRuleCases {
     #[serde(rename = "$comment")]
     pub _comment: String,
+    pub definitions: Vec<StewardRuleCasesStewardRulesDefinitionsItem>,
     pub rules: Vec<StewardRuleCasesStewardRulesRulesItem>,
     pub cases: Vec<StewardRuleCasesCasesItem>,
 }
@@ -17594,6 +17858,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/JsonSchema.json",
     ),
     (
+        "https://xynolog.org/protocol/LeanAxioms.json",
+        "specs/src/LeanAxioms.json",
+    ),
+    (
         "https://xynolog.org/protocol/AnnotationsBuilderCases.json",
         "specs/src/annotations/AnnotationsBuilderCases.json",
     ),
@@ -17650,8 +17918,20 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/archivist/ArchivistDefaultEntityTypes.json",
     ),
     (
+        "https://xynolog.org/protocol/ArchivistDerived.json",
+        "specs/src/archivist/ArchivistDerived.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ArchivistEventRuleCases.json",
+        "specs/src/archivist/ArchivistEventRuleCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/ArchivistEventsResponse.json",
         "specs/src/archivist/ArchivistEventsResponse.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ArchivistExampleCases.json",
+        "specs/src/archivist/ArchivistExampleCases.json",
     ),
     (
         "https://xynolog.org/protocol/ArchivistHealth.json",
@@ -17660,6 +17940,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ArchivistLayout.json",
         "specs/src/archivist/ArchivistLayout.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json",
+        "specs/src/archivist/ArchivistLeanEventRuleCases.json",
     ),
     (
         "https://xynolog.org/protocol/ArchivistMessages.json",
@@ -17680,6 +17964,18 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ArchivistStreamsResponse.json",
         "specs/src/archivist/ArchivistStreamsResponse.json",
+    ),
+    (
+        "https://xynolog.org/protocol/DerivedFile.json",
+        "specs/src/archivist/DerivedFile.json",
+    ),
+    (
+        "https://xynolog.org/protocol/KnowledgeBaseFile.json",
+        "specs/src/archivist/KnowledgeBaseFile.json",
+    ),
+    (
+        "https://xynolog.org/protocol/PathHole.json",
+        "specs/src/archivist/PathHole.json",
     ),
     (
         "https://xynolog.org/protocol/BusAnswerCases.json",
@@ -20526,6 +20822,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/steward/StewardRuleCases.json",
     ),
     (
+        "https://xynolog.org/protocol/StewardRulePart.json",
+        "specs/src/steward/StewardRulePart.json",
+    ),
+    (
         "https://xynolog.org/protocol/StewardRules.json",
         "specs/src/steward/StewardRules.json",
     ),
@@ -21200,7 +21500,11 @@ pub const TABLES: &[&str] = &[
     "archivist_accept_cases",
     "archivist_conversation_file_cases",
     "archivist_default_entity_types",
+    "archivist_derived",
+    "archivist_event_rule_cases",
+    "archivist_example_cases",
     "archivist_layout",
+    "archivist_lean_event_rule_cases",
     "archivist_messages",
     "archivist_shard_cases",
     "bus_answer_cases",
@@ -21345,7 +21649,11 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
             Some(archivist_conversation_file_cases(root).map(drop))
         }
         "archivist_default_entity_types" => Some(archivist_default_entity_types(root).map(drop)),
+        "archivist_derived" => Some(archivist_derived(root).map(drop)),
+        "archivist_event_rule_cases" => Some(archivist_event_rule_cases(root).map(drop)),
+        "archivist_example_cases" => Some(archivist_example_cases(root).map(drop)),
         "archivist_layout" => Some(archivist_layout(root).map(drop)),
+        "archivist_lean_event_rule_cases" => Some(archivist_lean_event_rule_cases(root).map(drop)),
         "archivist_messages" => Some(archivist_messages(root).map(drop)),
         "archivist_shard_cases" => Some(archivist_shard_cases(root).map(drop)),
         "bus_answer_cases" => Some(bus_answer_cases(root).map(drop)),

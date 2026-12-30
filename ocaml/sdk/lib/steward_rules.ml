@@ -1,55 +1,90 @@
 (* Generated from protocol/specs/src/steward/rules.json; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
-type word = Resource | Archived | Content | Textual | Text
+type steward_rule_part = { not : bool option; word : string; of_ : string list }
 
-let word_value = function
-  | (Resource : word) -> "resource"
-  | (Archived : word) -> "archived"
-  | (Content : word) -> "content"
-  | (Textual : word) -> "textual"
-  | (Text : word) -> "text"
-
-let word_json v = `String (word_value v)
-
-let word_of_value = function
-  | "resource" -> Some (Resource : word)
-  | "archived" -> Some (Archived : word)
-  | "content" -> Some (Content : word)
-  | "textual" -> Some (Textual : word)
-  | "text" -> Some (Text : word)
-  | _ -> None
-
-type where_item = { not : bool option; word : word; of_ : string list }
-
-let where_item_json (r : where_item) =
+let steward_rule_part_json (r : steward_rule_part) =
   `Assoc
     (List.filter_map Fun.id
        [
          Option.map (fun v -> ("not", (fun b -> `Bool b) v)) r.not;
-         Option.Some ("word", word_json r.word);
+         Option.Some ("word", (fun s -> `String s) r.word);
          Option.Some
            ("of", (fun l -> `List (List.map (fun s -> `String s) l)) r.of_);
        ])
 
-let where_item_of_json : Yojson.Safe.t -> (where_item, Fault.t) Stdlib.result =
+let steward_rule_part_of_json :
+    Yojson.Safe.t -> (steward_rule_part, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
       let* () = only [ "not"; "word"; "of" ] members in
       let* v_not = optional (constant (`Bool true) bool) "not" members in
-      let* v_word = required (enum word_of_value) "word" members in
+      let* v_word = required string "word" members in
       let* v_of_ = required (list string) "of" members in
-      Ok ({ not = v_not; word = v_word; of_ = v_of_ } : where_item)
+      Ok ({ not = v_not; word = v_word; of_ = v_of_ } : steward_rule_part)
   | _ -> malformed ""
 
-type holds = { word : word; of_ : string list }
+type ways_item = { name : string; where : steward_rule_part list }
+
+let ways_item_json (r : ways_item) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("name", (fun s -> `String s) r.name);
+         Option.Some
+           ( "where",
+             (fun l -> `List (List.map steward_rule_part_json l)) r.where );
+       ])
+
+let ways_item_of_json : Yojson.Safe.t -> (ways_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "where" ] members in
+      let* v_name = required string "name" members in
+      let* v_where =
+        required (list (record steward_rule_part_of_json)) "where" members
+      in
+      Ok ({ name = v_name; where = v_where } : ways_item)
+  | _ -> malformed ""
+
+type definitions_item = {
+  word : string;
+  of_ : string list;
+  ways : ways_item list;
+}
+
+let definitions_item_json (r : definitions_item) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("word", (fun s -> `String s) r.word);
+         Option.Some
+           ("of", (fun l -> `List (List.map (fun s -> `String s) l)) r.of_);
+         Option.Some
+           ("ways", (fun l -> `List (List.map ways_item_json l)) r.ways);
+       ])
+
+let definitions_item_of_json :
+    Yojson.Safe.t -> (definitions_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "word"; "of"; "ways" ] members in
+      let* v_word = required string "word" members in
+      let* v_of_ = required (list string) "of" members in
+      let* v_ways = required (list (record ways_item_of_json)) "ways" members in
+      Ok ({ word = v_word; of_ = v_of_; ways = v_ways } : definitions_item)
+  | _ -> malformed ""
+
+type holds = { word : string; of_ : string list }
 
 let holds_json (r : holds) =
   `Assoc
     (List.filter_map Fun.id
        [
-         Option.Some ("word", word_json r.word);
+         Option.Some ("word", (fun s -> `String s) r.word);
          Option.Some
            ("of", (fun l -> `List (List.map (fun s -> `String s) l)) r.of_);
        ])
@@ -59,7 +94,7 @@ let holds_of_json : Yojson.Safe.t -> (holds, Fault.t) Stdlib.result =
   function
   | `Assoc members ->
       let* () = only [ "word"; "of" ] members in
-      let* v_word = required (enum word_of_value) "word" members in
+      let* v_word = required string "word" members in
       let* v_of_ = required (list string) "of" members in
       Ok ({ word = v_word; of_ = v_of_ } : holds)
   | _ -> malformed ""
@@ -162,7 +197,7 @@ let retry_of_json : Yojson.Safe.t -> (retry, Fault.t) Stdlib.result =
 
 type rules_item = {
   name : string;
-  where : where_item list;
+  where : steward_rule_part list;
   holds : holds;
   make : make;
   for_ : for_;
@@ -175,7 +210,8 @@ let rules_item_json (r : rules_item) =
        [
          Option.Some ("name", (fun s -> `String s) r.name);
          Option.Some
-           ("where", (fun l -> `List (List.map where_item_json l)) r.where);
+           ( "where",
+             (fun l -> `List (List.map steward_rule_part_json l)) r.where );
          Option.Some ("holds", holds_json r.holds);
          Option.Some ("make", make_json r.make);
          Option.Some ("for", for__json r.for_);
@@ -191,7 +227,7 @@ let rules_item_of_json : Yojson.Safe.t -> (rules_item, Fault.t) Stdlib.result =
       in
       let* v_name = required string "name" members in
       let* v_where =
-        required (list (record where_item_of_json)) "where" members
+        required (list (record steward_rule_part_of_json)) "where" members
       in
       let* v_holds = required (record holds_of_json) "holds" members in
       let* v_make = required (record make_of_json) "make" members in
@@ -209,13 +245,22 @@ let rules_item_of_json : Yojson.Safe.t -> (rules_item, Fault.t) Stdlib.result =
           : rules_item)
   | _ -> malformed ""
 
-type t = { comment : string; rules : rules_item list; pause_after_count : int }
+type t = {
+  comment : string;
+  definitions : definitions_item list;
+  rules : rules_item list;
+  pause_after_count : int;
+}
 
 let t_json (r : t) =
   `Assoc
     (List.filter_map Fun.id
        [
          Option.Some ("$comment", (fun s -> `String s) r.comment);
+         Option.Some
+           ( "definitions",
+             (fun l -> `List (List.map definitions_item_json l)) r.definitions
+           );
          Option.Some
            ("rules", (fun l -> `List (List.map rules_item_json l)) r.rules);
          Option.Some ("pauseAfterCount", (fun n -> `Int n) r.pause_after_count);
@@ -225,8 +270,13 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "$comment"; "rules"; "pauseAfterCount" ] members in
+      let* () =
+        only [ "$comment"; "definitions"; "rules"; "pauseAfterCount" ] members
+      in
       let* v_comment = required string "$comment" members in
+      let* v_definitions =
+        required (list (record definitions_item_of_json)) "definitions" members
+      in
       let* v_rules =
         required (list (record rules_item_of_json)) "rules" members
       in
@@ -234,6 +284,7 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
       Ok
         ({
            comment = v_comment;
+           definitions = v_definitions;
            rules = v_rules;
            pause_after_count = v_pause_after_count;
          }
@@ -246,27 +297,87 @@ let table : t =
        "The rules by which the Steward asks for jobs (STEWARD.md \194\167 The \
         rules). A rule is an implication and what makes its conclusion so: \
         wherever `where` is so, `holds` must be, and where it is not, `make` \
-        is asked for. Each is whole, and knows of no other. Its words are \
-        those of definitions/tables/steward/words.ml. STEWARD.md shows each \
-        rule as it is printed from here, and the compiler refuses a page that \
-        shows it otherwise. The Steward carries out what is here and knows no \
-        rule by its name.";
+        is asked for. Each is whole, and knows of no other. Its words are the \
+        facts of definitions/tables/steward/words.ml, and those that are \
+        defined here, by the ways for each to be so. STEWARD.md shows each \
+        rule and each definition as it is printed from here, and the compiler \
+        refuses a page that shows it otherwise. The Steward carries out what \
+        is here, and knows no rule and no word that is defined by its name.";
+     definitions =
+       [
+         ({
+            word = "textual";
+            of_ = [ "c" ];
+            ways =
+              [
+                ({
+                   name = "own";
+                   where =
+                     [
+                       ({ not = None; word = "decoded"; of_ = [ "c" ] }
+                         : steward_rule_part);
+                     ];
+                 }
+                  : ways_item);
+                ({
+                   name = "read";
+                   where =
+                     [
+                       ({ not = None; word = "derived"; of_ = [ "c" ] }
+                         : steward_rule_part);
+                     ];
+                 }
+                  : ways_item);
+              ];
+          }
+           : definitions_item);
+         ({
+            word = "text";
+            of_ = [ "r"; "c" ];
+            ways =
+              [
+                ({
+                   name = "own";
+                   where =
+                     [
+                       ({ not = None; word = "content"; of_ = [ "r"; "c" ] }
+                         : steward_rule_part);
+                       ({ not = None; word = "decoded"; of_ = [ "c" ] }
+                         : steward_rule_part);
+                     ];
+                 }
+                  : ways_item);
+                ({
+                   name = "read";
+                   where =
+                     [
+                       ({ not = None; word = "derived"; of_ = [ "c" ] }
+                         : steward_rule_part);
+                       ({ not = None; word = "anchored"; of_ = [ "r"; "c" ] }
+                         : steward_rule_part);
+                     ];
+                 }
+                  : ways_item);
+              ];
+          }
+           : definitions_item);
+       ];
      rules =
        [
          ({
             name = "resource-text";
             where =
               [
-                ({ not = None; word = (Resource : word); of_ = [ "r" ] }
-                  : where_item);
-                ({ not = Some true; word = (Archived : word); of_ = [ "r" ] }
-                  : where_item);
-                ({ not = None; word = (Content : word); of_ = [ "r"; "c" ] }
-                  : where_item);
-                ({ not = None; word = (Textual : word); of_ = [ "c" ] }
-                  : where_item);
+                ({ not = None; word = "resource"; of_ = [ "r" ] }
+                  : steward_rule_part);
+                ({ not = Some true; word = "archived"; of_ = [ "r" ] }
+                  : steward_rule_part);
+                ({ not = None; word = "content"; of_ = [ "r"; "c" ] }
+                  : steward_rule_part);
+                ({ not = None; word = "textual"; of_ = [ "c" ] }
+                  : steward_rule_part);
               ];
-            holds = ({ word = (Text : word); of_ = [ "r"; "c" ] } : holds);
+            holds = ({ word = "text"; of_ = [ "r"; "c" ] } : holds);
             make =
               ({
                  job_type = (Yield : job_type);

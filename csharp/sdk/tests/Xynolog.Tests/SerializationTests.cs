@@ -9,8 +9,8 @@ namespace Xynolog.Tests;
 public sealed class SerializationTests
 {
     [Theory]
-    [InlineData("Representation", "{\"mediaType\":\"text/plain\",\"parameters\":{\"nested\":[1,null,true,{\"x\":\"y\"}]},\"extension\":{\"value\":null}}")]
-    [InlineData("Representation", "{\"mediaType\":\"text/plain\",\"storageUri\":\"s3://bucket/a%2Fb\",\"extension\":[null,3]}")]
+    [InlineData("Representation", "{\"mediaType\":\"text/plain\",\"checksum\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"parameters\":{\"nested\":[1,null,true,{\"x\":\"y\"}]},\"extension\":{\"value\":null}}")]
+    [InlineData("Representation", "{\"mediaType\":\"text/plain\",\"checksum\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"storageUri\":\"s3://bucket/a%2Fb\",\"extension\":[null,3]}")]
     [InlineData("Instrument", "{\"name\":\"gemma3:27b\",\"provider\":\"ollama\",\"version\":\"3\",\"settings\":{\"temperature\":0.2,\"think\":false,\"quantization\":\"Q4_K_M\"}}")]
     [InlineData("CommandError", "{\"message\":\"no\",\"code\":\"not-found\"}")]
     public void OpenTreesAndWireSpellingRoundTrip(string schema, string source)
@@ -59,9 +59,9 @@ public sealed class SerializationTests
     [Fact]
     public void AnUnsetJsonMemberIsRefusedWhenWritten()
     {
-        var unset = new Xynolog.Types.ArchivistLayoutStorageUriIndex { Tree = Xynolog.Types.ArchivistLayoutStreamsResourceTree.Root, Path = "index", Schema = default };
+        var unset = new Xynolog.Types.ConformanceDriverLineEmissionEmissionStateReady { Value = default };
         var refused = Assert.Throws<JsonException>(() => JsonSerializer.Serialize(unset));
-        Assert.Equal("ArchivistLayoutStorageUriIndex.schema is unset.", refused.Message);
+        Assert.Equal("ConformanceDriverLineEmissionEmissionStateReady.value is unset.", refused.Message);
     }
 
     private static Type Model(string name) => Assembly.Load("Xynolog").GetType("Xynolog.Types." + name)

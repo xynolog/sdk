@@ -191,6 +191,7 @@ val create_resource_response : [ `CreateResourceResponse ] descriptor
 val cursors_path : [ `CursorsPath ] descriptor
 val delegation_failure_code : [ `DelegationFailureCode ] descriptor
 val delivered : [ `Delivered ] descriptor
+val derived_file : [ `DerivedFile ] descriptor
 val derived_text_media_type : [ `DerivedTextMediaType ] descriptor
 val device_code : [ `DeviceCode ] descriptor
 val dir_entry : [ `DirEntry ] descriptor
@@ -407,11 +408,13 @@ val kb_read_verdict : [ `KbReadVerdict ] descriptor
 val kb_session_status : [ `KbSessionStatus ] descriptor
 val kb_target : [ `KbTarget ] descriptor
 val knowledge_base : [ `KnowledgeBase ] descriptor
+val knowledge_base_file : [ `KnowledgeBaseFile ] descriptor
 val knowledge_base_status : [ `KnowledgeBaseStatus ] descriptor
 val knowledge_graph : [ `KnowledgeGraph ] descriptor
 val knowledge_graph_views : [ `KnowledgeGraphViews ] descriptor
 val knowledge_index : [ `KnowledgeIndex ] descriptor
 val last_event_ids : [ `LastEventIds ] descriptor
+val lean_axioms : [ `LeanAxioms ] descriptor
 val librarian_config : [ `LibrarianConfig ] descriptor
 val librarian_engine_config : [ `LibrarianEngineConfig ] descriptor
 val librarian_health : [ `LibrarianHealth ] descriptor
@@ -490,6 +493,7 @@ val output_stream : [ `OutputStream ] descriptor
 val page_anchored_text : [ `PageAnchoredText ] descriptor
 val page_anchored_text_declined : [ `PageAnchoredTextDeclined ] descriptor
 val page_anchored_text_extracted : [ `PageAnchoredTextExtracted ] descriptor
+val path_hole : [ `PathHole ] descriptor
 val pdf_class : [ `PdfClass ] descriptor
 val pdf_coordinate : [ `PdfCoordinate ] descriptor
 val pdf_text_item : [ `PdfTextItem ] descriptor
@@ -628,6 +632,7 @@ val stack_stop_result : [ `StackStopResult ] descriptor
 val status_response : [ `StatusResponse ] descriptor
 val status_snapshot_params : [ `StatusSnapshotParams ] descriptor
 val status_snapshot_result : [ `StatusSnapshotResult ] descriptor
+val steward_rule_part : [ `StewardRulePart ] descriptor
 val storage_uri_entry : [ `StorageUriEntry ] descriptor
 val stored_event_response : [ `StoredEventResponse ] descriptor
 val stored_session : [ `StoredSession ] descriptor

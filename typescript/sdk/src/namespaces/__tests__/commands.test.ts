@@ -857,7 +857,11 @@ describe('Yield', () => {
 
   it('representation() says its progress and then the resource it was added to, and awaited gives the answer whole, from ONE upload', async () => {
     const answer: AddRepresentationResponse = {
-      representation: { mediaType: DRAWING.format, rel: 'source' },
+      representation: {
+        mediaType: DRAWING.format,
+        checksum: 'a'.repeat(64),
+        rel: 'source',
+      },
     };
     const putRepresentation = vi.fn<IContentTransport['putRepresentation']>(
       async (_resourceId, _request, options) => {

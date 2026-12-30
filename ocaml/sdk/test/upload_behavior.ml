@@ -785,7 +785,7 @@ let further_unopenable_and_unreleasable () =
   | _ -> Alcotest.fail "the release and the source are not each reported"
 
 let added_answer =
-  {|{"representation":{"mediaType":"application/vnd.apple.drawing","storageUri":"file://uploads/sketch.drawing","byteSize":8,"rel":"source"}}|}
+  {|{"representation":{"mediaType":"application/vnd.apple.drawing","checksum":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","storageUri":"file://uploads/sketch.drawing","byteSize":8,"rel":"source"}}|}
 
 let added () = (202, [], Eio.Flow.string_source added_answer)
 
@@ -1248,7 +1248,7 @@ let through_a_client () =
   let source_resource =
     Result.get_ok
       (Json.read
-         {|{"response":{"sourceResource":{"@context":"https://schema.org","@id":"res-1","name":"A page","representations":[{"mediaType":"image/png","rel":"thumbnail"},{"mediaType":"text/markdown","rel":"display"}]},"expiresAt":"2030-01-01T00:00:00.000Z"}}|})
+         {|{"response":{"sourceResource":{"@context":"https://schema.org","@id":"res-1","name":"A page","representations":[{"mediaType":"image/png","checksum":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","rel":"thumbnail"},{"mediaType":"text/markdown","checksum":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","rel":"display"}]},"expiresAt":"2030-01-01T00:00:00.000Z"}}|})
   in
   let respond ~channel _ =
     if channel = "yield:clone-resource-requested" then

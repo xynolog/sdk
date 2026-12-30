@@ -2,24 +2,97 @@
 // Regenerate: make generate (codegen/lib/service_texts/swift.ml)
 import Foundation
 
-/// Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not. An Inference document, by its `metadata.name`.
+/// Each kind of derived file, by its name. One kind of file the Archivist makes of the record and can make again, as definitions/tables/archivist/derived.ml lists them. Each is JSON indented by two spaces. Its whole path from the state directory, `/`-separated. What fills each part in braces is in the table's `holes`.
 ///
-/// protocol/specs/src/archivist/layout.json, /stack/inference.
-public func archivistLayoutStackInference(inferenceName: String) -> String {
+/// protocol/specs/src/archivist/derived.json, /files/view/path.
+public func archivistDerivedFilesViewPath(shard: String, resourceId: String) -> String {
+  return ["resources/", shard, "/", resourceId, ".json"].joined()
+}
+
+/// Each kind of derived file, by its name. One kind of file the Archivist makes of the record and can make again, as definitions/tables/archivist/derived.ml lists them. Each is JSON indented by two spaces. Its whole path from the state directory, `/`-separated. What fills each part in braces is in the table's `holes`.
+///
+/// protocol/specs/src/archivist/derived.json, /files/storageUri/path.
+public func archivistDerivedFilesStorageUriPath(shard: String, uriHash: String) -> String {
+  return ["projections/storage-uri/", shard, "/", uriHash, ".json"].joined()
+}
+
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
+///
+/// protocol/specs/src/archivist/layout.json, /files/inference/path.
+public func archivistLayoutFilesInferencePath(inferenceName: String) -> String {
   return [".xyno/stack/inference/", inferenceName, ".yaml"].joined()
 }
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
+///
+/// protocol/specs/src/archivist/layout.json, /files/resourceEvents/path.
+public func archivistLayoutFilesResourceEventsPath(
+  shard: String, resourceId: String, eventFile: String
+) -> String {
+  return [".xyno/resources/", shard, "/", resourceId, "/", eventFile].joined()
+}
+
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
+///
+/// protocol/specs/src/archivist/layout.json, /files/vocabularyEvents/path.
+public func archivistLayoutFilesVocabularyEventsPath(eventFile: String) -> String {
+  return [".xyno/vocabulary/", eventFile].joined()
+}
+
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
+///
+/// protocol/specs/src/archivist/layout.json, /files/principalEvents/path.
+public func archivistLayoutFilesPrincipalEventsPath(
+  shard: String, didHash: String, eventFile: String
+) -> String {
+  return [".xyno/principals/", shard, "/", didHash, "/", eventFile].joined()
+}
+
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
+///
+/// protocol/specs/src/archivist/layout.json, /files/conversationEvents/path.
+public func archivistLayoutFilesConversationEventsPath(
+  shard: String, conversationId: String, eventFile: String
+) -> String {
+  return [".xyno/conversations/", shard, "/", conversationId, "/", eventFile].joined()
+}
+
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
+///
+/// protocol/specs/src/archivist/layout.json, /files/message/path.
+public func archivistLayoutFilesMessagePath(
+  shard: String, conversationId: String, resourceId: String
+) -> String {
+  return [".xyno/conversations/", shard, "/", conversationId, "/", resourceId].joined()
+}
+
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
+///
+/// protocol/specs/src/archivist/layout.json, /files/givenText/path.
+public func archivistLayoutFilesGivenTextPath(contentChecksum: String) -> String {
+  return [".xyno/conversations/given/", contentChecksum].joined()
+}
+
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
+///
+/// protocol/specs/src/archivist/layout.json, /files/anchoredText/path.
+public func archivistLayoutFilesAnchoredTextPath(
+  shard: String, resourceId: String, contentChecksum: String
+) -> String {
+  return [".xyno/resources/", shard, "/", resourceId, "/", contentChecksum, ".json"].joined()
+}
+
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/resource/name.
 public func archivistLayoutStreamsResourceName(resourceId: String) -> String {
   return ["resources/", resourceId].joined()
 }
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. Its path in its tree, `/`-separated.
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory, from the root of the working tree.
 ///
-/// protocol/specs/src/archivist/layout.json, /streams/resource/path.
-public func archivistLayoutStreamsResourcePath(shard: String, resourceId: String) -> String {
+/// protocol/specs/src/archivist/layout.json, /streams/resource/directory.
+public func archivistLayoutStreamsResourceDirectory(shard: String, resourceId: String) -> String {
   return [".xyno/resources/", shard, "/", resourceId].joined()
 }
 
@@ -30,10 +103,10 @@ public func archivistLayoutStreamsPrincipalName(principalDid: String) -> String 
   return ["principals/", principalDid].joined()
 }
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. Its path in its tree, `/`-separated.
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. Its directory, from the root of the working tree.
 ///
-/// protocol/specs/src/archivist/layout.json, /streams/principal/path.
-public func archivistLayoutStreamsPrincipalPath(shard: String, didHash: String) -> String {
+/// protocol/specs/src/archivist/layout.json, /streams/principal/directory.
+public func archivistLayoutStreamsPrincipalDirectory(shard: String, didHash: String) -> String {
   return [".xyno/principals/", shard, "/", didHash].joined()
 }
 
@@ -44,37 +117,13 @@ public func archivistLayoutStreamsConversationName(conversationId: String) -> St
   return ["conversations/", conversationId].joined()
 }
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its path in its tree, `/`-separated.
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its directory, from the root of the working tree.
 ///
-/// protocol/specs/src/archivist/layout.json, /streams/conversation/path.
-public func archivistLayoutStreamsConversationPath(shard: String, conversationId: String) -> String
+/// protocol/specs/src/archivist/layout.json, /streams/conversation/directory.
+public func archivistLayoutStreamsConversationDirectory(shard: String, conversationId: String)
+  -> String
 {
   return [".xyno/conversations/", shard, "/", conversationId].joined()
-}
-
-/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation, in the conversation's directory. Its path in its tree, `/`-separated.
-///
-/// protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.
-public func archivistLayoutChosenFilesMessagePath(
-  shard: String, conversationId: String, resourceId: String
-) -> String {
-  return [".xyno/conversations/", shard, "/", conversationId, "/", resourceId].joined()
-}
-
-/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A text given to a model: its instructions, or its tool definitions. Its path in its tree, `/`-separated.
-///
-/// protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.
-public func archivistLayoutChosenFilesGivenTextPath(contentChecksum: String) -> String {
-  return [".xyno/conversations/given/", contentChecksum].joined()
-}
-
-/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum. Its path in its tree, `/`-separated.
-///
-/// protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.
-public func archivistLayoutChosenFilesAnchoredTextPath(
-  shard: String, resourceId: String, contentChecksum: String
-) -> String {
-  return [".xyno/resources/", shard, "/", resourceId, "/", contentChecksum, ".json"].joined()
 }
 
 /// The files of a stream. A file's name, `{number}` its number in `digits` decimal digits.
@@ -82,20 +131,6 @@ public func archivistLayoutChosenFilesAnchoredTextPath(
 /// protocol/specs/src/archivist/layout.json, /eventFile/name.
 public func archivistLayoutEventFileName(number: UInt) -> String {
   return ["events-", String(format: "%06lu", number), ".jsonl"].joined()
-}
-
-/// A resource's view, in the state directory. Its path in its tree, `/`-separated.
-///
-/// protocol/specs/src/archivist/layout.json, /view/path.
-public func archivistLayoutViewPath(shard: String, resourceId: String) -> String {
-  return ["resources/", shard, "/", resourceId, ".json"].joined()
-}
-
-/// An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations. Its path in its tree, `/`-separated.
-///
-/// protocol/specs/src/archivist/layout.json, /storageUriIndex/path.
-public func archivistLayoutStorageUriIndexPath(shard: String, uriHash: String) -> String {
-  return ["projections/storage-uri/", shard, "/", uriHash, ".json"].joined()
 }
 
 /// The working tree commits no project file, so it declares no `site.domain` (step 3).

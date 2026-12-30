@@ -29,8 +29,8 @@ public data class Representation(
     public val filename: String? = null,
     /** Size of the payload in bytes. */
     public val byteSize: Long? = null,
-    /** The SHA-256 of the bytes, as 64 lower-case hexadecimal digits with nothing before them. Whatever compares the checksums of two representations compares this text. */
-    public val checksum: String? = null,
+    /** The SHA-256 of the bytes, as the Archivist computes it: 64 lower-case hexadecimal digits with nothing before them. Whatever compares the checksums of two representations compares this text. */
+    public val checksum: String,
     /** Compression/transfer encoding if applicable. */
     public val encoding: String? = null,
     /** IETF BCP 47 language tag (e.g., en, es-ES). */
@@ -61,13 +61,13 @@ public data class Representation(
     /** How Java makes a `Representation`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val mediaType: String,
+        private val checksum: String,
     ) {
         private var id: String? = null
         private var type: OneOrMoreStrings? = null
         private var storageUri: String? = null
         private var filename: String? = null
         private var byteSize: Long? = null
-        private var checksum: String? = null
         private var encoding: String? = null
         private var language: String? = null
         private var width: Long? = null
@@ -88,7 +88,6 @@ public data class Representation(
         public fun storageUri(storageUri: String?): Builder = apply { this.storageUri = storageUri }
         public fun filename(filename: String?): Builder = apply { this.filename = filename }
         public fun byteSize(byteSize: Long?): Builder = apply { this.byteSize = byteSize }
-        public fun checksum(checksum: String?): Builder = apply { this.checksum = checksum }
         public fun encoding(encoding: String?): Builder = apply { this.encoding = encoding }
         public fun language(language: String?): Builder = apply { this.language = language }
         public fun width(width: Long?): Builder = apply { this.width = width }
@@ -110,7 +109,7 @@ public data class Representation(
     public companion object {
         /** A builder of a `Representation` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(mediaType: String): Builder = Builder(mediaType)
+        public fun builder(mediaType: String, checksum: String): Builder = Builder(mediaType, checksum)
     }
 
     internal object Serializer : OpenObjectSerializer<Representation>(

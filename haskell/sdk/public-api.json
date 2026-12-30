@@ -49,10 +49,11 @@
     "generated/Xynolog/Internal/Generated/Models/ApiVersion.hs": "2e663a693fbce9ac259bbda9b6bcf89a0b46eead7d6677026e91e16e564595da",
     "generated/Xynolog/Internal/Generated/Models/ArchivistConfig.hs": "3218548850b2ae4903ddd80af9e276e579121b6a55f2266f5841613ec737521a",
     "generated/Xynolog/Internal/Generated/Models/ArchivistDefaultEntityTypes.hs": "7a9da0134542265f5003536b867a8aa66415240c0ac95e6a955e0453d4bcd951",
+    "generated/Xynolog/Internal/Generated/Models/ArchivistDerived.hs": "78b5ad044523a193202b38ea4b61607285c1c8d56988f1b94c7fd07e4acf02a4",
     "generated/Xynolog/Internal/Generated/Models/ArchivistEngines.hs": "215aef2effaf797d62193c4bfcc7e9a65432eeba06b3935485cdab7cf90cc4cb",
     "generated/Xynolog/Internal/Generated/Models/ArchivistEventsResponse.hs": "3ba31205489c6167da5268cc6f3bffb68bd58f1ad6eb62467478c72efe575d37",
     "generated/Xynolog/Internal/Generated/Models/ArchivistHealth.hs": "b02bc2720d0a96f33eadf430165558cdb1a41c5cfe8d6daf020af22c2fc8c381",
-    "generated/Xynolog/Internal/Generated/Models/ArchivistLayout.hs": "d0ff88d1ff0691d192eea7f19af371004715358bf9a8d74451248b4cad431abe",
+    "generated/Xynolog/Internal/Generated/Models/ArchivistLayout.hs": "ec5176b4becff00ac7d30b400aa951aced6a9176a3fb1c7bef4584d3fdd077d9",
     "generated/Xynolog/Internal/Generated/Models/ArchivistMessages.hs": "02569ab5d59cc27d44ef42d4ebefbd240086ab2f9292f0d84b25c7232273be45",
     "generated/Xynolog/Internal/Generated/Models/ArchivistStoreRepresentationRequest.hs": "c1cf61df6afd6feda0f6e6d8cd3ccaa6aa6a58b92c07eb478e74b3c5fdc7a598",
     "generated/Xynolog/Internal/Generated/Models/ArchivistStream.hs": "3638c8c494116392fad40c8ed279d2a569f13bade2c7485d7e24b645d95c9587",
@@ -184,6 +185,7 @@
     "generated/Xynolog/Internal/Generated/Models/CursorsPath.hs": "8efd6e3f0c6a38a4e7a0cb836e13e73b65ba76b7229f51eaadfa78d989ac90d3",
     "generated/Xynolog/Internal/Generated/Models/DelegationFailureCode.hs": "0b1de942bb18ead36d036de5f9358baebc8e6af00ddf81925312450cd84192d2",
     "generated/Xynolog/Internal/Generated/Models/Delivered.hs": "61bffc59c5ec15a9622b6ed048c586488580bb0f89504937f4ee730383ac936c",
+    "generated/Xynolog/Internal/Generated/Models/DerivedFile.hs": "2e188a7afa823048e93fc293b6cd92dc04e356b7ef1840ed5815be149b15a422",
     "generated/Xynolog/Internal/Generated/Models/DerivedTextMediaType.hs": "48f58599196d050a6338e2514f9e94f208d7c47cdadde5c0f3b5247235e01317",
     "generated/Xynolog/Internal/Generated/Models/DeviceCode.hs": "c9da77e2d574c99bb3f2ce4f512bdb7ec44e9a21d15e00b0cc759e7e0c92e51f",
     "generated/Xynolog/Internal/Generated/Models/DirEntry.hs": "cc983164081f2c6c84dd6ad421ccdc5c334a6e3d6bb4ec6fd805f21b4f9c18f8",
@@ -395,11 +397,13 @@
     "generated/Xynolog/Internal/Generated/Models/KbSessionStatus.hs": "60360fa8d390e75e207beb6643f7df39d632a1eeff0a48815ee3050baf192501",
     "generated/Xynolog/Internal/Generated/Models/KbTarget.hs": "a5c00a4a24c99c403da3f58e0b51595055e6df18a9a948bbc45d522e3e5a3d3f",
     "generated/Xynolog/Internal/Generated/Models/KnowledgeBase.hs": "c1396a8f256d0a8cacfcfd88d039399235341b2bb77d6564abddefd7cd141778",
+    "generated/Xynolog/Internal/Generated/Models/KnowledgeBaseFile.hs": "46bbf9bcda975f2c3e31c214a84ae59522f5f6b39924141f01576ebeb3c999e4",
     "generated/Xynolog/Internal/Generated/Models/KnowledgeBaseStatus.hs": "f9d04829f0a4d91847d10521a0959f215816cd8570c3bd8f0f2e4c04a6659dac",
     "generated/Xynolog/Internal/Generated/Models/KnowledgeGraph.hs": "be29a150f2ad99f9d5123b254aad60fe45cb8b50322c041d92b90894e69c4dc4",
     "generated/Xynolog/Internal/Generated/Models/KnowledgeGraphViews.hs": "915961d0768405e45bc9bc308505859c1ec667dd5ea1e9084bf1ec123b9bba46",
     "generated/Xynolog/Internal/Generated/Models/KnowledgeIndex.hs": "7a470e8375cc02ff78d9911bd5c6cb3a928fba5bae59be60d65b7ab0450591c7",
     "generated/Xynolog/Internal/Generated/Models/LastEventIds.hs": "8e9ea24ec6838cf46afa45ed10461c96ee385a12a7aad073ff3aa7e3cf17d878",
+    "generated/Xynolog/Internal/Generated/Models/LeanAxioms.hs": "1447880d590dbbd90c9816eea27b631f7835e962fb36f4ccab42b5a46b0511be",
     "generated/Xynolog/Internal/Generated/Models/LibrarianAnswerFormats.hs": "030994ea7e697067b53fb85cc74bc680c562f5adfdcd966fe1624988b904ce32",
     "generated/Xynolog/Internal/Generated/Models/LibrarianConfig.hs": "945c11ab3bce7f4adbd0cd9b7a0a09c50dc8342eb3ee499a0baa4aeba8467b22",
     "generated/Xynolog/Internal/Generated/Models/LibrarianEngineConfig.hs": "b31c7138556cb053d91535e715b3f63dc400183dee0ba98be58d2c129ff08eb9",
@@ -480,6 +484,7 @@
     "generated/Xynolog/Internal/Generated/Models/PageAnchoredText.hs": "ebcd3ebb4124424972b63d7b5f645fd93ca9597904ed3fe3f1bf5626a6f80af5",
     "generated/Xynolog/Internal/Generated/Models/PageAnchoredTextDeclined.hs": "779ba3ee4fcc8a22d2b06a5e5f6e2d4bdab00d4d5587ea67498847b94e9a802f",
     "generated/Xynolog/Internal/Generated/Models/PageAnchoredTextExtracted.hs": "4cd3d940b7fcd35259bb3affc851197ba74eccc53b8af95068d55c1f928b3978",
+    "generated/Xynolog/Internal/Generated/Models/PathHole.hs": "f4118ba3612568453a84e35afea1b9b27fa9b4a0dae5560511ee3b7e6ba71a3d",
     "generated/Xynolog/Internal/Generated/Models/PdfClass.hs": "f5e19fefef23a43678c89ff29ad1f3ba7c2af5582c70e64020cf77817ec2113f",
     "generated/Xynolog/Internal/Generated/Models/PdfCoordinate.hs": "6561f915ba9b23b7a130e465e8e9788aec12b2d90cfc576818120a3b5cfc09b1",
     "generated/Xynolog/Internal/Generated/Models/PdfTextItem.hs": "9a2824d79344d31d4b21ab7e8b40e742f24b7e3c0b5c504e39067c387c69c7bf",
@@ -509,7 +514,7 @@
     "generated/Xynolog/Internal/Generated/Models/ReleasedJobAppend.hs": "fb809932b62e451bc4a4a17ef334979e53fcc056370a6e123fb2a3a54d796937",
     "generated/Xynolog/Internal/Generated/Models/ReleasedJobSettleCommand.hs": "c70ded1d64c797f1cb5d2afc32e6e94c93a14d9cfd27cf623b1541405d6bb36b",
     "generated/Xynolog/Internal/Generated/Models/ReplyEventId.hs": "f625a7c88dd6fd695c56291c49e7d7be9463d9f53cc80324f55a3d2a94d093bb",
-    "generated/Xynolog/Internal/Generated/Models/Representation.hs": "caa0d273a18550e33fe8cf74b956e362df28f3523f76979ff1bed63116cf3c76",
+    "generated/Xynolog/Internal/Generated/Models/Representation.hs": "07166502e2cbbace0815b6dda2b2b41f1b38517e4f115e50abc67eac41d16bf7",
     "generated/Xynolog/Internal/Generated/Models/RepresentationAddedPayload.hs": "a183b509ff42b412d7e32202043461a98cddd432a2477040029f00745849e683",
     "generated/Xynolog/Internal/Generated/Models/RepresentationFields.hs": "bb53cc04fbe36b6ec0ae277f3922bf219db9405ecb4a1b294d04f1511f1a50d8",
     "generated/Xynolog/Internal/Generated/Models/RepresentationNotAcceptable.hs": "847c0da0575e4e339bf2726bfa6bb6684d7262e3ca965422a4ce103d3c4e2b6a",
@@ -523,7 +528,7 @@
     "generated/Xynolog/Internal/Generated/Models/ResourceAtChecksum.hs": "74b8d448785a28c3a18ccfe99838f94a2971bcef49f647c2ee2558c4b6233080",
     "generated/Xynolog/Internal/Generated/Models/ResourceClonedPayload.hs": "c2d440adc4f0a0f9024fa2e7f8a056f0e80a6664bed9352d2058b81d764f374a",
     "generated/Xynolog/Internal/Generated/Models/ResourceCreatedPayload.hs": "6250898bc6e3bed074c99c4358ad537b802624b3a5ffb2be5e343b1bbcd32d86",
-    "generated/Xynolog/Internal/Generated/Models/ResourceDescriptor.hs": "00b2c0d3970208000a7192154b2df7613a53e3efe733a58ac992ff1379d33b65",
+    "generated/Xynolog/Internal/Generated/Models/ResourceDescriptor.hs": "1803cdd4dadd668f6c3bf4bdd2a2f5b010e5e36815d16b367ad867973d46118c",
     "generated/Xynolog/Internal/Generated/Models/ResourceErrorEvent.hs": "2a419d8aac97dae2647f92569a25b2f47539f0d5314c7fd21b6ae46782915b0a",
     "generated/Xynolog/Internal/Generated/Models/ResourceId.hs": "6ca78508a88f811a2f40f0c62f723e48772e4484dc06eb71bed95fd0d3e52f21",
     "generated/Xynolog/Internal/Generated/Models/ResourceMade.hs": "31cbe4fb785190273afa029c6fab63d2c322b4f750681aecce63da221aee3824",
@@ -628,8 +633,9 @@
     "generated/Xynolog/Internal/Generated/Models/StatusSnapshotParams.hs": "b4fd5aee66acd97dae2b7e49c2b004bfe4c1fa90c41ef2728a291d7193d60887",
     "generated/Xynolog/Internal/Generated/Models/StatusSnapshotResult.hs": "ea432d21540d58ad9b4f022c30030ed08612a22ca1c5af2bfb7b36e055acbadd",
     "generated/Xynolog/Internal/Generated/Models/StewardFollowed.hs": "048c235d62ca4cd8f3cd4a7446410201fc8078020776554ad81a84e2bd0cc2e0",
-    "generated/Xynolog/Internal/Generated/Models/StewardRules.hs": "25489ba712e07a87f2723c45cc23dd2e638172409d49ac1a30b9f968976f9469",
-    "generated/Xynolog/Internal/Generated/Models/StewardWords.hs": "4ad36ef35434f78778d7bf500fe5301109c425c83ea10cafae59fac013958cbb",
+    "generated/Xynolog/Internal/Generated/Models/StewardRulePart.hs": "46c0694498e3ae10c0f75e98b9a615daa88ba7fd36ae8ea6fb7688cf3c1cc6bd",
+    "generated/Xynolog/Internal/Generated/Models/StewardRules.hs": "eec2db2aecba4ead660df427dd8ab565781a4f0a8ec0eba6f1164230cb13298a",
+    "generated/Xynolog/Internal/Generated/Models/StewardWords.hs": "956a4a355d1ec11b2cf967b41d0e3b01804681c71474ddcab8376b766abdb3b3",
     "generated/Xynolog/Internal/Generated/Models/StorageUriEntry.hs": "220ea2fb280e37118b38e0c05ac8ba7ea3be49c583d292e5925806217816151f",
     "generated/Xynolog/Internal/Generated/Models/StoredEventResponse.hs": "95dea143b104966a3705bdf8486190a13c699ea7b348e645826c0c300c76c314",
     "generated/Xynolog/Internal/Generated/Models/StoredSession.hs": "2bc3d892d315d95557379cd770350f5abfeb33c9cb22351b3e8e819a5f03a9f8",
@@ -723,7 +729,7 @@
     "generated/Xynolog/Internal/Generated/OperationFailure.hs": "b841271e6777d436d464ad58f6867470ab70d4818d9c6af0a27c732577518d3a",
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "4d6950720d47f262b8dd982b6b012b7d0e847b4349341366ab548ccb48e90da2",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
-    "generated/Xynolog/Internal/Generated/Required.hs": "1ad7b7d053ad6906ec78db13ace958d0933edbf36184d9ea90f7c32267afae7e",
+    "generated/Xynolog/Internal/Generated/Required.hs": "d5555f6dd347b979f0d74a85776bc6095131ead3ed9b60b4016ebd11f7ad672b",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "38c863af259feeb1e7c03c9ac405cb46e586ad86c1439d6c2469b7dd78e4f6f8",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
     "generated/Xynolog/Internal/Generated/SignInStore.hs": "913cc5244a366c1863e843793db93399e5b8a82fafb3caa3d3e94867cfc55587",
@@ -737,9 +743,9 @@
     "generated/Xynolog/Internal/Generated/UnicodeCase.hs": "591ccb07b6a197882dbe614812ca1b7daece498898ce9af63254c70ea6c77b88",
     "generated/Xynolog/Internal/Generated/WorkerChannels.hs": "e31695778167e5166d77cbf03def70748630742f2c1aae50ae2b8a27e290c277",
     "generated/Xynolog/Internal/Generated/xynolog_store_policy.h": "05f8728234c04aa10a332be6897a136086189423d73fb5e650a31dcb456c5f84",
-    "generated/Xynolog/McpTools.hs": "888ca961fd4a4717cf2355b35ce5bb054f1ca2d1b8e735c0efec1f31498d9cfa",
-    "generated/Xynolog/SchemaTexts.hs": "a538c83268f1fe8104d92adde4be48c813d6f2f7a00830819cf142a019475fd2",
-    "generated/Xynolog/ServiceTexts.hs": "f1a0041dc4b0feeb84f0fa5540102905511fd3ffc1f819cc3838d4c1b0ee6f0a",
+    "generated/Xynolog/McpTools.hs": "146eb23d79d1d2c613c52ce09334623888c430bc2ec034dcbe264d43682fbcdf",
+    "generated/Xynolog/SchemaTexts.hs": "70124537cf43198684b521f5c5404f3af4b11b350f634edadf382ee14dfa0c91",
+    "generated/Xynolog/ServiceTexts.hs": "1603fe0986d4dcdb1d47c45e4a7340fef16f6982c8f4ee0618c76a5d8d1406cd",
     "internal/Xynolog/Internal/Annotations/Id.hs": "eddc1c1b438c8456cf7274e7a537585cbc4a004c685d2b5eb465427f64c93e00",
     "internal/Xynolog/Internal/Annotations/Pdf.hs": "3d4f5093eecba535ffc0dea12f816b1dfabd1310f1d1a9ee85deb3203e25b1a0",
     "internal/Xynolog/Internal/Annotations/Spans.hs": "d048dd396f39b4e623d4178f83797135b3c6d1b5498aad27316885773981d820",
@@ -844,7 +850,7 @@
     "src/Xynolog/Retry.hs": "fbf4dda71b99dd6476b15f030981b1341593a89c6f0a59f55faa4767fb51b14d",
     "src/Xynolog/Running.hs": "a4be3104795d2ceb80a50b15573fe99ce7227355e44a9364a5f562acf79c6bce",
     "src/Xynolog/ServiceEnvironment.hs": "125c9356f8de78af2513dad94b4fb536ea843d47d414cd67fbdd0d523160d4a2",
-    "src/Xynolog/ServiceTables.hs": "35c45ae45b605cac1cbc44962558ed6a83db36c1ffa1d545468941258e1df55b",
+    "src/Xynolog/ServiceTables.hs": "a1007843a8cb66458fe6287068ac04573ee8006681c4cbfadd690f391cf64666",
     "src/Xynolog/ServiceToken.hs": "8988d4ca2c986b73958309a8bf5cea376d98ca1c12072f0bd07205c0e3d5dae2",
     "src/Xynolog/Session.hs": "8e76b9cea4e50dd9bc87e6dba2d6a4f7289a89826c44cc2321661c49b8fb0e1c",
     "src/Xynolog/SessionStorage.hs": "df2c1c25c872b501a8ba43f49e4eb00e5626de3e1a9466993aa8a0f01796e404",
@@ -875,7 +881,7 @@
     "src/Xynolog/Tokens.hs": "c65269a8ae419a69d74e8802bb95e104dbd6dfb60813df3288ecdc6042b346db",
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
-    "src/Xynolog/Types.hs": "4c63f14a02373044b572f6e5a39bf449cfde56c26f05ca220f575ba6e6a63b07",
+    "src/Xynolog/Types.hs": "103e6d3f54a4f079787fe54cc0478b0108ae5f612f910d4765d0c14d6ad7e021",
     "src/Xynolog/WireJson.hs": "db8154214a452d02374f46640579f63de0ebf8de76f8353f6b02c54f33ab142e",
     "src/Xynolog/Worker.hs": "654d14226c5fa3cbcc7210e7d693ee0caeacd9ad8b05dd9e5d135236806d32f1",
     "src/Xynolog/Yield.hs": "4f0f38ec9ea2db199372eba4f5215e5e2382c7b05cc077501bfc368ac85587f4",
@@ -2951,6 +2957,7 @@
       "types": {},
       "values": {
         "archivistDefaultEntityTypes": "Xynolog.Internal.Generated.Models.ArchivistDefaultEntityTypes.ArchivistDefaultEntityTypes",
+        "archivistDerived": "Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerived",
         "archivistLayout": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout",
         "archivistMessages": "Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessages",
         "busReplyBounds": "Xynolog.Internal.Generated.Models.BusReplyBounds.BusReplyBounds",
@@ -2988,19 +2995,23 @@
     "Xynolog.ServiceTexts": {
       "types": {},
       "values": {
-        "archivistLayoutChosenFilesAnchoredTextPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
-        "archivistLayoutChosenFilesGivenTextPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
-        "archivistLayoutChosenFilesMessagePath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistDerivedFilesStorageUriPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistDerivedFilesViewPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "archivistLayoutEventFileName": "GHC.Num.Natural.Natural -> Data.Text.Internal.Text",
-        "archivistLayoutStackInference": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
-        "archivistLayoutStorageUriIndexPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistLayoutFilesAnchoredTextPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistLayoutFilesConversationEventsPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistLayoutFilesGivenTextPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistLayoutFilesInferencePath": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistLayoutFilesMessagePath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistLayoutFilesPrincipalEventsPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistLayoutFilesResourceEventsPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistLayoutFilesVocabularyEventsPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistLayoutStreamsConversationDirectory": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "archivistLayoutStreamsConversationName": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
-        "archivistLayoutStreamsConversationPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistLayoutStreamsPrincipalDirectory": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "archivistLayoutStreamsPrincipalName": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
-        "archivistLayoutStreamsPrincipalPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "archivistLayoutStreamsResourceDirectory": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "archivistLayoutStreamsResourceName": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
-        "archivistLayoutStreamsResourcePath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
-        "archivistLayoutViewPath": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "archivistMessagesBootGatewayElsewhere": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "archivistMessagesBootGatewaySilent": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "archivistMessagesBootMisplacedEvents": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
@@ -4408,6 +4419,14 @@
           "definition": "data Xynolog.Internal.Generated.Models.ArchivistDefaultEntityTypes.ArchivistDefaultEntityTypes = ...",
           "kind": "*"
         },
+        "ArchivistDerived": {
+          "definition": "data Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerived = ...",
+          "kind": "*"
+        },
+        "ArchivistDerivedFiles": {
+          "definition": "data Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerivedFiles = ...",
+          "kind": "*"
+        },
         "ArchivistEngines": {
           "definition": "data Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEngines = ...",
           "kind": "*"
@@ -4448,40 +4467,12 @@
           "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout = ...",
           "kind": "*"
         },
-        "ArchivistLayoutChosenFiles": {
-          "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFiles = ...",
-          "kind": "*"
-        },
-        "ArchivistLayoutChosenFilesAnchoredText": {
-          "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesAnchoredText = ...",
-          "kind": "*"
-        },
-        "ArchivistLayoutChosenFilesGivenText": {
-          "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesGivenText = ...",
-          "kind": "*"
-        },
-        "ArchivistLayoutChosenFilesMessage": {
-          "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesMessage = ...",
-          "kind": "*"
-        },
         "ArchivistLayoutEventFile": {
           "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutEventFile = ...",
           "kind": "*"
         },
-        "ArchivistLayoutProjections": {
-          "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjections = ...",
-          "kind": "*"
-        },
-        "ArchivistLayoutProjectionsFilesItem": {
-          "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjectionsFilesItem = ...",
-          "kind": "*"
-        },
-        "ArchivistLayoutStack": {
-          "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStack = ...",
-          "kind": "*"
-        },
-        "ArchivistLayoutStorageUriIndex": {
-          "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStorageUriIndex = ...",
+        "ArchivistLayoutFiles": {
+          "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles = ...",
           "kind": "*"
         },
         "ArchivistLayoutStreams": {
@@ -4500,16 +4491,8 @@
           "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResource = ...",
           "kind": "*"
         },
-        "ArchivistLayoutStreamsResourceTree": {
-          "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree = ...",
-          "kind": "*"
-        },
         "ArchivistLayoutStreamsVocabulary": {
           "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsVocabulary = ...",
-          "kind": "*"
-        },
-        "ArchivistLayoutView": {
-          "definition": "data Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutView = ...",
           "kind": "*"
         },
         "ArchivistMessages": {
@@ -5691,6 +5674,14 @@
         "Delivered": {
           "definition": "data Xynolog.Internal.Generated.Models.Delivered.Delivered p = ...",
           "kind": "* -> *"
+        },
+        "DerivedFile": {
+          "definition": "data Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile = ...",
+          "kind": "*"
+        },
+        "DerivedFileShardedBy": {
+          "definition": "data Xynolog.Internal.Generated.Models.DerivedFile.DerivedFileShardedBy = ...",
+          "kind": "*"
         },
         "DerivedTextMediaType": {
           "definition": "data Xynolog.Internal.Generated.Models.DerivedTextMediaType.DerivedTextMediaType = ...",
@@ -7008,6 +6999,26 @@
           "definition": "data Xynolog.Internal.Generated.Models.KnowledgeBase.KnowledgeBase = ...",
           "kind": "*"
         },
+        "KnowledgeBaseFile": {
+          "definition": "data Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile = ...",
+          "kind": "*"
+        },
+        "KnowledgeBaseFileChange": {
+          "definition": "data Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileChange = ...",
+          "kind": "*"
+        },
+        "KnowledgeBaseFileEncoding": {
+          "definition": "data Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileEncoding = ...",
+          "kind": "*"
+        },
+        "KnowledgeBaseFileShardedBy": {
+          "definition": "data Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileShardedBy = ...",
+          "kind": "*"
+        },
+        "KnowledgeBaseFileWrittenBy": {
+          "definition": "data Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileWrittenBy = ...",
+          "kind": "*"
+        },
         "KnowledgeBaseStatus": {
           "definition": "data Xynolog.Internal.Generated.Models.KnowledgeBaseStatus.KnowledgeBaseStatus = ...",
           "kind": "*"
@@ -7082,6 +7093,10 @@
         },
         "LastEventIds": {
           "definition": "newtype Xynolog.Internal.Generated.Models.LastEventIds.LastEventIds = ...",
+          "kind": "*"
+        },
+        "LeanAxioms": {
+          "definition": "newtype Xynolog.Internal.Generated.Models.LeanAxioms.LeanAxioms = ...",
           "kind": "*"
         },
         "LibrarianAnswerFormats": {
@@ -7594,6 +7609,10 @@
         },
         "PageAnchoredTextExtractedLinesItem": {
           "definition": "data Xynolog.Internal.Generated.Models.PageAnchoredTextExtracted.PageAnchoredTextExtractedLinesItem = ...",
+          "kind": "*"
+        },
+        "PathHole": {
+          "definition": "data Xynolog.Internal.Generated.Models.PathHole.PathHole = ...",
           "kind": "*"
         },
         "PdfClass": {
@@ -8596,8 +8615,24 @@
           "definition": "data Xynolog.Internal.Generated.Models.StewardFollowed.StewardFollowed = ...",
           "kind": "*"
         },
+        "StewardRulePart": {
+          "definition": "data Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePart = ...",
+          "kind": "*"
+        },
+        "StewardRulePartNot": {
+          "definition": "data Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePartNot = ...",
+          "kind": "*"
+        },
         "StewardRules": {
           "definition": "data Xynolog.Internal.Generated.Models.StewardRules.StewardRules = ...",
+          "kind": "*"
+        },
+        "StewardRulesDefinitionsItem": {
+          "definition": "data Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItem = ...",
+          "kind": "*"
+        },
+        "StewardRulesDefinitionsItemWaysItem": {
+          "definition": "data Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItemWaysItem = ...",
           "kind": "*"
         },
         "StewardRulesRulesItem": {
@@ -8616,10 +8651,6 @@
           "definition": "data Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHolds = ...",
           "kind": "*"
         },
-        "StewardRulesRulesItemHoldsWord": {
-          "definition": "data Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHoldsWord = ...",
-          "kind": "*"
-        },
         "StewardRulesRulesItemMake": {
           "definition": "data Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemMake = ...",
           "kind": "*"
@@ -8628,20 +8659,24 @@
           "definition": "data Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemRetry = ...",
           "kind": "*"
         },
-        "StewardRulesRulesItemWhereItem": {
-          "definition": "data Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItem = ...",
-          "kind": "*"
-        },
-        "StewardRulesRulesItemWhereItemNot": {
-          "definition": "data Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemNot = ...",
-          "kind": "*"
-        },
-        "StewardRulesRulesItemWhereItemWord": {
-          "definition": "data Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemWord = ...",
-          "kind": "*"
-        },
         "StewardWords": {
           "definition": "data Xynolog.Internal.Generated.Models.StewardWords.StewardWords = ...",
+          "kind": "*"
+        },
+        "StewardWordsFactsItem": {
+          "definition": "data Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItem = ...",
+          "kind": "*"
+        },
+        "StewardWordsFactsItemMadeBy": {
+          "definition": "data Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemMadeBy = ...",
+          "kind": "*"
+        },
+        "StewardWordsFactsItemOfItem": {
+          "definition": "data Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemOfItem = ...",
+          "kind": "*"
+        },
+        "StewardWordsFactsItemWord": {
+          "definition": "data Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemWord = ...",
           "kind": "*"
         },
         "StewardWordsPeopleItem": {
@@ -8654,22 +8689,6 @@
         },
         "StewardWordsPeopleItemWord": {
           "definition": "data Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItemWord = ...",
-          "kind": "*"
-        },
-        "StewardWordsPredicatesItem": {
-          "definition": "data Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItem = ...",
-          "kind": "*"
-        },
-        "StewardWordsPredicatesItemMadeBy": {
-          "definition": "data Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemMadeBy = ...",
-          "kind": "*"
-        },
-        "StewardWordsPredicatesItemOfItem": {
-          "definition": "data Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemOfItem = ...",
-          "kind": "*"
-        },
-        "StewardWordsPredicatesItemWord": {
-          "definition": "data Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemWord = ...",
           "kind": "*"
         },
         "StorageUriEntry": {
@@ -9286,6 +9305,8 @@
         "ArchivistConfig": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ServiceIdentity.ServiceIdentity -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEngines -> Integer -> Bool -> Xynolog.Internal.Generated.Models.ArchivistConfig.ArchivistConfigStaging -> Xynolog.Internal.Generated.Models.LogLevel.LogLevel -> Xynolog.Internal.Generated.Models.LogFormat.LogFormat -> Xynolog.Internal.Generated.Models.ArchivistConfig.ArchivistConfig",
         "ArchivistConfigStaging": "Integer -> Integer -> Xynolog.Internal.Generated.Models.ArchivistConfig.ArchivistConfigStaging",
         "ArchivistDefaultEntityTypes": "Data.Text.Internal.Text -> [Data.Text.Internal.Text] -> Xynolog.Internal.Generated.Models.ArchivistDefaultEntityTypes.ArchivistDefaultEntityTypes",
+        "ArchivistDerived": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerivedFiles -> [Xynolog.Internal.Generated.Models.PathHole.PathHole] -> Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerived",
+        "ArchivistDerivedFiles": "Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile -> Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile -> Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile -> Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile -> Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile -> Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerivedFiles",
         "ArchivistEngines": "Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEnginesJobs -> Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEnginesActors -> Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEngines",
         "ArchivistEnginesActors": "Maybe Xynolog.Internal.Generated.Models.Engine.Engine -> Maybe Xynolog.Internal.Generated.Models.Engine.Engine -> Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEnginesActors",
         "ArchivistEnginesJobs": "Maybe Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEnginesJobsMark -> Maybe Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEnginesJobsYield -> Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEnginesJobs",
@@ -9297,24 +9318,14 @@
         "ArchivistHealthActorsItemCloneTokenManager": "Xynolog.Internal.Generated.Models.ArchivistHealth.ArchivistHealthActorsItem",
         "ArchivistHealthActorsItemStower": "Xynolog.Internal.Generated.Models.ArchivistHealth.ArchivistHealthActorsItem",
         "ArchivistHealthStatusOk": "Xynolog.Internal.Generated.Models.ArchivistHealth.ArchivistHealthStatus",
-        "ArchivistLayout": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStack -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreams -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFiles -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutEventFile -> Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutView -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjections -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStorageUriIndex -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout",
-        "ArchivistLayoutChosenFiles": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesMessage -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesGivenText -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesAnchoredText -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFiles",
-        "ArchivistLayoutChosenFilesAnchoredText": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesAnchoredText",
-        "ArchivistLayoutChosenFilesGivenText": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesGivenText",
-        "ArchivistLayoutChosenFilesMessage": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesMessage",
+        "ArchivistLayout": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles -> [Xynolog.Internal.Generated.Models.PathHole.PathHole] -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreams -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutEventFile -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout",
         "ArchivistLayoutEventFile": "Data.Text.Internal.Text -> Integer -> Integer -> Integer -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutEventFile",
-        "ArchivistLayoutProjections": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree -> Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjectionsFilesItem] -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjections",
-        "ArchivistLayoutProjectionsFilesItem": "Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjectionsFilesItem",
-        "ArchivistLayoutStack": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStack",
-        "ArchivistLayoutStorageUriIndex": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree -> Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStorageUriIndex",
+        "ArchivistLayoutFiles": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles",
         "ArchivistLayoutStreams": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResource -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsVocabulary -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsPrincipal -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsConversation -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreams",
-        "ArchivistLayoutStreamsConversation": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsConversation",
-        "ArchivistLayoutStreamsPrincipal": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsPrincipal",
-        "ArchivistLayoutStreamsResource": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResource",
-        "ArchivistLayoutStreamsResourceTreeRoot": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree",
-        "ArchivistLayoutStreamsResourceTreeStateHome": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree",
-        "ArchivistLayoutStreamsVocabulary": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsVocabulary",
-        "ArchivistLayoutView": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree -> Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutView",
+        "ArchivistLayoutStreamsConversation": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsConversation",
+        "ArchivistLayoutStreamsPrincipal": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsPrincipal",
+        "ArchivistLayoutStreamsResource": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResource",
+        "ArchivistLayoutStreamsVocabulary": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsVocabulary",
         "ArchivistMessages": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesBootItem] -> [Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesUnsentItem] -> [Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesRefusalsItem] -> Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesUnauthorized -> [Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesHttpItem] -> [Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesLoggedItem] -> Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessages",
         "ArchivistMessagesBootItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesBootItem",
         "ArchivistMessagesHttpItem": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesHttpItemMethod -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.HttpStatus.HttpStatus -> Maybe Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesHttpItem",
@@ -9922,6 +9933,9 @@
         "DelegationFailureCodeJob": "Xynolog.ErrorCodes.JobCode -> Xynolog.Internal.Generated.Models.DelegationFailureCode.DelegationFailureCode",
         "DelegationFailureCodeTransport": "Xynolog.ErrorCodes.TransportCode -> Xynolog.Internal.Generated.Models.DelegationFailureCode.DelegationFailureCode",
         "Delivered": "p -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId -> Maybe Xynolog.Internal.Generated.Models.TraceCarrier.TraceCarrier -> Xynolog.Internal.Generated.Models.Delivered.Delivered p",
+        "DerivedFile": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.DerivedFile.DerivedFileShardedBy -> Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile",
+        "DerivedFileShardedByResourceId": "Xynolog.Internal.Generated.Models.DerivedFile.DerivedFileShardedBy",
+        "DerivedFileShardedByUri": "Xynolog.Internal.Generated.Models.DerivedFile.DerivedFileShardedBy",
         "DerivedTextMediaTypeApplicationPdf": "Xynolog.Internal.Generated.Models.DerivedTextMediaType.DerivedTextMediaType",
         "DeviceCode": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Integer -> Xynolog.Internal.Generated.Models.DeviceCode.DeviceCode",
         "DirEntry": "Xynolog.Internal.Generated.Models.DirEntry.DirEntryType -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.DirEntry.DirEntry",
@@ -10321,6 +10335,20 @@
         "KbSessionStatusSignedOut": "Xynolog.Internal.Generated.Models.KbSessionStatus.KbSessionStatus",
         "KbTarget": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.KbEndpoint.KbEndpoint -> Xynolog.Internal.Generated.Models.KbTarget.KbTarget",
         "KnowledgeBase": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.KbEndpoint.KbEndpoint -> Xynolog.Internal.Generated.Models.KbDid.KbDid -> Maybe Xynolog.Internal.Generated.Models.KbRead.KbRead -> Xynolog.Internal.Generated.Models.KnowledgeBase.KnowledgeBase",
+        "KnowledgeBaseFile": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileShardedBy -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileEncoding -> Maybe Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileWrittenBy -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileChange -> Bool -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile",
+        "KnowledgeBaseFileChangeAppended": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileChange",
+        "KnowledgeBaseFileChangeNever": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileChange",
+        "KnowledgeBaseFileChangeWrittenOver": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileChange",
+        "KnowledgeBaseFileEncodingBytes": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileEncoding",
+        "KnowledgeBaseFileEncodingJson": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileEncoding",
+        "KnowledgeBaseFileEncodingJsonLines": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileEncoding",
+        "KnowledgeBaseFileEncodingText": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileEncoding",
+        "KnowledgeBaseFileEncodingYaml": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileEncoding",
+        "KnowledgeBaseFileShardedByConversationId": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileShardedBy",
+        "KnowledgeBaseFileShardedByPrincipalDid": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileShardedBy",
+        "KnowledgeBaseFileShardedByResourceId": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileShardedBy",
+        "KnowledgeBaseFileWrittenByArchivist": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileWrittenBy",
+        "KnowledgeBaseFileWrittenByPerson": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileWrittenBy",
         "KnowledgeBaseStatus": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Bool -> Xynolog.Internal.Generated.Models.KbPlacement.KbPlacement -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.KbDid.KbDid -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB -> Maybe Xynolog.Internal.Generated.Models.Runtime.Runtime -> Maybe Xynolog.Internal.Generated.Models.Runtime.Runtime -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Bool -> Maybe Xynolog.Internal.Generated.Models.Session.Session -> Bool -> [Xynolog.Internal.Generated.Models.ServiceStatus.ServiceStatus] -> Maybe Xynolog.Internal.Generated.Models.WorkloadStatus.WorkloadStatus -> Xynolog.Internal.Generated.Models.KnowledgeBaseStatus.KnowledgeBaseStatus",
         "KnowledgeGraph": "[Xynolog.Internal.Generated.Models.KnowledgeGraph.KnowledgeGraphNodesItem] -> [Xynolog.Internal.Generated.Models.KnowledgeGraph.KnowledgeGraphEdgesItem] -> Maybe Bool -> Xynolog.Internal.Generated.Models.KnowledgeGraph.KnowledgeGraph",
         "KnowledgeGraphEdgesItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Bool -> Maybe (Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value) -> Xynolog.Internal.Generated.Models.KnowledgeGraph.KnowledgeGraphEdgesItem",
@@ -10341,6 +10369,7 @@
         "KnowledgeIndexSpecVectorsShared": "Xynolog.Internal.Generated.Models.KnowledgeIndex.KnowledgeIndexSpecVectorsShared",
         "KnowledgeIndexSpecWeaver": "Xynolog.Internal.Generated.Models.Image.Image -> Xynolog.Internal.Generated.Models.Resources.Resources -> Xynolog.Internal.Generated.Models.KnowledgeIndex.KnowledgeIndexSpecWeaver",
         "LastEventIds": "Data.Map.Internal.Map Xynolog.Internal.Generated.Models.ResourceId.ResourceId Xynolog.Internal.Generated.Models.PersistedEventId.PersistedEventId -> Xynolog.Internal.Generated.Models.LastEventIds.LastEventIds",
+        "LeanAxioms": "[Data.Text.Internal.Text] -> Xynolog.Internal.Generated.Models.LeanAxioms.LeanAxioms",
         "LibrarianAnswerFormats": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.LibrarianAnswerFormats.LibrarianAnswerFormatsFormatsItem] -> Xynolog.Internal.Generated.Models.LibrarianAnswerFormats.LibrarianAnswerFormats",
         "LibrarianAnswerFormatsFormatsItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.LibrarianAnswerFormats.LibrarianAnswerFormatsFormatsItem",
         "LibrarianConfig": "Xynolog.Internal.Generated.Models.KbIdentity.KbIdentity -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ServiceIdentity.ServiceIdentity -> Xynolog.Internal.Generated.Models.ServiceAddress.ServiceAddress -> Xynolog.Internal.Generated.Models.GraphConfig.GraphConfig -> Xynolog.Internal.Generated.Models.VectorsConfig.VectorsConfig -> Xynolog.Internal.Generated.Models.EmbeddingConfig.EmbeddingConfig -> Xynolog.Internal.Generated.Models.LibrarianEngineConfig.LibrarianEngineConfig -> Xynolog.Internal.Generated.Models.LibrarianEngineConfig.LibrarianEngineConfig -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.LibrarianConfig.LibrarianConfigGather -> Xynolog.Internal.Generated.Models.LibrarianConfig.LibrarianConfigSearch -> Integer -> Xynolog.Internal.Generated.Models.LogLevel.LogLevel -> Xynolog.Internal.Generated.Models.LogFormat.LogFormat -> Xynolog.Internal.Generated.Models.LibrarianConfig.LibrarianConfig",
@@ -10662,6 +10691,7 @@
         "PageAnchoredTextExtractedLinesItem": "Integer -> Data.Scientific.Scientific -> Data.Scientific.Scientific -> [[Data.Scientific.Scientific]] -> Xynolog.Internal.Generated.Models.PageAnchoredTextExtracted.PageAnchoredTextExtractedLinesItem",
         "PageAnchoredTextPageAnchoredTextDeclined": "Xynolog.Internal.Generated.Models.PageAnchoredTextDeclined.PageAnchoredTextDeclined -> Xynolog.Internal.Generated.Models.PageAnchoredText.PageAnchoredText",
         "PageAnchoredTextPageAnchoredTextExtracted": "Xynolog.Internal.Generated.Models.PageAnchoredTextExtracted.PageAnchoredTextExtracted -> Xynolog.Internal.Generated.Models.PageAnchoredText.PageAnchoredText",
+        "PathHole": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.PathHole.PathHole",
         "PdfClassA": "Xynolog.Internal.Generated.Models.PdfClass.PdfClass",
         "PdfClassB": "Xynolog.Internal.Generated.Models.PdfClass.PdfClass",
         "PdfClassC": "Xynolog.Internal.Generated.Models.PdfClass.PdfClass",
@@ -10723,7 +10753,7 @@
         "ReleasedJobSettleCommand": "Maybe Xynolog.Internal.Generated.Models.UserId.UserId -> Maybe [Xynolog.Internal.Generated.Models.Instrument.Instrument] -> Xynolog.Internal.Generated.Models.JobId.JobId -> Xynolog.Internal.Generated.Models.JobAttempt.JobAttempt -> Xynolog.Internal.Generated.Models.ReleasedJobSettleCommand.ReleasedJobSettleCommandOutcome -> Maybe [Data.Text.Internal.Text] -> Maybe (Data.Aeson.KeyMap.KeyMap Xynolog.Internal.Generated.Models.UnitCursor.UnitCursor) -> Xynolog.Internal.Generated.Models.ReleasedJobSettleCommand.ReleasedJobSettleCommand",
         "ReleasedJobSettleCommandOutcomeReleased": "Xynolog.Internal.Generated.Models.ReleasedJobSettleCommand.ReleasedJobSettleCommandOutcome",
         "ReplyEventId": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ReplyEventId.ReplyEventId",
-        "Representation": "Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.OneOrMoreStrings.OneOrMoreStrings -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Integer -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Integer -> Maybe Integer -> Maybe Data.Scientific.Scientific -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.OneOrMoreUris.OneOrMoreUris -> Maybe [Data.Text.Internal.Text] -> Maybe Xynolog.Internal.Generated.Models.Representation.RepresentationRel -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.Agent.Agent -> Maybe [Xynolog.Internal.Generated.Models.Instrument.Instrument] -> Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.Representation.Representation",
+        "Representation": "Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.OneOrMoreStrings.OneOrMoreStrings -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Integer -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Integer -> Maybe Integer -> Maybe Data.Scientific.Scientific -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.OneOrMoreUris.OneOrMoreUris -> Maybe [Data.Text.Internal.Text] -> Maybe Xynolog.Internal.Generated.Models.Representation.RepresentationRel -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.Agent.Agent -> Maybe [Xynolog.Internal.Generated.Models.Instrument.Instrument] -> Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.Representation.Representation",
         "RepresentationAddedPayload": "Xynolog.Internal.Generated.Models.Representation.Representation -> Maybe Xynolog.Internal.Generated.Models.JobId.JobId -> Xynolog.Internal.Generated.Models.RepresentationAddedPayload.RepresentationAddedPayload",
         "RepresentationFields": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.AddedRepresentationRole.AddedRepresentationRole -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.RepresentationFields.RepresentationFields",
         "RepresentationNotAcceptable": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.RepresentationNotAcceptable.RepresentationNotAcceptableCode -> Maybe Data.Text.Internal.Text -> Maybe Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.RepresentationNotAcceptable.RepresentationNotAcceptable",
@@ -11052,39 +11082,32 @@
         "StatusSnapshotParams": "Xynolog.Internal.Generated.Models.ApiVersion.ApiVersion -> Maybe Xynolog.Internal.Generated.Models.Target.Target -> Maybe Xynolog.Internal.Generated.Models.Runtime.Runtime -> Xynolog.Internal.Generated.Models.StatusSnapshotParams.StatusSnapshotParams",
         "StatusSnapshotResult": "[Xynolog.Internal.Generated.Models.KnowledgeBaseStatus.KnowledgeBaseStatus] -> [Xynolog.Internal.Generated.Models.ServiceStatus.ServiceStatus] -> Xynolog.Internal.Generated.Models.StatusSnapshotResult.StatusSnapshotResult",
         "StewardFollowed": "Data.Text.Internal.Text -> [Data.Text.Internal.Text] -> Xynolog.Internal.Generated.Models.StewardFollowed.StewardFollowed",
-        "StewardRules": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItem] -> Integer -> Xynolog.Internal.Generated.Models.StewardRules.StewardRules",
-        "StewardRulesRulesItem": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItem] -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHolds -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemMake -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemFor -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemRetry -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItem",
+        "StewardRulePart": "Maybe Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePartNot -> Data.Text.Internal.Text -> [Data.Text.Internal.Text] -> Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePart",
+        "StewardRulePartNotTrue": "Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePartNot",
+        "StewardRules": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItem] -> [Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItem] -> Integer -> Xynolog.Internal.Generated.Models.StewardRules.StewardRules",
+        "StewardRulesDefinitionsItem": "Data.Text.Internal.Text -> [Data.Text.Internal.Text] -> [Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItemWaysItem] -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItem",
+        "StewardRulesDefinitionsItemWaysItem": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePart] -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItemWaysItem",
+        "StewardRulesRulesItem": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePart] -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHolds -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemMake -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemFor -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemRetry -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItem",
         "StewardRulesRulesItemFor": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemForWord -> [Data.Text.Internal.Text] -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemFor",
         "StewardRulesRulesItemForWordCreator": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemForWord",
-        "StewardRulesRulesItemHolds": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHoldsWord -> [Data.Text.Internal.Text] -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHolds",
-        "StewardRulesRulesItemHoldsWordArchived": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHoldsWord",
-        "StewardRulesRulesItemHoldsWordContent": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHoldsWord",
-        "StewardRulesRulesItemHoldsWordResource": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHoldsWord",
-        "StewardRulesRulesItemHoldsWordText": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHoldsWord",
-        "StewardRulesRulesItemHoldsWordTextual": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHoldsWord",
+        "StewardRulesRulesItemHolds": "Data.Text.Internal.Text -> [Data.Text.Internal.Text] -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHolds",
         "StewardRulesRulesItemMake": "Xynolog.Internal.Generated.Models.JobType.JobType -> Maybe Xynolog.Internal.Generated.Models.JobYield.JobYield -> [Data.Text.Internal.Text] -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemMake",
         "StewardRulesRulesItemRetry": "Integer -> Integer -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemRetry",
-        "StewardRulesRulesItemWhereItem": "Maybe Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemNot -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemWord -> [Data.Text.Internal.Text] -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItem",
-        "StewardRulesRulesItemWhereItemNotTrue": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemNot",
-        "StewardRulesRulesItemWhereItemWordArchived": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemWord",
-        "StewardRulesRulesItemWhereItemWordContent": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemWord",
-        "StewardRulesRulesItemWhereItemWordResource": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemWord",
-        "StewardRulesRulesItemWhereItemWordText": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemWord",
-        "StewardRulesRulesItemWhereItemWordTextual": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemWord",
-        "StewardWords": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItem] -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItem] -> Xynolog.Internal.Generated.Models.StewardWords.StewardWords",
+        "StewardWords": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItem] -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItem] -> Xynolog.Internal.Generated.Models.StewardWords.StewardWords",
+        "StewardWordsFactsItem": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemWord -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemOfItem] -> Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemMadeBy -> Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItem",
+        "StewardWordsFactsItemMadeBy": "Xynolog.Internal.Generated.Models.JobType.JobType -> Maybe Xynolog.Internal.Generated.Models.JobYield.JobYield -> Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemMadeBy",
+        "StewardWordsFactsItemOfItemContent": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemOfItem",
+        "StewardWordsFactsItemOfItemResource": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemOfItem",
+        "StewardWordsFactsItemWordAnchored": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemWord",
+        "StewardWordsFactsItemWordArchived": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemWord",
+        "StewardWordsFactsItemWordContent": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemWord",
+        "StewardWordsFactsItemWordDecoded": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemWord",
+        "StewardWordsFactsItemWordDerived": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemWord",
+        "StewardWordsFactsItemWordResource": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemWord",
         "StewardWordsPeopleItem": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItemWord -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItemOfItem] -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItem",
         "StewardWordsPeopleItemOfItemContent": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItemOfItem",
         "StewardWordsPeopleItemOfItemResource": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItemOfItem",
         "StewardWordsPeopleItemWordCreator": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItemWord",
-        "StewardWordsPredicatesItem": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemWord -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemOfItem] -> Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemMadeBy -> Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItem",
-        "StewardWordsPredicatesItemMadeBy": "Xynolog.Internal.Generated.Models.JobType.JobType -> Maybe Xynolog.Internal.Generated.Models.JobYield.JobYield -> Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemMadeBy",
-        "StewardWordsPredicatesItemOfItemContent": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemOfItem",
-        "StewardWordsPredicatesItemOfItemResource": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemOfItem",
-        "StewardWordsPredicatesItemWordArchived": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemWord",
-        "StewardWordsPredicatesItemWordContent": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemWord",
-        "StewardWordsPredicatesItemWordResource": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemWord",
-        "StewardWordsPredicatesItemWordText": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemWord",
-        "StewardWordsPredicatesItemWordTextual": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemWord",
         "StorageUriEntry": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.StorageUriEntry.StorageUriEntry",
         "StoredEventResponse": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.UserId.UserId -> Maybe [Xynolog.Internal.Generated.Models.Instrument.Instrument] -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Integer -> Xynolog.Internal.Generated.Models.StoredEventResponse.StoredEventResponsePayload -> Xynolog.Internal.Generated.Models.EventMetadata.EventMetadata -> Xynolog.Internal.Generated.Models.StoredEventResponse.StoredEventResponse",
         "StoredEventResponsePayload": "Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.StoredEventResponse.StoredEventResponsePayload",
@@ -11619,6 +11642,14 @@
         "archivistConfigStateHome": "Xynolog.Internal.Generated.Models.ArchivistConfig.ArchivistConfig -> Data.Text.Internal.Text",
         "archivistDefaultEntityTypesComment": "Xynolog.Internal.Generated.Models.ArchivistDefaultEntityTypes.ArchivistDefaultEntityTypes -> Data.Text.Internal.Text",
         "archivistDefaultEntityTypesEntityTypes": "Xynolog.Internal.Generated.Models.ArchivistDefaultEntityTypes.ArchivistDefaultEntityTypes -> [Data.Text.Internal.Text]",
+        "archivistDerivedComment": "Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerived -> Data.Text.Internal.Text",
+        "archivistDerivedFiles": "Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerived -> Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerivedFiles",
+        "archivistDerivedFilesEntityTypes": "Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerivedFiles -> Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile",
+        "archivistDerivedFilesProfiles": "Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerivedFiles -> Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile",
+        "archivistDerivedFilesStorageUri": "Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerivedFiles -> Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile",
+        "archivistDerivedFilesTagSchemas": "Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerivedFiles -> Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile",
+        "archivistDerivedFilesView": "Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerivedFiles -> Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile",
+        "archivistDerivedHoles": "Xynolog.Internal.Generated.Models.ArchivistDerived.ArchivistDerived -> [Xynolog.Internal.Generated.Models.PathHole.PathHole]",
         "archivistEnginesActors": "Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEngines -> Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEnginesActors",
         "archivistEnginesActorsGatherer": "Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEnginesActors -> Maybe Xynolog.Internal.Generated.Models.Engine.Engine",
         "archivistEnginesActorsMatcher": "Xynolog.Internal.Generated.Models.ArchivistEngines.ArchivistEnginesActors -> Maybe Xynolog.Internal.Generated.Models.Engine.Engine",
@@ -11637,62 +11668,40 @@
         "archivistHealthActorsItemText": "Xynolog.Internal.Generated.Models.ArchivistHealth.ArchivistHealthActorsItem -> Data.Text.Internal.Text",
         "archivistHealthStatus": "Xynolog.Internal.Generated.Models.ArchivistHealth.ArchivistHealth -> Xynolog.Internal.Generated.Models.ArchivistHealth.ArchivistHealthStatus",
         "archivistHealthStatusText": "Xynolog.Internal.Generated.Models.ArchivistHealth.ArchivistHealthStatus -> Data.Text.Internal.Text",
-        "archivistLayoutChosenFiles": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFiles",
-        "archivistLayoutChosenFilesAnchoredText": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFiles -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesAnchoredText",
-        "archivistLayoutChosenFilesAnchoredTextPath": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesAnchoredText -> Data.Text.Internal.Text",
-        "archivistLayoutChosenFilesAnchoredTextTree": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesAnchoredText -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree",
-        "archivistLayoutChosenFilesGivenText": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFiles -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesGivenText",
-        "archivistLayoutChosenFilesGivenTextPath": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesGivenText -> Data.Text.Internal.Text",
-        "archivistLayoutChosenFilesGivenTextTree": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesGivenText -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree",
-        "archivistLayoutChosenFilesMessage": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFiles -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesMessage",
-        "archivistLayoutChosenFilesMessagePath": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesMessage -> Data.Text.Internal.Text",
-        "archivistLayoutChosenFilesMessageTree": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutChosenFilesMessage -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree",
         "archivistLayoutComment": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Data.Text.Internal.Text",
         "archivistLayoutEventFile": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutEventFile",
         "archivistLayoutEventFileDigits": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutEventFile -> Integer",
         "archivistLayoutEventFileFirst": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutEventFile -> Integer",
         "archivistLayoutEventFileMaxEvents": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutEventFile -> Integer",
         "archivistLayoutEventFileName": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutEventFile -> Data.Text.Internal.Text",
+        "archivistLayoutFiles": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles",
+        "archivistLayoutFilesAnchoredText": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile",
+        "archivistLayoutFilesConversationEvents": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile",
+        "archivistLayoutFilesGivenText": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile",
+        "archivistLayoutFilesInference": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile",
+        "archivistLayoutFilesKnowledgeBase": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile",
+        "archivistLayoutFilesKnowledgeIndex": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile",
+        "archivistLayoutFilesMessage": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile",
+        "archivistLayoutFilesPrincipalEvents": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile",
+        "archivistLayoutFilesProjectFile": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile",
+        "archivistLayoutFilesResourceEvents": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile",
+        "archivistLayoutFilesVocabularyEvents": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutFiles -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile",
         "archivistLayoutFolder": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Data.Text.Internal.Text",
-        "archivistLayoutProjectFile": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Data.Text.Internal.Text",
-        "archivistLayoutProjections": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjections",
-        "archivistLayoutProjectionsFiles": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjections -> [Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjectionsFilesItem]",
-        "archivistLayoutProjectionsFilesItemName": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjectionsFilesItem -> Data.Text.Internal.Text",
-        "archivistLayoutProjectionsFilesItemSchema": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjectionsFilesItem -> Data.Aeson.Types.Internal.Value",
-        "archivistLayoutProjectionsPath": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjections -> Data.Text.Internal.Text",
-        "archivistLayoutProjectionsTree": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutProjections -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree",
-        "archivistLayoutStack": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStack",
-        "archivistLayoutStackDirectory": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStack -> Data.Text.Internal.Text",
-        "archivistLayoutStackInference": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStack -> Data.Text.Internal.Text",
-        "archivistLayoutStackKnowledgeBase": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStack -> Data.Text.Internal.Text",
-        "archivistLayoutStackKnowledgeIndex": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStack -> Data.Text.Internal.Text",
-        "archivistLayoutStorageUriIndex": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStorageUriIndex",
-        "archivistLayoutStorageUriIndexPath": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStorageUriIndex -> Data.Text.Internal.Text",
-        "archivistLayoutStorageUriIndexSchema": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStorageUriIndex -> Data.Aeson.Types.Internal.Value",
-        "archivistLayoutStorageUriIndexTree": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStorageUriIndex -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree",
-        "archivistLayoutStoredEvent": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Data.Aeson.Types.Internal.Value",
+        "archivistLayoutHoles": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> [Xynolog.Internal.Generated.Models.PathHole.PathHole]",
+        "archivistLayoutStackDirectory": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Data.Text.Internal.Text",
         "archivistLayoutStreams": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreams",
         "archivistLayoutStreamsConversation": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreams -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsConversation",
+        "archivistLayoutStreamsConversationDirectory": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsConversation -> Data.Text.Internal.Text",
         "archivistLayoutStreamsConversationName": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsConversation -> Data.Text.Internal.Text",
-        "archivistLayoutStreamsConversationPath": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsConversation -> Data.Text.Internal.Text",
-        "archivistLayoutStreamsConversationTree": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsConversation -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree",
         "archivistLayoutStreamsPrincipal": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreams -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsPrincipal",
+        "archivistLayoutStreamsPrincipalDirectory": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsPrincipal -> Data.Text.Internal.Text",
         "archivistLayoutStreamsPrincipalName": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsPrincipal -> Data.Text.Internal.Text",
-        "archivistLayoutStreamsPrincipalPath": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsPrincipal -> Data.Text.Internal.Text",
-        "archivistLayoutStreamsPrincipalTree": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsPrincipal -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree",
         "archivistLayoutStreamsResource": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreams -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResource",
+        "archivistLayoutStreamsResourceDirectory": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResource -> Data.Text.Internal.Text",
         "archivistLayoutStreamsResourceName": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResource -> Data.Text.Internal.Text",
-        "archivistLayoutStreamsResourcePath": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResource -> Data.Text.Internal.Text",
-        "archivistLayoutStreamsResourceTree": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResource -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree",
-        "archivistLayoutStreamsResourceTreeText": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree -> Data.Text.Internal.Text",
         "archivistLayoutStreamsVocabulary": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreams -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsVocabulary",
+        "archivistLayoutStreamsVocabularyDirectory": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsVocabulary -> Data.Text.Internal.Text",
         "archivistLayoutStreamsVocabularyName": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsVocabulary -> Data.Text.Internal.Text",
-        "archivistLayoutStreamsVocabularyPath": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsVocabulary -> Data.Text.Internal.Text",
-        "archivistLayoutStreamsVocabularyTree": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsVocabulary -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree",
-        "archivistLayoutView": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutView",
-        "archivistLayoutViewPath": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutView -> Data.Text.Internal.Text",
-        "archivistLayoutViewSchema": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutView -> Data.Aeson.Types.Internal.Value",
-        "archivistLayoutViewTree": "Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutView -> Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayoutStreamsResourceTree",
         "archivistMessagesBoot": "Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessages -> [Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesBootItem]",
         "archivistMessagesBootItemName": "Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesBootItem -> Data.Text.Internal.Text",
         "archivistMessagesBootItemRefusal": "Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesBootItem -> Data.Text.Internal.Text",
@@ -12326,6 +12335,11 @@
         "deliveredScope": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId",
         "deliveredTrace": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Xynolog.Internal.Generated.Models.TraceCarrier.TraceCarrier",
         "deliveredUserId": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId",
+        "derivedFilePath": "Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile -> Data.Text.Internal.Text",
+        "derivedFileSchema": "Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile -> Data.Aeson.Types.Internal.Value",
+        "derivedFileShardedBy": "Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile -> Maybe Xynolog.Internal.Generated.Models.DerivedFile.DerivedFileShardedBy",
+        "derivedFileShardedByText": "Xynolog.Internal.Generated.Models.DerivedFile.DerivedFileShardedBy -> Data.Text.Internal.Text",
+        "derivedFileWhat": "Xynolog.Internal.Generated.Models.DerivedFile.DerivedFile -> Data.Text.Internal.Text",
         "derivedTextMediaTypeText": "Xynolog.Internal.Generated.Models.DerivedTextMediaType.DerivedTextMediaType -> Data.Text.Internal.Text",
         "deviceCodeExpiresIn": "Xynolog.Internal.Generated.Models.DeviceCode.DeviceCode -> Integer",
         "deviceCodeUserCode": "Xynolog.Internal.Generated.Models.DeviceCode.DeviceCode -> Data.Text.Internal.Text",
@@ -13231,6 +13245,18 @@
         "kbTargetLabel": "Xynolog.Internal.Generated.Models.KbTarget.KbTarget -> Data.Text.Internal.Text",
         "knowledgeBaseDid": "Xynolog.Internal.Generated.Models.KnowledgeBase.KnowledgeBase -> Xynolog.Internal.Generated.Models.KbDid.KbDid",
         "knowledgeBaseEndpoint": "Xynolog.Internal.Generated.Models.KnowledgeBase.KnowledgeBase -> Xynolog.Internal.Generated.Models.KbEndpoint.KbEndpoint",
+        "knowledgeBaseFileChange": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileChange",
+        "knowledgeBaseFileChangeText": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileChange -> Data.Text.Internal.Text",
+        "knowledgeBaseFileEncoding": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileEncoding",
+        "knowledgeBaseFileEncodingText": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileEncoding -> Data.Text.Internal.Text",
+        "knowledgeBaseFilePath": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Data.Text.Internal.Text",
+        "knowledgeBaseFileRequired": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Bool",
+        "knowledgeBaseFileSchema": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Maybe Data.Aeson.Types.Internal.Value",
+        "knowledgeBaseFileShardedBy": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Maybe Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileShardedBy",
+        "knowledgeBaseFileShardedByText": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileShardedBy -> Data.Text.Internal.Text",
+        "knowledgeBaseFileWhat": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Data.Text.Internal.Text",
+        "knowledgeBaseFileWrittenBy": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFile -> Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileWrittenBy",
+        "knowledgeBaseFileWrittenByText": "Xynolog.Internal.Generated.Models.KnowledgeBaseFile.KnowledgeBaseFileWrittenBy -> Data.Text.Internal.Text",
         "knowledgeBaseId": "Xynolog.Internal.Generated.Models.KnowledgeBase.KnowledgeBase -> Data.Text.Internal.Text",
         "knowledgeBaseLabel": "Xynolog.Internal.Generated.Models.KnowledgeBase.KnowledgeBase -> Data.Text.Internal.Text",
         "knowledgeBaseLastRead": "Xynolog.Internal.Generated.Models.KnowledgeBase.KnowledgeBase -> Maybe Xynolog.Internal.Generated.Models.KbRead.KbRead",
@@ -13306,6 +13332,7 @@
         "knowledgeIndexSpecWeaverImage": "Xynolog.Internal.Generated.Models.KnowledgeIndex.KnowledgeIndexSpecWeaver -> Xynolog.Internal.Generated.Models.Image.Image",
         "knowledgeIndexSpecWeaverResources": "Xynolog.Internal.Generated.Models.KnowledgeIndex.KnowledgeIndexSpecWeaver -> Xynolog.Internal.Generated.Models.Resources.Resources",
         "lastEventIdsValue": "Xynolog.Internal.Generated.Models.LastEventIds.LastEventIds -> Data.Map.Internal.Map Xynolog.Internal.Generated.Models.ResourceId.ResourceId Xynolog.Internal.Generated.Models.PersistedEventId.PersistedEventId",
+        "leanAxiomsValue": "Xynolog.Internal.Generated.Models.LeanAxioms.LeanAxioms -> [Data.Text.Internal.Text]",
         "librarianAnswerFormatsComment": "Xynolog.Internal.Generated.Models.LibrarianAnswerFormats.LibrarianAnswerFormats -> Data.Text.Internal.Text",
         "librarianAnswerFormatsFormats": "Xynolog.Internal.Generated.Models.LibrarianAnswerFormats.LibrarianAnswerFormats -> [Xynolog.Internal.Generated.Models.LibrarianAnswerFormats.LibrarianAnswerFormatsFormatsItem]",
         "librarianAnswerFormatsFormatsItemAbout": "Xynolog.Internal.Generated.Models.LibrarianAnswerFormats.LibrarianAnswerFormatsFormatsItem -> Data.Text.Internal.Text",
@@ -13641,6 +13668,9 @@
         "pageAnchoredTextExtractedUnreadPages": "Xynolog.Internal.Generated.Models.PageAnchoredTextExtracted.PageAnchoredTextExtracted -> Maybe [Integer]",
         "parseDelegationFailureCode": "Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.DelegationFailureCode.DelegationFailureCode",
         "parseRequestFailureCode": "Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.RequestFailureCode.RequestFailureCode",
+        "pathHoleName": "Xynolog.Internal.Generated.Models.PathHole.PathHole -> Data.Text.Internal.Text",
+        "pathHoleSchema": "Xynolog.Internal.Generated.Models.PathHole.PathHole -> Data.Aeson.Types.Internal.Value",
+        "pathHoleWhat": "Xynolog.Internal.Generated.Models.PathHole.PathHole -> Data.Text.Internal.Text",
         "pdfClassText": "Xynolog.Internal.Generated.Models.PdfClass.PdfClass -> Data.Text.Internal.Text",
         "pdfCoordinateHeight": "Xynolog.Internal.Generated.Models.PdfCoordinate.PdfCoordinate -> Data.Scientific.Scientific",
         "pdfCoordinatePage": "Xynolog.Internal.Generated.Models.PdfCoordinate.PdfCoordinate -> Integer",
@@ -13798,7 +13828,7 @@
         "representationAddedPayloadRepresentation": "Xynolog.Internal.Generated.Models.RepresentationAddedPayload.RepresentationAddedPayload -> Xynolog.Internal.Generated.Models.Representation.Representation",
         "representationAdditionalProperties": "Xynolog.Internal.Generated.Models.Representation.Representation -> Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value",
         "representationByteSize": "Xynolog.Internal.Generated.Models.Representation.Representation -> Maybe Integer",
-        "representationChecksum": "Xynolog.Internal.Generated.Models.Representation.Representation -> Maybe Data.Text.Internal.Text",
+        "representationChecksum": "Xynolog.Internal.Generated.Models.Representation.Representation -> Data.Text.Internal.Text",
         "representationConformsTo": "Xynolog.Internal.Generated.Models.Representation.Representation -> Maybe Xynolog.Internal.Generated.Models.OneOrMoreUris.OneOrMoreUris",
         "representationContentChecksum": "Xynolog.Internal.Generated.Models.Representation.Representation -> Maybe Data.Text.Internal.Text",
         "representationCreated": "Xynolog.Internal.Generated.Models.Representation.Representation -> Maybe Data.Text.Internal.Text",
@@ -14463,7 +14493,16 @@
         "statusSnapshotResultShared": "Xynolog.Internal.Generated.Models.StatusSnapshotResult.StatusSnapshotResult -> [Xynolog.Internal.Generated.Models.ServiceStatus.ServiceStatus]",
         "stewardFollowedComment": "Xynolog.Internal.Generated.Models.StewardFollowed.StewardFollowed -> Data.Text.Internal.Text",
         "stewardFollowedEvents": "Xynolog.Internal.Generated.Models.StewardFollowed.StewardFollowed -> [Data.Text.Internal.Text]",
+        "stewardRulePartNot": "Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePart -> Maybe Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePartNot",
+        "stewardRulePartOf": "Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePart -> [Data.Text.Internal.Text]",
+        "stewardRulePartWord": "Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePart -> Data.Text.Internal.Text",
         "stewardRulesComment": "Xynolog.Internal.Generated.Models.StewardRules.StewardRules -> Data.Text.Internal.Text",
+        "stewardRulesDefinitions": "Xynolog.Internal.Generated.Models.StewardRules.StewardRules -> [Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItem]",
+        "stewardRulesDefinitionsItemOf": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItem -> [Data.Text.Internal.Text]",
+        "stewardRulesDefinitionsItemWays": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItem -> [Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItemWaysItem]",
+        "stewardRulesDefinitionsItemWaysItemName": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItemWaysItem -> Data.Text.Internal.Text",
+        "stewardRulesDefinitionsItemWaysItemWhere": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItemWaysItem -> [Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePart]",
+        "stewardRulesDefinitionsItemWord": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesDefinitionsItem -> Data.Text.Internal.Text",
         "stewardRulesPauseAfterCount": "Xynolog.Internal.Generated.Models.StewardRules.StewardRules -> Integer",
         "stewardRulesRules": "Xynolog.Internal.Generated.Models.StewardRules.StewardRules -> [Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItem]",
         "stewardRulesRulesItemFor": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItem -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemFor",
@@ -14472,8 +14511,7 @@
         "stewardRulesRulesItemForWordText": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemForWord -> Data.Text.Internal.Text",
         "stewardRulesRulesItemHolds": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItem -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHolds",
         "stewardRulesRulesItemHoldsOf": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHolds -> [Data.Text.Internal.Text]",
-        "stewardRulesRulesItemHoldsWord": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHolds -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHoldsWord",
-        "stewardRulesRulesItemHoldsWordText": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHoldsWord -> Data.Text.Internal.Text",
+        "stewardRulesRulesItemHoldsWord": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemHolds -> Data.Text.Internal.Text",
         "stewardRulesRulesItemMake": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItem -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemMake",
         "stewardRulesRulesItemMakeJobType": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemMake -> Xynolog.Internal.Generated.Models.JobType.JobType",
         "stewardRulesRulesItemMakeOf": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemMake -> [Data.Text.Internal.Text]",
@@ -14482,27 +14520,23 @@
         "stewardRulesRulesItemRetry": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItem -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemRetry",
         "stewardRulesRulesItemRetryCount": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemRetry -> Integer",
         "stewardRulesRulesItemRetryEveryMs": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemRetry -> Integer",
-        "stewardRulesRulesItemWhere": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItem -> [Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItem]",
-        "stewardRulesRulesItemWhereItemNot": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItem -> Maybe Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemNot",
-        "stewardRulesRulesItemWhereItemOf": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItem -> [Data.Text.Internal.Text]",
-        "stewardRulesRulesItemWhereItemWord": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItem -> Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemWord",
-        "stewardRulesRulesItemWhereItemWordText": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItemWhereItemWord -> Data.Text.Internal.Text",
+        "stewardRulesRulesItemWhere": "Xynolog.Internal.Generated.Models.StewardRules.StewardRulesRulesItem -> [Xynolog.Internal.Generated.Models.StewardRulePart.StewardRulePart]",
         "stewardWordsComment": "Xynolog.Internal.Generated.Models.StewardWords.StewardWords -> Data.Text.Internal.Text",
+        "stewardWordsFacts": "Xynolog.Internal.Generated.Models.StewardWords.StewardWords -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItem]",
+        "stewardWordsFactsItemMadeBy": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItem -> Maybe Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemMadeBy",
+        "stewardWordsFactsItemMadeByJobType": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemMadeBy -> Xynolog.Internal.Generated.Models.JobType.JobType",
+        "stewardWordsFactsItemMadeByYields": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemMadeBy -> Maybe Xynolog.Internal.Generated.Models.JobYield.JobYield",
+        "stewardWordsFactsItemMeans": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItem -> Data.Text.Internal.Text",
+        "stewardWordsFactsItemOf": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItem -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemOfItem]",
+        "stewardWordsFactsItemOfItemText": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemOfItem -> Data.Text.Internal.Text",
+        "stewardWordsFactsItemWord": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItem -> Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemWord",
+        "stewardWordsFactsItemWordText": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsFactsItemWord -> Data.Text.Internal.Text",
         "stewardWordsPeople": "Xynolog.Internal.Generated.Models.StewardWords.StewardWords -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItem]",
         "stewardWordsPeopleItemMeans": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItem -> Data.Text.Internal.Text",
         "stewardWordsPeopleItemOf": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItem -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItemOfItem]",
         "stewardWordsPeopleItemOfItemText": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItemOfItem -> Data.Text.Internal.Text",
         "stewardWordsPeopleItemWord": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItem -> Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItemWord",
         "stewardWordsPeopleItemWordText": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPeopleItemWord -> Data.Text.Internal.Text",
-        "stewardWordsPredicates": "Xynolog.Internal.Generated.Models.StewardWords.StewardWords -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItem]",
-        "stewardWordsPredicatesItemMadeBy": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItem -> Maybe Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemMadeBy",
-        "stewardWordsPredicatesItemMadeByJobType": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemMadeBy -> Xynolog.Internal.Generated.Models.JobType.JobType",
-        "stewardWordsPredicatesItemMadeByYields": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemMadeBy -> Maybe Xynolog.Internal.Generated.Models.JobYield.JobYield",
-        "stewardWordsPredicatesItemMeans": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItem -> Data.Text.Internal.Text",
-        "stewardWordsPredicatesItemOf": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItem -> [Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemOfItem]",
-        "stewardWordsPredicatesItemOfItemText": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemOfItem -> Data.Text.Internal.Text",
-        "stewardWordsPredicatesItemWord": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItem -> Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemWord",
-        "stewardWordsPredicatesItemWordText": "Xynolog.Internal.Generated.Models.StewardWords.StewardWordsPredicatesItemWord -> Data.Text.Internal.Text",
         "storageUriEntryResourceId": "Xynolog.Internal.Generated.Models.StorageUriEntry.StorageUriEntry -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId",
         "storageUriEntryUri": "Xynolog.Internal.Generated.Models.StorageUriEntry.StorageUriEntry -> Data.Text.Internal.Text",
         "storedEventResponseId": "Xynolog.Internal.Generated.Models.StoredEventResponse.StoredEventResponse -> Data.Text.Internal.Text",

@@ -32,7 +32,11 @@ var Tables = []Table{
 	{Name: "ArchivistAcceptCases", Load: untyped(LoadArchivistAcceptCases)},
 	{Name: "ArchivistConversationFileCases", Load: untyped(LoadArchivistConversationFileCases)},
 	{Name: "ArchivistDefaultEntityTypes", Load: untyped(LoadArchivistDefaultEntityTypes)},
+	{Name: "ArchivistDerived", Load: untyped(LoadArchivistDerived)},
+	{Name: "ArchivistEventRuleCases", Load: untyped(LoadArchivistEventRuleCases)},
+	{Name: "ArchivistExampleCases", Load: untyped(LoadArchivistExampleCases)},
 	{Name: "ArchivistLayout", Load: untyped(LoadArchivistLayout)},
+	{Name: "ArchivistLeanEventRuleCases", Load: untyped(LoadArchivistLeanEventRuleCases)},
 	{Name: "ArchivistMessages", Load: untyped(LoadArchivistMessages)},
 	{Name: "ArchivistShardCases", Load: untyped(LoadArchivistShardCases)},
 	{Name: "BusAnswerCases", Load: untyped(LoadBusAnswerCases)},
@@ -234,10 +238,34 @@ func LoadArchivistDefaultEntityTypes(root string) api.ArchivistDefaultEntityType
 	return load[api.ArchivistDefaultEntityTypes](root, "specs/src/archivist/default-entity-types.json")
 }
 
+// LoadArchivistDerived is specs/src/archivist/derived.json of the tree laid
+// at root.
+func LoadArchivistDerived(root string) api.ArchivistDerived {
+	return load[api.ArchivistDerived](root, "specs/src/archivist/derived.json")
+}
+
+// LoadArchivistEventRuleCases is specs/src/archivist/event-rule-cases.json of
+// the tree laid at root.
+func LoadArchivistEventRuleCases(root string) ArchivistEventRuleCases {
+	return load[ArchivistEventRuleCases](root, "specs/src/archivist/event-rule-cases.json")
+}
+
+// LoadArchivistExampleCases is specs/src/archivist/example-cases.json of the
+// tree laid at root.
+func LoadArchivistExampleCases(root string) ArchivistExampleCases {
+	return load[ArchivistExampleCases](root, "specs/src/archivist/example-cases.json")
+}
+
 // LoadArchivistLayout is specs/src/archivist/layout.json of the tree laid at
 // root.
 func LoadArchivistLayout(root string) api.ArchivistLayout {
 	return load[api.ArchivistLayout](root, "specs/src/archivist/layout.json")
+}
+
+// LoadArchivistLeanEventRuleCases is
+// specs/src/archivist/lean-event-rule-cases.json of the tree laid at root.
+func LoadArchivistLeanEventRuleCases(root string) ArchivistLeanEventRuleCases {
+	return load[ArchivistLeanEventRuleCases](root, "specs/src/archivist/lean-event-rule-cases.json")
 }
 
 // LoadArchivistMessages is specs/src/archivist/messages.json of the tree laid
@@ -953,6 +981,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/CaseTable.json",
 	"https://xynolog.org/protocol/HttpStatus.json",
 	"https://xynolog.org/protocol/JsonSchema.json",
+	"https://xynolog.org/protocol/LeanAxioms.json",
 	"https://xynolog.org/protocol/AnnotationsBuilderCases.json",
 	"https://xynolog.org/protocol/AnnotationsIdCases.json",
 	"https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json",
@@ -967,14 +996,21 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/ArchivistConfig.json",
 	"https://xynolog.org/protocol/ArchivistConversationFileCases.json",
 	"https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
+	"https://xynolog.org/protocol/ArchivistDerived.json",
+	"https://xynolog.org/protocol/ArchivistEventRuleCases.json",
 	"https://xynolog.org/protocol/ArchivistEventsResponse.json",
+	"https://xynolog.org/protocol/ArchivistExampleCases.json",
 	"https://xynolog.org/protocol/ArchivistHealth.json",
 	"https://xynolog.org/protocol/ArchivistLayout.json",
+	"https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json",
 	"https://xynolog.org/protocol/ArchivistMessages.json",
 	"https://xynolog.org/protocol/ArchivistShardCases.json",
 	"https://xynolog.org/protocol/ArchivistStream.json",
 	"https://xynolog.org/protocol/ArchivistStreamName.json",
 	"https://xynolog.org/protocol/ArchivistStreamsResponse.json",
+	"https://xynolog.org/protocol/DerivedFile.json",
+	"https://xynolog.org/protocol/KnowledgeBaseFile.json",
+	"https://xynolog.org/protocol/PathHole.json",
 	"https://xynolog.org/protocol/BusAnswerCases.json",
 	"https://xynolog.org/protocol/BusEventIdCases.json",
 	"https://xynolog.org/protocol/BusFrameCases.json",
@@ -1686,6 +1722,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/StewardLookCases.json",
 	"https://xynolog.org/protocol/StewardPauseCases.json",
 	"https://xynolog.org/protocol/StewardRuleCases.json",
+	"https://xynolog.org/protocol/StewardRulePart.json",
 	"https://xynolog.org/protocol/StewardRules.json",
 	"https://xynolog.org/protocol/StewardWords.json",
 	"https://xynolog.org/protocol/TextAnchoredTextCases.json",
@@ -1730,6 +1767,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/CaseTable.json":                         "specs/src/CaseTable.json",
 	"https://xynolog.org/protocol/HttpStatus.json":                        "specs/src/HttpStatus.json",
 	"https://xynolog.org/protocol/JsonSchema.json":                        "specs/src/JsonSchema.json",
+	"https://xynolog.org/protocol/LeanAxioms.json":                        "specs/src/LeanAxioms.json",
 	"https://xynolog.org/protocol/AnnotationsBuilderCases.json":           "specs/src/annotations/AnnotationsBuilderCases.json",
 	"https://xynolog.org/protocol/AnnotationsIdCases.json":                "specs/src/annotations/AnnotationsIdCases.json",
 	"https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json":     "specs/src/annotations/AnnotationsMediaFragmentCases.json",
@@ -1744,14 +1782,21 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/ArchivistConfig.json":                   "specs/src/archivist/ArchivistConfig.json",
 	"https://xynolog.org/protocol/ArchivistConversationFileCases.json":    "specs/src/archivist/ArchivistConversationFileCases.json",
 	"https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json":       "specs/src/archivist/ArchivistDefaultEntityTypes.json",
+	"https://xynolog.org/protocol/ArchivistDerived.json":                  "specs/src/archivist/ArchivistDerived.json",
+	"https://xynolog.org/protocol/ArchivistEventRuleCases.json":           "specs/src/archivist/ArchivistEventRuleCases.json",
 	"https://xynolog.org/protocol/ArchivistEventsResponse.json":           "specs/src/archivist/ArchivistEventsResponse.json",
+	"https://xynolog.org/protocol/ArchivistExampleCases.json":             "specs/src/archivist/ArchivistExampleCases.json",
 	"https://xynolog.org/protocol/ArchivistHealth.json":                   "specs/src/archivist/ArchivistHealth.json",
 	"https://xynolog.org/protocol/ArchivistLayout.json":                   "specs/src/archivist/ArchivistLayout.json",
+	"https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json":       "specs/src/archivist/ArchivistLeanEventRuleCases.json",
 	"https://xynolog.org/protocol/ArchivistMessages.json":                 "specs/src/archivist/ArchivistMessages.json",
 	"https://xynolog.org/protocol/ArchivistShardCases.json":               "specs/src/archivist/ArchivistShardCases.json",
 	"https://xynolog.org/protocol/ArchivistStream.json":                   "specs/src/archivist/ArchivistStream.json",
 	"https://xynolog.org/protocol/ArchivistStreamName.json":               "specs/src/archivist/ArchivistStreamName.json",
 	"https://xynolog.org/protocol/ArchivistStreamsResponse.json":          "specs/src/archivist/ArchivistStreamsResponse.json",
+	"https://xynolog.org/protocol/DerivedFile.json":                       "specs/src/archivist/DerivedFile.json",
+	"https://xynolog.org/protocol/KnowledgeBaseFile.json":                 "specs/src/archivist/KnowledgeBaseFile.json",
+	"https://xynolog.org/protocol/PathHole.json":                          "specs/src/archivist/PathHole.json",
 	"https://xynolog.org/protocol/BusAnswerCases.json":                    "specs/src/bus/BusAnswerCases.json",
 	"https://xynolog.org/protocol/BusEventIdCases.json":                   "specs/src/bus/BusEventIdCases.json",
 	"https://xynolog.org/protocol/BusFrameCases.json":                     "specs/src/bus/BusFrameCases.json",
@@ -2463,6 +2508,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/StewardLookCases.json":                  "specs/src/steward/StewardLookCases.json",
 	"https://xynolog.org/protocol/StewardPauseCases.json":                 "specs/src/steward/StewardPauseCases.json",
 	"https://xynolog.org/protocol/StewardRuleCases.json":                  "specs/src/steward/StewardRuleCases.json",
+	"https://xynolog.org/protocol/StewardRulePart.json":                   "specs/src/steward/StewardRulePart.json",
 	"https://xynolog.org/protocol/StewardRules.json":                      "specs/src/steward/StewardRules.json",
 	"https://xynolog.org/protocol/StewardWords.json":                      "specs/src/steward/StewardWords.json",
 	"https://xynolog.org/protocol/TextAnchoredTextCases.json":             "specs/src/text/TextAnchoredTextCases.json",

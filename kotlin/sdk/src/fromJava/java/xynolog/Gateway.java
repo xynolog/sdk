@@ -71,7 +71,7 @@ final class Gateway implements AutoCloseable {
             if (exchange.getRequestMethod().equals("POST")) {
                 uploaded.complete(exchange.getRequestBody().readAllBytes());
                 String made = exchange.getRequestURI().getPath().endsWith("/representations")
-                        ? "{\"representation\":{\"mediaType\":\"image/png\",\"rel\":\"thumbnail\"}}"
+                        ? "{\"representation\":{\"mediaType\":\"image/png\",\"checksum\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"rel\":\"thumbnail\"}}"
                         : "{\"resourceId\":\"res-2\"}";
                 answer(exchange, 202, "application/json", made.getBytes(UTF_8));
             } else {

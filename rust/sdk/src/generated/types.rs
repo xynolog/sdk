@@ -1344,6 +1344,35 @@ pub struct ArchivistDefaultEntityTypes {
 
 schema!(ArchivistDefaultEntityTypes);
 
+/// definitions/tables/archivist/derived.ml: each kind of file the Archivist makes of the record, in its state directory, and can make again.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistDerived {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// Each kind of derived file, by its name.
+    pub files: ArchivistDerivedFiles,
+    /// What fills each part of a path that is in braces.
+    pub holes: Vec<PathHole>,
+}
+
+schema!(ArchivistDerived);
+
+/// Each kind of derived file, by its name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistDerivedFiles {
+    pub view: DerivedFile,
+    #[serde(rename = "entityTypes")]
+    pub entity_types: DerivedFile,
+    #[serde(rename = "tagSchemas")]
+    pub tag_schemas: DerivedFile,
+    pub profiles: DerivedFile,
+    #[serde(rename = "storageUri")]
+    pub storage_uri: DerivedFile,
+}
+
 /// The engine for each job and each Librarian actor, behind `browse:engines`: a provider and a model, and no credential. It is the knowledge base's Inference document's `engines` as they stand, with no fallback, so a job or an actor absent here has no engine.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -1476,7 +1505,7 @@ impl ArchivistHealthStatus {
     }
 }
 
-/// definitions/tables/archivist/layout.ml: what a knowledge base's folder is called, where each thing in it is, and where the Archivist keeps the record on disk.
+/// definitions/tables/archivist/layout.ml: what a knowledge base's folder is called, and every kind of file in it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayout {
@@ -1485,76 +1514,21 @@ pub struct ArchivistLayout {
     pub _comment: String,
     /// What a knowledge base's folder is called. It is at the top of the working tree.
     pub folder: String,
-    /// The project file's path in the working tree, `/`-separated, as each path here is.
-    #[serde(rename = "projectFile")]
-    pub project_file: String,
-    /// Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not.
-    pub stack: ArchivistLayoutStack,
+    /// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base.
+    pub files: ArchivistLayoutFiles,
+    /// What fills each part of a path that is in braces.
+    pub holes: Vec<PathHole>,
+    /// The directory the stack's documents are in, from the root of the working tree. The launcher reads them, and the Archivist does not.
+    #[serde(rename = "stackDirectory")]
+    pub stack_directory: String,
     /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory.
     pub streams: ArchivistLayoutStreams,
-    /// Where the file of a resource is, when the Archivist chooses its place and no sender names one.
-    #[serde(rename = "chosenFiles")]
-    pub chosen_files: ArchivistLayoutChosenFiles,
     /// The files of a stream.
     #[serde(rename = "eventFile")]
     pub event_file: ArchivistLayoutEventFile,
-    /// The schema a stored event, one line of an event file, is.
-    #[serde(rename = "storedEvent")]
-    pub stored_event: serde_json::Value,
-    /// A resource's view, in the state directory.
-    pub view: ArchivistLayoutView,
-    /// The projections of what the vocabulary's stream and the principals' add up to, in the state directory.
-    pub projections: ArchivistLayoutProjections,
-    /// An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations.
-    #[serde(rename = "storageUriIndex")]
-    pub storage_uri_index: ArchivistLayoutStorageUriIndex,
 }
 
 schema!(ArchivistLayout);
-
-/// Where the file of a resource is, when the Archivist chooses its place and no sender names one.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutChosenFiles {
-    /// A message of a conversation, in the conversation's directory.
-    pub message: ArchivistLayoutChosenFilesMessage,
-    /// A text given to a model: its instructions, or its tool definitions.
-    #[serde(rename = "givenText")]
-    pub given_text: ArchivistLayoutChosenFilesGivenText,
-    /// The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum.
-    #[serde(rename = "anchoredText")]
-    pub anchored_text: ArchivistLayoutChosenFilesAnchoredText,
-}
-
-/// The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutChosenFilesAnchoredText {
-    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
-}
-
-/// A text given to a model: its instructions, or its tool definitions.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutChosenFilesGivenText {
-    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
-}
-
-/// A message of a conversation, in the conversation's directory.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutChosenFilesMessage {
-    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
-}
 
 /// The files of a stream.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -1571,60 +1545,37 @@ pub struct ArchivistLayoutEventFile {
     pub max_events: u64,
 }
 
-/// The projections of what the vocabulary's stream and the principals' add up to, in the state directory.
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutProjections {
-    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// The directory that holds them, in its tree, `/`-separated.
-    pub path: String,
-    /// Each projection's file.
-    pub files: Vec<ArchivistLayoutProjectionsFilesItem>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutProjectionsFilesItem {
-    /// The file's name.
-    pub name: String,
-    /// The schema the projection is.
-    pub schema: serde_json::Value,
-}
-
-/// Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutStack {
-    /// The directory they are in.
-    pub directory: String,
-    /// The KnowledgeBase document.
+pub struct ArchivistLayoutFiles {
+    #[serde(rename = "projectFile")]
+    pub project_file: KnowledgeBaseFile,
     #[serde(rename = "knowledgeBase")]
-    pub knowledge_base: String,
-    /// The KnowledgeIndex document.
+    pub knowledge_base: KnowledgeBaseFile,
     #[serde(rename = "knowledgeIndex")]
-    pub knowledge_index: String,
-    /// An Inference document, by its `metadata.name`.
-    pub inference: String,
-}
-
-/// An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutStorageUriIndex {
-    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
-    /// The schema an entry is.
-    pub schema: serde_json::Value,
+    pub knowledge_index: KnowledgeBaseFile,
+    pub inference: KnowledgeBaseFile,
+    #[serde(rename = "resourceEvents")]
+    pub resource_events: KnowledgeBaseFile,
+    #[serde(rename = "vocabularyEvents")]
+    pub vocabulary_events: KnowledgeBaseFile,
+    #[serde(rename = "principalEvents")]
+    pub principal_events: KnowledgeBaseFile,
+    #[serde(rename = "conversationEvents")]
+    pub conversation_events: KnowledgeBaseFile,
+    pub message: KnowledgeBaseFile,
+    #[serde(rename = "givenText")]
+    pub given_text: KnowledgeBaseFile,
+    #[serde(rename = "anchoredText")]
+    pub anchored_text: KnowledgeBaseFile,
 }
 
 /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutStreams {
-    /// A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name.
+    /// A resource's stream.
     pub resource: ArchivistLayoutStreamsResource,
     /// The vocabulary's stream. There is one, so it is not sharded.
     pub vocabulary: ArchivistLayoutStreamsVocabulary,
@@ -1640,10 +1591,8 @@ pub struct ArchivistLayoutStreams {
 pub struct ArchivistLayoutStreamsConversation {
     /// The stream's name, as a resource's is.
     pub name: String,
-    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
+    /// Its directory, from the root of the working tree.
+    pub directory: String,
 }
 
 /// A person's stream, or an agent's.
@@ -1652,43 +1601,18 @@ pub struct ArchivistLayoutStreamsConversation {
 pub struct ArchivistLayoutStreamsPrincipal {
     /// The stream's name, as a resource's is.
     pub name: String,
-    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
+    /// Its directory, from the root of the working tree.
+    pub directory: String,
 }
 
-/// A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name.
+/// A resource's stream.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutStreamsResource {
     /// The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
     pub name: String,
-    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
-}
-
-/// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum ArchivistLayoutStreamsResourceTree {
-    #[serde(rename = "root")]
-    Root,
-    #[serde(rename = "stateHome")]
-    StateHome,
-}
-
-impl ArchivistLayoutStreamsResourceTree {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            ArchivistLayoutStreamsResourceTree::Root => "root",
-            ArchivistLayoutStreamsResourceTree::StateHome => "stateHome",
-        }
-    }
+    /// Its directory, from the root of the working tree.
+    pub directory: String,
 }
 
 /// The vocabulary's stream. There is one, so it is not sharded.
@@ -1697,22 +1621,8 @@ impl ArchivistLayoutStreamsResourceTree {
 pub struct ArchivistLayoutStreamsVocabulary {
     /// The stream's name, as a resource's is.
     pub name: String,
-    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
-}
-
-/// A resource's view, in the state directory.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutView {
-    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
-    /// The schema a view is.
-    pub schema: serde_json::Value,
+    /// Its directory, from the root of the working tree.
+    pub directory: String,
 }
 
 /// definitions/tables/archivist/messages.ml: the words of the Archivist's own refusals, and of the messages it logs that a reader relies on.
@@ -8948,6 +8858,62 @@ impl<P> crate::required::Held for Delivered<P> {
     }
 }
 
+/// One kind of file the Archivist makes of the record and can make again, as definitions/tables/archivist/derived.ml lists them. Each is JSON indented by two spaces.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DerivedFile {
+    /// What a file of the kind is, in prose.
+    pub what: String,
+    /// Its whole path from the state directory, `/`-separated. What fills each part in braces is in the table's `holes`.
+    pub path: String,
+    /// The key whose shard is in the path: a resource's id, or a storage-uri entry's `uri`. Absent where the path has no shard.
+    #[serde(rename = "shardedBy")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sharded_by: Option<DerivedFileShardedBy>,
+    /// The schema its value is.
+    pub schema: serde_json::Value,
+}
+
+impl DerivedFile {
+    /// The `DerivedFile` that states these and nothing else.
+    pub fn new(
+        what: impl Into<String>,
+        path: impl Into<String>,
+        schema: serde_json::Value,
+    ) -> Self {
+        Self {
+            what: what.into(),
+            path: path.into(),
+            sharded_by: None,
+            schema,
+        }
+    }
+}
+
+schema!(DerivedFile);
+held!(DerivedFile);
+
+/// The key whose shard is in the path: a resource's id, or a storage-uri entry's `uri`. Absent where the path has no shard.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum DerivedFileShardedBy {
+    #[serde(rename = "resourceId")]
+    ResourceId,
+    #[serde(rename = "uri")]
+    Uri,
+}
+
+impl DerivedFileShardedBy {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            DerivedFileShardedBy::ResourceId => "resourceId",
+            DerivedFileShardedBy::Uri => "uri",
+        }
+    }
+}
+
 /// A media type whose text is derived: not its bytes decoded, but read from them and added to the resource as an anchored text. Each type whose `textSource` in definitions/tables/media_types/registry.ml is `derived`, and no other.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -9577,7 +9543,7 @@ pub struct EntityTypeAddedPayload {
 schema!(EntityTypeAddedPayload);
 held!(EntityTypeAddedPayload);
 
-/// The knowledge base's entity-type vocabulary: the file `projections/entitytypes.json` under the state directory, the sum of the `frame:entity-type-added` events. Written as JSON indented by two spaces.
+/// The knowledge base's entity-type vocabulary: `entityTypes` of definitions/tables/archivist/derived.ml, the sum of the `frame:entity-type-added` events. Written as JSON indented by two spaces.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct EntityTypesProjection {
@@ -16841,6 +16807,157 @@ impl KnowledgeBase {
 schema!(KnowledgeBase);
 held!(KnowledgeBase);
 
+/// One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct KnowledgeBaseFile {
+    /// What a file of the kind is, in prose.
+    pub what: String,
+    /// Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
+    pub path: String,
+    /// The key whose shard is in the path: the id of the resource or of the conversation it is filed by, or a principal's DID. Absent where the path has no shard.
+    #[serde(rename = "shardedBy")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sharded_by: Option<KnowledgeBaseFileShardedBy>,
+    /// How its bytes are read. `yaml` and `json`: one value. `jsonLines`: one value to a line, compact JSON, each line ended by a single newline. `text`: UTF-8. `bytes`: as the event that records the file says, by its media type.
+    pub encoding: KnowledgeBaseFileEncoding,
+    /// The schema its value is, or each line's. Absent where it holds no value: where it is `text` or `bytes`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema: Option<serde_json::Value>,
+    /// `archivist`: the Archivist, and nobody else. `person`: a person, by hand or with a tool of theirs.
+    #[serde(rename = "writtenBy")]
+    pub written_by: KnowledgeBaseFileWrittenBy,
+    /// Whether a file that is there may change. `appended`: it grows, and what is in it stays. `writtenOver`: a later one takes its place. `never`: what is recorded of it is so for good, and other bytes in its place are a crash's or a hand's.
+    pub change: KnowledgeBaseFileChange,
+    /// Whether a folder without one is no knowledge base's.
+    pub required: bool,
+}
+
+impl KnowledgeBaseFile {
+    /// The `KnowledgeBaseFile` that states these and nothing else.
+    pub fn new(
+        what: impl Into<String>,
+        path: impl Into<String>,
+        encoding: KnowledgeBaseFileEncoding,
+        written_by: KnowledgeBaseFileWrittenBy,
+        change: KnowledgeBaseFileChange,
+        required: bool,
+    ) -> Self {
+        Self {
+            what: what.into(),
+            path: path.into(),
+            sharded_by: None,
+            encoding,
+            schema: None,
+            written_by,
+            change,
+            required,
+        }
+    }
+}
+
+schema!(KnowledgeBaseFile);
+held!(KnowledgeBaseFile);
+
+/// Whether a file that is there may change. `appended`: it grows, and what is in it stays. `writtenOver`: a later one takes its place. `never`: what is recorded of it is so for good, and other bytes in its place are a crash's or a hand's.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum KnowledgeBaseFileChange {
+    #[serde(rename = "appended")]
+    Appended,
+    #[serde(rename = "writtenOver")]
+    WrittenOver,
+    #[serde(rename = "never")]
+    Never,
+}
+
+impl KnowledgeBaseFileChange {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            KnowledgeBaseFileChange::Appended => "appended",
+            KnowledgeBaseFileChange::WrittenOver => "writtenOver",
+            KnowledgeBaseFileChange::Never => "never",
+        }
+    }
+}
+
+/// How its bytes are read. `yaml` and `json`: one value. `jsonLines`: one value to a line, compact JSON, each line ended by a single newline. `text`: UTF-8. `bytes`: as the event that records the file says, by its media type.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum KnowledgeBaseFileEncoding {
+    #[serde(rename = "yaml")]
+    Yaml,
+    #[serde(rename = "json")]
+    Json,
+    #[serde(rename = "jsonLines")]
+    JsonLines,
+    #[serde(rename = "text")]
+    Text,
+    #[serde(rename = "bytes")]
+    Bytes,
+}
+
+impl KnowledgeBaseFileEncoding {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            KnowledgeBaseFileEncoding::Yaml => "yaml",
+            KnowledgeBaseFileEncoding::Json => "json",
+            KnowledgeBaseFileEncoding::JsonLines => "jsonLines",
+            KnowledgeBaseFileEncoding::Text => "text",
+            KnowledgeBaseFileEncoding::Bytes => "bytes",
+        }
+    }
+}
+
+/// The key whose shard is in the path: the id of the resource or of the conversation it is filed by, or a principal's DID. Absent where the path has no shard.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum KnowledgeBaseFileShardedBy {
+    #[serde(rename = "resourceId")]
+    ResourceId,
+    #[serde(rename = "conversationId")]
+    ConversationId,
+    #[serde(rename = "principalDid")]
+    PrincipalDid,
+}
+
+impl KnowledgeBaseFileShardedBy {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            KnowledgeBaseFileShardedBy::ResourceId => "resourceId",
+            KnowledgeBaseFileShardedBy::ConversationId => "conversationId",
+            KnowledgeBaseFileShardedBy::PrincipalDid => "principalDid",
+        }
+    }
+}
+
+/// `archivist`: the Archivist, and nobody else. `person`: a person, by hand or with a tool of theirs.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum KnowledgeBaseFileWrittenBy {
+    #[serde(rename = "archivist")]
+    Archivist,
+    #[serde(rename = "person")]
+    Person,
+}
+
+impl KnowledgeBaseFileWrittenBy {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            KnowledgeBaseFileWrittenBy::Archivist => "archivist",
+            KnowledgeBaseFileWrittenBy::Person => "person",
+        }
+    }
+}
+
 /// One knowledge base's stack as xynolog status reads it: what it is, where it runs, and each of its own services. The services every knowledge base shares are reported once, in the snapshot's shared list.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -17309,6 +17426,14 @@ pub struct LastEventIds(pub std::collections::BTreeMap<ResourceId, PersistedEven
 
 schema!(LastEventIds);
 held!(LastEventIds);
+
+/// What of Lean's a case that Lean writes is there for: declarations of lean/, by their names. An implementation that fails the case has one of these wrong. Each case of a table that Lean writes states them.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct LeanAxioms(pub Vec<String>);
+
+schema!(LeanAxioms);
+held!(LeanAxioms);
 
 /// definitions/tables/librarian/answer_formats.ml: the element of the array each prompt that asks for elements asks a model for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20494,6 +20619,21 @@ pub struct PageAnchoredTextExtractedLinesItem {
     pub words: Vec<Vec<f64>>,
 }
 
+/// A part of a path that a table writes in braces, by its name, and what fills it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PathHole {
+    /// Its name, as it is in the braces.
+    pub name: String,
+    /// What fills it, in prose.
+    pub what: String,
+    /// The schema of the text that fills it.
+    pub schema: serde_json::Value,
+}
+
+schema!(PathHole);
+held!(PathHole);
+
 /// The class a PDF is sorted into, which decides how its text is read. definitions/tables/worker/extraction_cases.ml states what each class is.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -20808,7 +20948,7 @@ impl PrincipalProfileCommand {
 schema!(PrincipalProfileCommand);
 held!(PrincipalProfileCommand);
 
-/// Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said, recorded once per change in that principal's own stream. The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
+/// Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said, recorded once per change in that principal's own stream. The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into `profiles` of definitions/tables/archivist/derived.ml for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct PrincipalProfiledPayload {
     /// The display name as of this event: the issuer's verified `name` claim.
@@ -20863,7 +21003,7 @@ pub struct Profile {
 schema!(Profile);
 held!(Profile);
 
-/// What the principals of a knowledge base are called: the file `projections/profiles.json` under the state directory, the sum of the `principal:profiled` events. The Archivist writes it, and reads it to name the principals a reply mentions. Written as JSON indented by two spaces.
+/// What the principals of a knowledge base are called: `profiles` of definitions/tables/archivist/derived.ml, the sum of the `principal:profiled` events. The Archivist writes it, and reads it to name the principals a reply mentions. Written as JSON indented by two spaces.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProfilesProjection {
@@ -21736,9 +21876,8 @@ pub struct Representation {
     #[serde(rename = "byteSize")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub byte_size: Option<u64>,
-    /// The SHA-256 of the bytes, as 64 lower-case hexadecimal digits with nothing before them. Whatever compares the checksums of two representations compares this text.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub checksum: Option<String>,
+    /// The SHA-256 of the bytes, as the Archivist computes it: 64 lower-case hexadecimal digits with nothing before them. Whatever compares the checksums of two representations compares this text.
+    pub checksum: String,
     /// Compression/transfer encoding if applicable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encoding: Option<String>,
@@ -21785,7 +21924,7 @@ pub struct Representation {
 
 impl Representation {
     /// The `Representation` that states these and nothing else.
-    pub fn new(media_type: impl Into<String>) -> Self {
+    pub fn new(media_type: impl Into<String>, checksum: impl Into<String>) -> Self {
         Self {
             id: None,
             r#type: None,
@@ -21793,7 +21932,7 @@ impl Representation {
             storage_uri: None,
             filename: None,
             byte_size: None,
-            checksum: None,
+            checksum: checksum.into(),
             encoding: None,
             language: None,
             width: None,
@@ -22613,7 +22752,7 @@ impl ResourceDescriptorRepresentations {
     pub const MEMBERS: &'static [&'static [Signature]] = &[
         &[Signature {
             kind: Kind::Object,
-            required: &["mediaType"],
+            required: &["mediaType", "checksum"],
             allowed: None,
             fixed: &[(
                 "rel",
@@ -22988,7 +23127,7 @@ impl ResourceUpload {
 schema!(ResourceUpload);
 held!(ResourceUpload);
 
-/// A resource's materialized view: the file the Archivist writes at `resources/<ab>/<cd>/<resourceId>.json` under the knowledge base's state directory, and every reader of that file reads. It is what the resource's events add up to, and is rebuilt from the event log whenever it is missing. Written as JSON indented by two spaces, by writing a sibling temporary file and renaming it onto the path, so a reader sees a whole document or none.
+/// A resource's materialized view: `view` of definitions/tables/archivist/derived.ml, which the Archivist writes and every reader of that file reads. It is what the resource's events add up to, and is rebuilt from the event log whenever it is missing. Written as JSON indented by two spaces, by writing a sibling temporary file and renaming it onto the path, so a reader sees a whole document or none.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResourceView {
@@ -27015,13 +27154,48 @@ pub struct StewardFollowed {
 
 schema!(StewardFollowed);
 
-/// definitions/tables/steward/rules.ml: the rules by which the Steward asks for jobs.
+/// One part of the left side of a rule of the Steward's, or of a way for a word of the rules to be so: that a word is so of some variables, or that it is not.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulePart {
+    /// Stated where the word must not be so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not: Option<StewardRulePartNot>,
+    /// A fact of definitions/tables/steward/words.ml, or a word that is defined.
+    pub word: String,
+    /// Its variables, in order.
+    pub of: Vec<String>,
+}
+
+impl StewardRulePart {
+    /// The `StewardRulePart` that states these and nothing else.
+    pub fn new(word: impl Into<String>, of: Vec<String>) -> Self {
+        Self {
+            not: None,
+            word: word.into(),
+            of,
+        }
+    }
+}
+
+schema!(StewardRulePart);
+held!(StewardRulePart);
+
+/// Stated where the word must not be so.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StewardRulePartNot;
+
+constant!(StewardRulePartNot, bool, true);
+
+/// definitions/tables/steward/rules.ml: the rules by which the Steward asks for jobs, and what the words of them say.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StewardRules {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
+    /// The words that the rules use and that are no facts, each after those it is made of.
+    pub definitions: Vec<StewardRulesDefinitionsItem>,
     pub rules: Vec<StewardRulesRulesItem>,
     /// After how many of a rule's jobs in a row have failed for a passing reason, of whatever things, the rule pauses.
     #[serde(rename = "pauseAfterCount")]
@@ -27030,6 +27204,27 @@ pub struct StewardRules {
 
 schema!(StewardRules);
 
+/// One word that is no fact, and the ways for it to be so. It is made of facts, and of the words that are defined before it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesDefinitionsItem {
+    /// What it is called. No fact and no other word is called so.
+    pub word: String,
+    /// Its variables, in order.
+    pub of: Vec<String>,
+    /// It is so where all of `where` is so in one of these, of whatever its variables stand for, and nowhere else.
+    pub ways: Vec<StewardRulesDefinitionsItemWaysItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesDefinitionsItemWaysItem {
+    /// What this way is called.
+    pub name: String,
+    /// All of these are so. Each is of variables that the word is of.
+    pub r#where: Vec<StewardRulePart>,
+}
+
 /// One rule: for each way to give its variables values that makes all of `where` so, `holds` must be so. Where it is not, the Steward asks for `make`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -27037,7 +27232,7 @@ pub struct StewardRulesRulesItem {
     /// The rule's name, which each job it asks for carries as its `rule`.
     pub name: String,
     /// Which cases it is about: all of these are so. Their order says nothing.
-    pub r#where: Vec<StewardRulesRulesItemWhereItem>,
+    pub r#where: Vec<StewardRulePart>,
     /// What must be so in each case.
     pub holds: StewardRulesRulesItemHolds,
     /// The job that makes it so, of the values the variables have.
@@ -27088,38 +27283,10 @@ impl StewardRulesRulesItemForWord {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StewardRulesRulesItemHolds {
-    pub word: StewardRulesRulesItemHoldsWord,
+    /// A fact of definitions/tables/steward/words.ml, or a word that is defined.
+    pub word: String,
     /// Its variables, in order.
     pub of: Vec<String>,
-}
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum StewardRulesRulesItemHoldsWord {
-    #[serde(rename = "resource")]
-    Resource,
-    #[serde(rename = "archived")]
-    Archived,
-    #[serde(rename = "content")]
-    Content,
-    #[serde(rename = "textual")]
-    Textual,
-    #[serde(rename = "text")]
-    Text,
-}
-
-impl StewardRulesRulesItemHoldsWord {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            StewardRulesRulesItemHoldsWord::Resource => "resource",
-            StewardRulesRulesItemHoldsWord::Archived => "archived",
-            StewardRulesRulesItemHoldsWord::Content => "content",
-            StewardRulesRulesItemHoldsWord::Textual => "textual",
-            StewardRulesRulesItemHoldsWord::Text => "text",
-        }
-    }
 }
 
 /// The job that makes it so, of the values the variables have.
@@ -27157,77 +27324,123 @@ pub struct StewardRulesRulesItemRetry {
     pub every_ms: u64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct StewardRulesRulesItemWhereItem {
-    /// Stated where the word must not be so.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub not: Option<StewardRulesRulesItemWhereItemNot>,
-    pub word: StewardRulesRulesItemWhereItemWord,
-    /// Its variables, in order.
-    pub of: Vec<String>,
-}
-
-impl StewardRulesRulesItemWhereItem {
-    /// The `StewardRulesRulesItemWhereItem` that states these and nothing else.
-    pub fn new(word: StewardRulesRulesItemWhereItemWord, of: Vec<String>) -> Self {
-        Self {
-            not: None,
-            word,
-            of,
-        }
-    }
-}
-
-/// Stated where the word must not be so.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct StewardRulesRulesItemWhereItemNot;
-
-constant!(StewardRulesRulesItemWhereItemNot, bool, true);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum StewardRulesRulesItemWhereItemWord {
-    #[serde(rename = "resource")]
-    Resource,
-    #[serde(rename = "archived")]
-    Archived,
-    #[serde(rename = "content")]
-    Content,
-    #[serde(rename = "textual")]
-    Textual,
-    #[serde(rename = "text")]
-    Text,
-}
-
-impl StewardRulesRulesItemWhereItemWord {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            StewardRulesRulesItemWhereItemWord::Resource => "resource",
-            StewardRulesRulesItemWhereItemWord::Archived => "archived",
-            StewardRulesRulesItemWhereItemWord::Content => "content",
-            StewardRulesRulesItemWhereItemWord::Textual => "textual",
-            StewardRulesRulesItemWhereItemWord::Text => "text",
-        }
-    }
-}
-
-/// definitions/tables/steward/words.ml: the words a rule of the Steward's may use, and what each says.
+/// definitions/tables/steward/words.ml: the words that the Steward's rules are made of in the end, and what each says.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StewardWords {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
-    /// What may be said of a resource, and be so or not.
-    pub predicates: Vec<StewardWordsPredicatesItem>,
+    /// What a Steward reads, of the record or of the registry of media types, and is so or not.
+    pub facts: Vec<StewardWordsFactsItem>,
     /// Who may be named by what they are to a resource.
     pub people: Vec<StewardWordsPeopleItem>,
 }
 
 schema!(StewardWords);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardWordsFactsItem {
+    pub word: StewardWordsFactsItemWord,
+    /// What each of its variables stands for, in order.
+    pub of: Vec<StewardWordsFactsItemOfItem>,
+    /// What it says, of the variables `r`, a resource, and `c`, a content.
+    pub means: String,
+    /// The kind of job that makes it so, of the same variables. Absent where no job does.
+    #[serde(rename = "madeBy")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made_by: Option<StewardWordsFactsItemMadeBy>,
+}
+
+impl StewardWordsFactsItem {
+    /// The `StewardWordsFactsItem` that states these and nothing else.
+    pub fn new(
+        word: StewardWordsFactsItemWord,
+        of: Vec<StewardWordsFactsItemOfItem>,
+        means: impl Into<String>,
+    ) -> Self {
+        Self {
+            word,
+            of,
+            means: means.into(),
+            made_by: None,
+        }
+    }
+}
+
+/// The kind of job that makes it so, of the same variables. Absent where no job does.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardWordsFactsItemMadeBy {
+    #[serde(rename = "jobType")]
+    pub job_type: JobType,
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
+}
+
+impl StewardWordsFactsItemMadeBy {
+    /// The `StewardWordsFactsItemMadeBy` that states these and nothing else.
+    pub fn new(job_type: JobType) -> Self {
+        Self {
+            job_type,
+            yields: None,
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardWordsFactsItemOfItem {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "content")]
+    Content,
+}
+
+impl StewardWordsFactsItemOfItem {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardWordsFactsItemOfItem::Resource => "resource",
+            StewardWordsFactsItemOfItem::Content => "content",
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardWordsFactsItemWord {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "archived")]
+    Archived,
+    #[serde(rename = "content")]
+    Content,
+    #[serde(rename = "decoded")]
+    Decoded,
+    #[serde(rename = "derived")]
+    Derived,
+    #[serde(rename = "anchored")]
+    Anchored,
+}
+
+impl StewardWordsFactsItemWord {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardWordsFactsItemWord::Resource => "resource",
+            StewardWordsFactsItemWord::Archived => "archived",
+            StewardWordsFactsItemWord::Content => "content",
+            StewardWordsFactsItemWord::Decoded => "decoded",
+            StewardWordsFactsItemWord::Derived => "derived",
+            StewardWordsFactsItemWord::Anchored => "anchored",
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -27287,107 +27500,7 @@ impl StewardWordsPeopleItemWord {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct StewardWordsPredicatesItem {
-    pub word: StewardWordsPredicatesItemWord,
-    /// What each of its variables stands for, in order.
-    pub of: Vec<StewardWordsPredicatesItemOfItem>,
-    /// What it says, of the variables `r`, a resource, and `c`, a content.
-    pub means: String,
-    /// The kind of job that makes it so, of the same variables. Absent where no job does: a rule cannot ask for it.
-    #[serde(rename = "madeBy")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub made_by: Option<StewardWordsPredicatesItemMadeBy>,
-}
-
-impl StewardWordsPredicatesItem {
-    /// The `StewardWordsPredicatesItem` that states these and nothing else.
-    pub fn new(
-        word: StewardWordsPredicatesItemWord,
-        of: Vec<StewardWordsPredicatesItemOfItem>,
-        means: impl Into<String>,
-    ) -> Self {
-        Self {
-            word,
-            of,
-            means: means.into(),
-            made_by: None,
-        }
-    }
-}
-
-/// The kind of job that makes it so, of the same variables. Absent where no job does: a rule cannot ask for it.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct StewardWordsPredicatesItemMadeBy {
-    #[serde(rename = "jobType")]
-    pub job_type: JobType,
-    /// What the job yields. On a `yield` job, and on no other.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub yields: Option<JobYield>,
-}
-
-impl StewardWordsPredicatesItemMadeBy {
-    /// The `StewardWordsPredicatesItemMadeBy` that states these and nothing else.
-    pub fn new(job_type: JobType) -> Self {
-        Self {
-            job_type,
-            yields: None,
-        }
-    }
-}
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum StewardWordsPredicatesItemOfItem {
-    #[serde(rename = "resource")]
-    Resource,
-    #[serde(rename = "content")]
-    Content,
-}
-
-impl StewardWordsPredicatesItemOfItem {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            StewardWordsPredicatesItemOfItem::Resource => "resource",
-            StewardWordsPredicatesItemOfItem::Content => "content",
-        }
-    }
-}
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum StewardWordsPredicatesItemWord {
-    #[serde(rename = "resource")]
-    Resource,
-    #[serde(rename = "archived")]
-    Archived,
-    #[serde(rename = "content")]
-    Content,
-    #[serde(rename = "textual")]
-    Textual,
-    #[serde(rename = "text")]
-    Text,
-}
-
-impl StewardWordsPredicatesItemWord {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            StewardWordsPredicatesItemWord::Resource => "resource",
-            StewardWordsPredicatesItemWord::Archived => "archived",
-            StewardWordsPredicatesItemWord::Content => "content",
-            StewardWordsPredicatesItemWord::Textual => "textual",
-            StewardWordsPredicatesItemWord::Text => "text",
-        }
-    }
-}
-
-/// One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
+/// One entry of the storage-uri index: `storageUri` of definitions/tables/archivist/derived.ml. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StorageUriEntry {
@@ -28005,7 +28118,7 @@ pub struct TagSchemaAddedPayload {
 schema!(TagSchemaAddedPayload);
 held!(TagSchemaAddedPayload);
 
-/// The knowledge base's tag schemas: the file `projections/tagschemas.json` under the state directory, the sum of the `frame:tag-schema-added` events. Written as JSON indented by two spaces.
+/// The knowledge base's tag schemas: `tagSchemas` of definitions/tables/archivist/derived.ml, the sum of the `frame:tag-schema-added` events. Written as JSON indented by two spaces.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TagSchemasProjection {

@@ -23,7 +23,7 @@ import (
 )
 
 // aResource is a resource that states what its schema requires.
-const aResource = `{"@context":"https://schema.org/","@id":"res-1","name":"A resource","representations":[{"mediaType":"text/plain"}]}`
+const aResource = `{"@context":"https://schema.org/","@id":"res-1","name":"A resource","representations":[{"mediaType":"text/plain","checksum":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"}]}`
 
 // refusedAs holds that err is a *TransportError coded error whose message is
 // said.
@@ -61,7 +61,7 @@ func TestAReplyWithAFaultIsRefusedNamingIt(t *testing.T) {
 		{"a resource with no representations", `{"resource":{"@context":"https://schema.org/","@id":"res-1","name":"A resource"},"lastSequence":1}`, "it has no `response.resource.representations`"},
 		{
 			"a representation listed with no media type",
-			`{"resource":{"@context":"https://schema.org/","@id":"res-1","name":"A resource","representations":[{"mediaType":"text/plain"},{"storageUri":"file://a.txt"}]},"lastSequence":1}`,
+			`{"resource":{"@context":"https://schema.org/","@id":"res-1","name":"A resource","representations":[{"mediaType":"text/plain","checksum":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"},{"storageUri":"file://a.txt"}]},"lastSequence":1}`,
 			"it has no `response.resource.representations.mediaType`",
 		},
 		{

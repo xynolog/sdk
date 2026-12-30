@@ -2,6 +2,7 @@
    Regenerate: make generate (codegen/lib/ocaml_sdk/service_tables.ml) *)
 
 module Archivist_default_entity_types = Archivist_default_entity_types
+module Archivist_derived = Archivist_derived
 module Archivist_layout = Archivist_layout
 module Archivist_messages = Archivist_messages
 module Dispatcher_messages = Dispatcher_messages

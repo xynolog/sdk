@@ -24,7 +24,7 @@ internal object ResourceDescriptorRepresentationsSerializer : SignatureUnionSeri
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("mediaType"),
+                required = listOf("mediaType", "checksum"),
                 allowed = null,
                 fixed = listOf("rel" to listOf(Literal.Text("display"), Literal.Text("source"), Literal.Text("thumbnail"), Literal.Text("preview"), Literal.Text("optimized"), Literal.Text("anchored-text"), Literal.Text("other"))),
                 values = null,

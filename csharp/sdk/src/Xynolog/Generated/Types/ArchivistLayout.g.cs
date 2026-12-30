@@ -9,13 +9,9 @@ public sealed record ArchivistLayout
 {
     [global::Xynolog.Serialization.Wire("$comment")] public required string Comment { get; init; }
     [global::Xynolog.Serialization.Wire("folder")] public required string Folder { get; init; }
-    [global::Xynolog.Serialization.Wire("projectFile")] public required string ProjectFile { get; init; }
-    [global::Xynolog.Serialization.Wire("stack")] public required global::Xynolog.Types.ArchivistLayoutStack Stack { get; init; }
+    [global::Xynolog.Serialization.Wire("files")] public required global::Xynolog.Types.ArchivistLayoutFiles Files { get; init; }
+    [global::Xynolog.Serialization.Wire("holes")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.PathHole> Holes { get; init; }
+    [global::Xynolog.Serialization.Wire("stackDirectory")] public required string StackDirectory { get; init; }
     [global::Xynolog.Serialization.Wire("streams")] public required global::Xynolog.Types.ArchivistLayoutStreams Streams { get; init; }
-    [global::Xynolog.Serialization.Wire("chosenFiles")] public required global::Xynolog.Types.ArchivistLayoutChosenFiles ChosenFiles { get; init; }
     [global::Xynolog.Serialization.Wire("eventFile")] public required global::Xynolog.Types.ArchivistLayoutEventFile EventFile { get; init; }
-    [global::Xynolog.Serialization.Wire("storedEvent")] public required global::System.Text.Json.JsonElement StoredEvent { get; init; }
-    [global::Xynolog.Serialization.Wire("view")] public required global::Xynolog.Types.ArchivistLayoutView View { get; init; }
-    [global::Xynolog.Serialization.Wire("projections")] public required global::Xynolog.Types.ArchivistLayoutProjections Projections { get; init; }
-    [global::Xynolog.Serialization.Wire("storageUriIndex")] public required global::Xynolog.Types.ArchivistLayoutStorageUriIndex StorageUriIndex { get; init; }
 }

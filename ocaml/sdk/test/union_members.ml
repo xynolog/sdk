@@ -1602,7 +1602,7 @@ let unions =
         [
           {
             kind = Object_kind;
-            required = [ "mediaType" ];
+            required = [ "mediaType"; "checksum" ];
             allowed = None;
             fixed =
               [

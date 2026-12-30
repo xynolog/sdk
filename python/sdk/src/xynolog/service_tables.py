@@ -14,6 +14,7 @@ from typing import Final
 from xynolog.model import WireModel
 from xynolog.types import (
     ArchivistDefaultEntityTypes,
+    ArchivistDerived,
     ArchivistLayout,
     ArchivistMessages,
     BusReplyBounds,
@@ -49,6 +50,7 @@ from xynolog.types import (
 
 __all__ = [
     "ARCHIVIST_DEFAULT_ENTITY_TYPES",
+    "ARCHIVIST_DERIVED",
     "ARCHIVIST_LAYOUT",
     "ARCHIVIST_MESSAGES",
     "BUS_REPLY_BOUNDS",
@@ -93,63 +95,122 @@ ARCHIVIST_DEFAULT_ENTITY_TYPES: Final = ArchivistDefaultEntityTypes.model_valida
 )
 """protocol/specs/src/archivist/default-entity-types.json, read as `ArchivistDefaultEntityTypes`."""
 
+ARCHIVIST_DERIVED: Final = ArchivistDerived.model_validate_json(
+    '{"$comment":"What the Archivist makes of the record, in its state directory (ARC'
+    "HIVIST.md \\u00a7 The views): it can make every file here again from what is in t"
+    "he knowledge base's folder, and none of them is part of a knowledge base. `files"
+    "` is each kind, and `holes` says what fills each part of a path that is in brace"
+    "s: `{shard}`, `{resourceId}` and `{uriHash}`. Each file is JSON indented by two "
+    "spaces. One of the vocabulary's or the principals' that is absent reads as empty"
+    '.","files":{"view":{"what":"A resource\'s view: its descriptor and its annotation'
+    's, as the events of its stream leave them.","path":"resources/{shard}/{resourceI'
+    'd}.json","shardedBy":"resourceId","schema":{"$ref":"https://xynolog.org/protocol'
+    '/ResourceView.json"}},"entityTypes":{"what":"Every entity type of the vocabulary'
+    '.","path":"projections/entitytypes.json","schema":{"$ref":"https://xynolog.org/p'
+    'rotocol/EntityTypesProjection.json"}},"tagSchemas":{"what":"Every tag schema of '
+    'the vocabulary.","path":"projections/tagschemas.json","schema":{"$ref":"https://'
+    'xynolog.org/protocol/TagSchemasProjection.json"}},"profiles":{"what":"What each '
+    'principal is called, and since when.","path":"projections/profiles.json","schema'
+    '":{"$ref":"https://xynolog.org/protocol/ProfilesProjection.json"}},"storageUri":'
+    '{"what":"An entry of the storage-uri index: which resource holds the file at a s'
+    'torage URI, as its display or as another of its representations.","path":"projec'
+    'tions/storage-uri/{shard}/{uriHash}.json","shardedBy":"uri","schema":{"$ref":"ht'
+    'tps://xynolog.org/protocol/StorageUriEntry.json"}}},"holes":[{"name":"shard","wh'
+    'at":"The two-level shard, `<ab>/<cd>`, of the key the file is filed by, as defin'
+    'itions/tables/archivist/shard_cases.ml states the arithmetic.","schema":{"type":'
+    '"string","pattern":"^[0-9a-f][0-9a-f]/[0-9a-f][0-9a-f]$"}},{"name":"resourceId",'
+    '"what":"The resource\'s id.","schema":{"$ref":"https://xynolog.org/protocol/Resou'
+    'rceId.json"}},{"name":"uriHash","what":"The SHA-256 of the UTF-8 bytes of the en'
+    'try\'s `uri`, in lowercase hex.","schema":{"type":"string","minLength":64,"maxLen'
+    'gth":64,"pattern":"^[0-9a-f]+$"}}]}'
+)
+"""protocol/specs/src/archivist/derived.json, read as `ArchivistDerived`."""
+
 ARCHIVIST_LAYOUT: Final = ArchivistLayout.model_validate_json(
-    '{"$comment":"What a knowledge base\'s folder is called, where each thing in it is'
-    ", and where the Archivist keeps the record on disk (ARCHIVIST.md \\u00a7 The reco"
-    "rd on disk), as far as a reader of its files needs it. `folder` is the folder's "
-    "name: it is at the top of the working tree, and a directory that holds it is a k"
-    "nowledge base's root. `projectFile` and `stack` are in the working tree too: the"
-    " project file, which definitions/schemas/kb_identity/project_config.ml holds, an"
-    "d the stack's `directory` with its documents (definitions/schemas/stack/README.m"
-    "d), which the launcher reads and the Archivist does not. An `inference` document"
-    "'s `{inferenceName}` is its `metadata.name`. The rest is the record's: each file"
-    "'s tree, `root` (the working tree) or `stateHome` (the state directory), and its"
-    " path in that tree. A path's `{resourceId}` is the resource's id, `{conversation"
-    "Id}` the conversation's, `{didHash}` the SHA-256 of a principal's DID, and `{uri"
-    "Hash}` of a storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase "
-    "hex, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is "
-    "filed by (the resource id, the conversation's, the DID, or the entry's `uri`), a"
-    "s definitions/tables/archivist/shard_cases.ml states the arithmetic. `streams` i"
-    "s each kind of stream: its `name`, whose `{resourceId}` is the resource's id, wh"
-    "ose `{principalDid}` is the principal's DID, as it is spelled, and whose `{conve"
-    "rsationId}` is the conversation's id, and its directory, at `path`. A stream is "
-    "the event files of its directory, named by `eventFile`, numbered from `first` in"
-    " `digits` decimal digits, each holding at most `maxEvents` events, the next even"
-    "t opening the next file; each line of one is a stored event, compact JSON ended "
-    "by a single newline, as `storedEvent` names it. `chosenFiles` is where the file "
-    "of a resource is when the Archivist chooses its place: a `message`'s, in its con"
-    "versation's directory, a `givenText`'s, which is not sharded, and an `anchoredTe"
-    "xt`'s, in the directory of the resource it is of and named by the content it was"
-    " read from, whose checksum is its `{contentChecksum}`. A given text's is its own"
-    ". Beside its events a conversation's directory holds its messages' files, and a "
-    "resource's its anchored texts; no other stream's holds anything else. A resource"
-    "'s view is JSON indented by two spaces, as `view.schema` names it, and so is eac"
-    "h of `projections`, what the vocabulary's stream and the principals' add up to, "
-    "as its `schema` names it, and each entry of the storage-uri index, as `storageUr"
-    'iIndex.schema` names it; a projection file that is absent reads as empty.","fold'
-    'er":".xyno","projectFile":".xyno/config.yaml","stack":{"directory":".xyno/stack"'
-    ',"knowledgeBase":".xyno/stack/knowledge-base.yaml","knowledgeIndex":".xyno/stack'
-    '/index.yaml","inference":".xyno/stack/inference/{inferenceName}.yaml"},"streams"'
-    ':{"resource":{"name":"resources/{resourceId}","tree":"root","path":".xyno/resour'
-    'ces/{shard}/{resourceId}"},"vocabulary":{"name":"vocabulary","tree":"root","path'
-    '":".xyno/vocabulary"},"principal":{"name":"principals/{principalDid}","tree":"ro'
-    'ot","path":".xyno/principals/{shard}/{didHash}"},"conversation":{"name":"convers'
-    'ations/{conversationId}","tree":"root","path":".xyno/conversations/{shard}/{conv'
-    'ersationId}"}},"chosenFiles":{"message":{"tree":"root","path":".xyno/conversatio'
-    'ns/{shard}/{conversationId}/{resourceId}"},"givenText":{"tree":"root","path":".x'
-    'yno/conversations/given/{contentChecksum}"},"anchoredText":{"tree":"root","path"'
-    ':".xyno/resources/{shard}/{resourceId}/{contentChecksum}.json"}},"eventFile":{"n'
-    'ame":"events-{number}.jsonl","digits":6,"first":1,"maxEvents":10000},"storedEven'
-    't":{"$ref":"https://xynolog.org/protocol/StoredEventResponse.json"},"view":{"tre'
-    'e":"stateHome","path":"resources/{shard}/{resourceId}.json","schema":{"$ref":"ht'
-    'tps://xynolog.org/protocol/ResourceView.json"}},"projections":{"tree":"stateHome'
-    '","path":"projections","files":[{"name":"entitytypes.json","schema":{"$ref":"htt'
-    'ps://xynolog.org/protocol/EntityTypesProjection.json"}},{"name":"tagschemas.json'
-    '","schema":{"$ref":"https://xynolog.org/protocol/TagSchemasProjection.json"}},{"'
-    'name":"profiles.json","schema":{"$ref":"https://xynolog.org/protocol/ProfilesPro'
-    'jection.json"}}]},"storageUriIndex":{"tree":"stateHome","path":"projections/stor'
-    'age-uri/{shard}/{uriHash}.json","schema":{"$ref":"https://xynolog.org/protocol/S'
-    'torageUriEntry.json"}}}'
+    '{"$comment":"What a knowledge base\'s folder is called, and every kind of file in'
+    " it. `folder` is at the top of the working tree, and a directory that holds it i"
+    "s a knowledge base's root. `files` is the whole list: a file in the folder that "
+    "is of no kind there is no part of a knowledge base, and whoever reads the folder"
+    " passes over it, but for an event file where no stream is, which the Archivist r"
+    "efuses to start on (ARCHIVIST.md \\u00a7 Boot and shutdown). `holes` says what fi"
+    "lls each part of a path that is in braces: `{shard}`, `{resourceId}`, `{conversa"
+    "tionId}`, `{didHash}`, `{contentChecksum}`, `{inferenceName}` and `{eventFile}`."
+    " `streams` is each kind of stream: its `name`, whose `{resourceId}` is the resou"
+    "rce's id, whose `{principalDid}` is the principal's DID, as it is spelled, and w"
+    "hose `{conversationId}` is the conversation's id, and the `directory` its event "
+    "files are in. An event file is named as `eventFile` says, its `{number}` counted"
+    " from `first` in `digits` decimal digits. It holds at most `maxEvents` events, a"
+    "nd the next event opens the next file. Beside a resource's event files are its a"
+    "nchored texts, and beside a conversation's its messages: neither is ever named a"
+    "s an event file is. What the Archivist makes of the record is in no knowledge ba"
+    'se\'s folder: definitions/tables/archivist/derived.ml lists it.","folder":".xyno"'
+    ',"files":{"projectFile":{"what":"The project file: the knowledge base\'s name, it'
+    "s identity, and whether its changes are staged in git. The Archivist starts on a"
+    ' folder that holds this alone.","path":".xyno/config.yaml","encoding":"yaml","sc'
+    'hema":{"$ref":"https://xynolog.org/protocol/ProjectConfig.json"},"writtenBy":"pe'
+    'rson","change":"writtenOver","required":true},"knowledgeBase":{"what":"The stack'
+    "'s KnowledgeBase document. The launcher starts no stack without this one, the Kn"
+    'owledgeIndex and an Inference.","path":".xyno/stack/knowledge-base.yaml","encodi'
+    'ng":"yaml","schema":{"$ref":"https://xynolog.org/protocol/StackKnowledgeBase.jso'
+    'n"},"writtenBy":"person","change":"writtenOver","required":false},"knowledgeInde'
+    'x":{"what":"The stack\'s KnowledgeIndex document.","path":".xyno/stack/index.yaml'
+    '","encoding":"yaml","schema":{"$ref":"https://xynolog.org/protocol/KnowledgeInde'
+    'x.json"},"writtenBy":"person","change":"writtenOver","required":false},"inferenc'
+    'e":{"what":"An Inference document of the stack\'s. There may be several, each nam'
+    'ed by its `metadata.name`.","path":".xyno/stack/inference/{inferenceName}.yaml",'
+    '"encoding":"yaml","schema":{"$ref":"https://xynolog.org/protocol/Inference.json"'
+    '},"writtenBy":"person","change":"writtenOver","required":false},"resourceEvents"'
+    ':{"what":"The events of one resource: what was made, marked and done of it.","pa'
+    'th":".xyno/resources/{shard}/{resourceId}/{eventFile}","shardedBy":"resourceId",'
+    '"encoding":"jsonLines","schema":{"$ref":"https://xynolog.org/protocol/StoredEven'
+    'tResponse.json"},"writtenBy":"archivist","change":"appended","required":false},"'
+    'vocabularyEvents":{"what":"The events of the knowledge base\'s vocabulary: its en'
+    'tity types and its tag schemas.","path":".xyno/vocabulary/{eventFile}","encoding'
+    '":"jsonLines","schema":{"$ref":"https://xynolog.org/protocol/StoredEventResponse'
+    '.json"},"writtenBy":"archivist","change":"appended","required":false},"principal'
+    'Events":{"what":"The events of one principal, a person or an agent: what they ar'
+    'e called. The events say whose they are.","path":".xyno/principals/{shard}/{didH'
+    'ash}/{eventFile}","shardedBy":"principalDid","encoding":"jsonLines","schema":{"$'
+    'ref":"https://xynolog.org/protocol/StoredEventResponse.json"},"writtenBy":"archi'
+    'vist","change":"appended","required":false},"conversationEvents":{"what":"The ev'
+    'ents of one conversation: its turns and its runs.","path":".xyno/conversations/{'
+    'shard}/{conversationId}/{eventFile}","shardedBy":"conversationId","encoding":"js'
+    'onLines","schema":{"$ref":"https://xynolog.org/protocol/StoredEventResponse.json'
+    '"},"writtenBy":"archivist","change":"appended","required":false},"message":{"wha'
+    't":"A message of a conversation, in the conversation\'s directory: its name is th'
+    'e id of the resource it is.","path":".xyno/conversations/{shard}/{conversationId'
+    '}/{resourceId}","shardedBy":"conversationId","encoding":"bytes","writtenBy":"arc'
+    'hivist","change":"never","required":false},"givenText":{"what":"A text given to '
+    "a model: its instructions, byte for byte as they were sent, or its tool definiti"
+    'ons, as canonical JSON. It is named by its own checksum.","path":".xyno/conversa'
+    'tions/given/{contentChecksum}","encoding":"text","writtenBy":"archivist","change'
+    '":"never","required":false},"anchoredText":{"what":"The anchored text of one con'
+    "tent of a resource, which has at most one: it is in the resource's directory, na"
+    'med by that content\'s checksum.","path":".xyno/resources/{shard}/{resourceId}/{c'
+    'ontentChecksum}.json","shardedBy":"resourceId","encoding":"json","schema":{"$ref'
+    '":"https://xynolog.org/protocol/PageAnchoredText.json"},"writtenBy":"archivist",'
+    '"change":"writtenOver","required":false}},"holes":[{"name":"shard","what":"The t'
+    "wo-level shard, `<ab>/<cd>`, of the key the file is filed by, as definitions/tab"
+    'les/archivist/shard_cases.ml states the arithmetic.","schema":{"type":"string","'
+    'pattern":"^[0-9a-f][0-9a-f]/[0-9a-f][0-9a-f]$"}},{"name":"resourceId","what":"Th'
+    'e resource\'s id.","schema":{"$ref":"https://xynolog.org/protocol/ResourceId.json'
+    '"}},{"name":"conversationId","what":"The conversation\'s id.","schema":{"$ref":"h'
+    'ttps://xynolog.org/protocol/ConversationId.json"}},{"name":"didHash","what":"The'
+    ' SHA-256 of the UTF-8 bytes of the principal\'s DID, in lowercase hex.","schema":'
+    '{"type":"string","minLength":64,"maxLength":64,"pattern":"^[0-9a-f]+$"}},{"name"'
+    ':"contentChecksum","what":"The SHA-256 of the content\'s bytes, in lowercase hex.'
+    '","schema":{"type":"string","minLength":64,"maxLength":64,"pattern":"^[0-9a-f]+$'
+    '"}},{"name":"inferenceName","what":"The document\'s `metadata.name`.","schema":{"'
+    '$ref":"https://xynolog.org/protocol/Metadata.json#/properties/name"}},{"name":"e'
+    'ventFile","what":"An event file\'s name, as `eventFile` says.","schema":{"type":"'
+    'string","pattern":"^events-[0-9][0-9][0-9][0-9][0-9][0-9]\\\\.jsonl$"}}],"stackDir'
+    'ectory":".xyno/stack","streams":{"resource":{"name":"resources/{resourceId}","di'
+    'rectory":".xyno/resources/{shard}/{resourceId}"},"vocabulary":{"name":"vocabular'
+    'y","directory":".xyno/vocabulary"},"principal":{"name":"principals/{principalDid'
+    '}","directory":".xyno/principals/{shard}/{didHash}"},"conversation":{"name":"con'
+    'versations/{conversationId}","directory":".xyno/conversations/{shard}/{conversat'
+    'ionId}"}},"eventFile":{"name":"events-{number}.jsonl","digits":6,"first":1,"maxE'
+    'vents":10000}}'
 )
 """protocol/specs/src/archivist/layout.json, read as `ArchivistLayout`."""
 
@@ -1643,39 +1704,46 @@ STEWARD_RULES: Final = StewardRules.model_validate_json(
     '{"$comment":"The rules by which the Steward asks for jobs (STEWARD.md \\u00a7 The'
     " rules). A rule is an implication and what makes its conclusion so: wherever `wh"
     "ere` is so, `holds` must be, and where it is not, `make` is asked for. Each is w"
-    "hole, and knows of no other. Its words are those of definitions/tables/steward/w"
-    "ords.ml. STEWARD.md shows each rule as it is printed from here, and the compiler"
-    " refuses a page that shows it otherwise. The Steward carries out what is here an"
-    'd knows no rule by its name.","rules":[{"name":"resource-text","where":[{"word":'
-    '"resource","of":["r"]},{"not":true,"word":"archived","of":["r"]},{"word":"conten'
-    't","of":["r","c"]},{"word":"textual","of":["c"]}],"holds":{"word":"text","of":["'
-    'r","c"]},"make":{"jobType":"yield","yields":"anchored-text","of":["r","c"]},"for'
-    '":{"word":"creator","of":["r"]},"retry":{"count":3,"everyMs":86400000}}],"pauseA'
-    'fterCount":3}'
+    "hole, and knows of no other. Its words are the facts of definitions/tables/stewa"
+    "rd/words.ml, and those that are defined here, by the ways for each to be so. STE"
+    "WARD.md shows each rule and each definition as it is printed from here, and the "
+    "compiler refuses a page that shows it otherwise. The Steward carries out what is"
+    ' here, and knows no rule and no word that is defined by its name.","definitions"'
+    ':[{"word":"textual","of":["c"],"ways":[{"name":"own","where":[{"word":"decoded",'
+    '"of":["c"]}]},{"name":"read","where":[{"word":"derived","of":["c"]}]}]},{"word":'
+    '"text","of":["r","c"],"ways":[{"name":"own","where":[{"word":"content","of":["r"'
+    ',"c"]},{"word":"decoded","of":["c"]}]},{"name":"read","where":[{"word":"derived"'
+    ',"of":["c"]},{"word":"anchored","of":["r","c"]}]}]}],"rules":[{"name":"resource-'
+    'text","where":[{"word":"resource","of":["r"]},{"not":true,"word":"archived","of"'
+    ':["r"]},{"word":"content","of":["r","c"]},{"word":"textual","of":["c"]}],"holds"'
+    ':{"word":"text","of":["r","c"]},"make":{"jobType":"yield","yields":"anchored-tex'
+    't","of":["r","c"]},"for":{"word":"creator","of":["r"]},"retry":{"count":3,"every'
+    'Ms":86400000}}],"pauseAfterCount":3}'
 )
 """protocol/specs/src/steward/rules.json, read as `StewardRules`."""
 
 STEWARD_WORDS: Final = StewardWords.model_validate_json(
-    '{"$comment":"The words a rule of the Steward\'s may use, and what each says (STEW'
-    "ARD.md \\u00a7 The words). The list is closed: a rule made of these words is no c"
-    "ode, and a new word is a change of Protocol, with cases in definitions/tables/st"
-    "eward/rule_cases.ml. A resource is one the record has. A content is what a file "
-    "holds: its bytes, by their checksum, and the media type they are read as, which "
-    "is taken without its parameters and in lower case, since the record has it as it"
-    ' was given.","predicates":[{"word":"resource","of":["resource"],"means":"The rec'
-    'ord has the resource r."},{"word":"archived","of":["resource"],"means":"r is arc'
-    'hived."},{"word":"content","of":["resource","content"],"means":"c is what r\'s di'
-    'splay holds now. A resource with no display has none."},{"word":"textual","of":['
-    '"content"],"means":"A file of c\'s media type has a text: its `textSource` in def'
-    "initions/tables/media_types/registry.ml is `decode` or `derived`. A `text/` type"
-    ' that has no row there is decoded, and any other that has none has no text."},{"'
-    'word":"text","of":["resource","content"],"means":"r has the text of c. Where the'
-    " `textSource` of c's media type is `decode`, c is its own text. Where it is `der"
-    "ived`, r has an anchored text whose `contentChecksum` is c's, whoever added it a"
-    'nd with whatever it was read. A decline is one: it says why there are no words."'
-    ',"madeBy":{"jobType":"yield","yields":"anchored-text"}}],"people":[{"word":"crea'
-    'tor","of":["resource"],"means":"Whoever is behind r: the `creator` of the first '
-    'event of its log, its `yield:created` or its `yield:cloned`."}]}'
+    '{"$comment":"The facts: what a Steward reads, and what each says (STEWARD.md \\u0'
+    "0a7 The words). Any other word of a rule's is defined, of these, in definitions/"
+    "tables/steward/rules.ml. This list is closed: a new rule of these, and a new def"
+    "inition, is no code, and a new fact is a change of Protocol, with cases in defin"
+    "itions/tables/steward/rule_cases.ml. A resource is one the record has. A content"
+    " is what a file holds: its bytes, by their checksum, and the media type they are"
+    " read as, which is taken without its parameters and in lower case, since the rec"
+    'ord has it as it was given.","facts":[{"word":"resource","of":["resource"],"mean'
+    's":"The record has the resource r."},{"word":"archived","of":["resource"],"means'
+    '":"r is archived."},{"word":"content","of":["resource","content"],"means":"c is '
+    'what r\'s display holds now. A resource with no display has none."},{"word":"deco'
+    'ded","of":["content"],"means":"A file of c\'s media type is its own text: its `te'
+    "xtSource` in definitions/tables/media_types/registry.ml is `decode`, or it is a "
+    '`text/` type that has no row there."},{"word":"derived","of":["content"],"means"'
+    ":\"The text of a file of c's media type has to be read out of it: its `textSource"
+    '` there is `derived`."},{"word":"anchored","of":["resource","content"],"means":"'
+    "r has an anchored text whose `contentChecksum` is c's, whoever added it and with"
+    ' whatever it was read. A decline is one: it says why there are no words.","madeB'
+    'y":{"jobType":"yield","yields":"anchored-text"}}],"people":[{"word":"creator","o'
+    'f":["resource"],"means":"Whoever is behind r: the `creator` of the first event o'
+    'f its log, its `yield:created` or its `yield:cloned`."}]}'
 )
 """protocol/specs/src/steward/words.json, read as `StewardWords`."""
 
@@ -2562,6 +2630,7 @@ BUS_REPLY_BOUNDS: Final = BusReplyBounds.model_validate_json(
 SERVICE_TABLES: Final[Mapping[str, WireModel]] = MappingProxyType(
     {
         "archivist/default-entity-types.json": ARCHIVIST_DEFAULT_ENTITY_TYPES,
+        "archivist/derived.json": ARCHIVIST_DERIVED,
         "archivist/layout.json": ARCHIVIST_LAYOUT,
         "archivist/messages.json": ARCHIVIST_MESSAGES,
         "dispatcher/messages.json": DISPATCHER_MESSAGES,

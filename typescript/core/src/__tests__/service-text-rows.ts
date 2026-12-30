@@ -2,19 +2,23 @@
 // Regenerate: make generate (codegen/lib/service_texts/typescript.ml)
 
 import {
-  archivistLayoutStackInference,
+  archivistDerivedFilesViewPath,
+  archivistDerivedFilesStorageUriPath,
+  archivistLayoutFilesInferencePath,
+  archivistLayoutFilesResourceEventsPath,
+  archivistLayoutFilesVocabularyEventsPath,
+  archivistLayoutFilesPrincipalEventsPath,
+  archivistLayoutFilesConversationEventsPath,
+  archivistLayoutFilesMessagePath,
+  archivistLayoutFilesGivenTextPath,
+  archivistLayoutFilesAnchoredTextPath,
   archivistLayoutStreamsResourceName,
-  archivistLayoutStreamsResourcePath,
+  archivistLayoutStreamsResourceDirectory,
   archivistLayoutStreamsPrincipalName,
-  archivistLayoutStreamsPrincipalPath,
+  archivistLayoutStreamsPrincipalDirectory,
   archivistLayoutStreamsConversationName,
-  archivistLayoutStreamsConversationPath,
-  archivistLayoutChosenFilesMessagePath,
-  archivistLayoutChosenFilesGivenTextPath,
-  archivistLayoutChosenFilesAnchoredTextPath,
+  archivistLayoutStreamsConversationDirectory,
   archivistLayoutEventFileName,
-  archivistLayoutViewPath,
-  archivistLayoutStorageUriIndexPath,
   archivistMessagesBootNoProjectFile,
   archivistMessagesBootMisplacedEvents,
   archivistMessagesBootNotACheckout,
@@ -472,10 +476,96 @@ export interface Numbered {
 /** Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills. Each that takes no number. */
 export const ROWS: readonly Row[] = [
   {
-    function: 'archivistLayoutStackInference',
+    function: 'archivistDerivedFilesViewPath',
+    table: 'archivist/derived.json',
+    place: ['files', 'view', 'path'],
+    filled: archivistDerivedFilesViewPath({
+      shard: '{shard}',
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'archivistDerivedFilesStorageUriPath',
+    table: 'archivist/derived.json',
+    place: ['files', 'storageUri', 'path'],
+    filled: archivistDerivedFilesStorageUriPath({
+      shard: '{shard}',
+      uriHash: '{uriHash}',
+    }),
+  },
+  {
+    function: 'archivistLayoutFilesInferencePath',
     table: 'archivist/layout.json',
-    place: ['stack', 'inference'],
-    filled: archivistLayoutStackInference({ inferenceName: '{inferenceName}' }),
+    place: ['files', 'inference', 'path'],
+    filled: archivistLayoutFilesInferencePath({
+      inferenceName: '{inferenceName}',
+    }),
+  },
+  {
+    function: 'archivistLayoutFilesResourceEventsPath',
+    table: 'archivist/layout.json',
+    place: ['files', 'resourceEvents', 'path'],
+    filled: archivistLayoutFilesResourceEventsPath({
+      shard: '{shard}',
+      resourceId: '{resourceId}',
+      eventFile: '{eventFile}',
+    }),
+  },
+  {
+    function: 'archivistLayoutFilesVocabularyEventsPath',
+    table: 'archivist/layout.json',
+    place: ['files', 'vocabularyEvents', 'path'],
+    filled: archivistLayoutFilesVocabularyEventsPath({
+      eventFile: '{eventFile}',
+    }),
+  },
+  {
+    function: 'archivistLayoutFilesPrincipalEventsPath',
+    table: 'archivist/layout.json',
+    place: ['files', 'principalEvents', 'path'],
+    filled: archivistLayoutFilesPrincipalEventsPath({
+      shard: '{shard}',
+      didHash: '{didHash}',
+      eventFile: '{eventFile}',
+    }),
+  },
+  {
+    function: 'archivistLayoutFilesConversationEventsPath',
+    table: 'archivist/layout.json',
+    place: ['files', 'conversationEvents', 'path'],
+    filled: archivistLayoutFilesConversationEventsPath({
+      shard: '{shard}',
+      conversationId: '{conversationId}',
+      eventFile: '{eventFile}',
+    }),
+  },
+  {
+    function: 'archivistLayoutFilesMessagePath',
+    table: 'archivist/layout.json',
+    place: ['files', 'message', 'path'],
+    filled: archivistLayoutFilesMessagePath({
+      shard: '{shard}',
+      conversationId: '{conversationId}',
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'archivistLayoutFilesGivenTextPath',
+    table: 'archivist/layout.json',
+    place: ['files', 'givenText', 'path'],
+    filled: archivistLayoutFilesGivenTextPath({
+      contentChecksum: '{contentChecksum}',
+    }),
+  },
+  {
+    function: 'archivistLayoutFilesAnchoredTextPath',
+    table: 'archivist/layout.json',
+    place: ['files', 'anchoredText', 'path'],
+    filled: archivistLayoutFilesAnchoredTextPath({
+      shard: '{shard}',
+      resourceId: '{resourceId}',
+      contentChecksum: '{contentChecksum}',
+    }),
   },
   {
     function: 'archivistLayoutStreamsResourceName',
@@ -484,10 +574,10 @@ export const ROWS: readonly Row[] = [
     filled: archivistLayoutStreamsResourceName({ resourceId: '{resourceId}' }),
   },
   {
-    function: 'archivistLayoutStreamsResourcePath',
+    function: 'archivistLayoutStreamsResourceDirectory',
     table: 'archivist/layout.json',
-    place: ['streams', 'resource', 'path'],
-    filled: archivistLayoutStreamsResourcePath({
+    place: ['streams', 'resource', 'directory'],
+    filled: archivistLayoutStreamsResourceDirectory({
       shard: '{shard}',
       resourceId: '{resourceId}',
     }),
@@ -501,10 +591,10 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'archivistLayoutStreamsPrincipalPath',
+    function: 'archivistLayoutStreamsPrincipalDirectory',
     table: 'archivist/layout.json',
-    place: ['streams', 'principal', 'path'],
-    filled: archivistLayoutStreamsPrincipalPath({
+    place: ['streams', 'principal', 'directory'],
+    filled: archivistLayoutStreamsPrincipalDirectory({
       shard: '{shard}',
       didHash: '{didHash}',
     }),
@@ -518,58 +608,12 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'archivistLayoutStreamsConversationPath',
+    function: 'archivistLayoutStreamsConversationDirectory',
     table: 'archivist/layout.json',
-    place: ['streams', 'conversation', 'path'],
-    filled: archivistLayoutStreamsConversationPath({
+    place: ['streams', 'conversation', 'directory'],
+    filled: archivistLayoutStreamsConversationDirectory({
       shard: '{shard}',
       conversationId: '{conversationId}',
-    }),
-  },
-  {
-    function: 'archivistLayoutChosenFilesMessagePath',
-    table: 'archivist/layout.json',
-    place: ['chosenFiles', 'message', 'path'],
-    filled: archivistLayoutChosenFilesMessagePath({
-      shard: '{shard}',
-      conversationId: '{conversationId}',
-      resourceId: '{resourceId}',
-    }),
-  },
-  {
-    function: 'archivistLayoutChosenFilesGivenTextPath',
-    table: 'archivist/layout.json',
-    place: ['chosenFiles', 'givenText', 'path'],
-    filled: archivistLayoutChosenFilesGivenTextPath({
-      contentChecksum: '{contentChecksum}',
-    }),
-  },
-  {
-    function: 'archivistLayoutChosenFilesAnchoredTextPath',
-    table: 'archivist/layout.json',
-    place: ['chosenFiles', 'anchoredText', 'path'],
-    filled: archivistLayoutChosenFilesAnchoredTextPath({
-      shard: '{shard}',
-      resourceId: '{resourceId}',
-      contentChecksum: '{contentChecksum}',
-    }),
-  },
-  {
-    function: 'archivistLayoutViewPath',
-    table: 'archivist/layout.json',
-    place: ['view', 'path'],
-    filled: archivistLayoutViewPath({
-      shard: '{shard}',
-      resourceId: '{resourceId}',
-    }),
-  },
-  {
-    function: 'archivistLayoutStorageUriIndexPath',
-    table: 'archivist/layout.json',
-    place: ['storageUriIndex', 'path'],
-    filled: archivistLayoutStorageUriIndexPath({
-      shard: '{shard}',
-      uriHash: '{uriHash}',
     }),
   },
   {

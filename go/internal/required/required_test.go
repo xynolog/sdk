@@ -83,7 +83,7 @@ func TestWhatATypeOfASchemaRequiresIsItsSchemas(t *testing.T) {
 		`{"@context":"c","@id":"r","name":"n","representations":[null]}`:                                                                   malformed("representations"),
 		`{"@context":"c","@id":"r","name":"n","representations":{}}`:                                                                       lacks("representations.mediaType"),
 		`{"@context":"c","@id":"r","name":"n","representations":[{}]}`:                                                                     lacks("representations.mediaType"),
-		`{"@context":"c","@id":"r","name":"n","representations":[{"mediaType":"text/plain","byteSize":1.5}]}`:                              malformed("representations.byteSize"),
+		`{"@context":"c","@id":"r","name":"n","representations":[{"mediaType":"text/plain","checksum":"c","byteSize":1.5}]}`:               malformed("representations.byteSize"),
 		`{"@context":"c","@id":"r","name":"n","representations":[],"wasAttributedTo":{"@type":"Software"}}`:                                lacks("wasAttributedTo.@id"),
 		`{"@context":"c","@id":"r","name":"n","representations":[],"wasAttributedTo":{"@type":"Software","@id":"s","model":"m"}}`:          malformed("wasAttributedTo.model"),
 		`{"@context":"c","@id":"r","name":"n","representations":[],"wasAttributedTo":[{"@type":"Person","@id":"p"},{"@type":"Software"}]}`: lacks("wasAttributedTo.@id"),

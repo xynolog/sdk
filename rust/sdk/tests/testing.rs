@@ -861,9 +861,8 @@ async fn a_file_added_to_a_resource_reports_its_progress_then_gives_its_represen
             storage_uri: Some("file://sketch.drawing".to_owned()),
             language: Some("es".to_owned()),
             instrument: Some(vec![Instrument::new("a pen")]),
-            checksum: Some(CHECKSUM_OF_TEST.to_owned()),
             byte_size: Some(4),
-            ..Representation::new("application/vnd.apple.drawing")
+            ..Representation::new("application/vnd.apple.drawing", CHECKSUM_OF_TEST)
         }
     );
     let browse = &test.client.browse;
@@ -908,9 +907,8 @@ async fn a_file_of_bytes_a_resource_holds_is_answered_with_what_holds_them_and_n
         held,
         Representation {
             rel: Some(RepresentationRel::Display),
-            checksum: Some(CHECKSUM_OF_TEST.to_owned()),
             byte_size: Some(4),
-            ..Representation::new("image/png")
+            ..Representation::new("image/png", CHECKSUM_OF_TEST)
         }
     );
     let read = content
@@ -967,7 +965,7 @@ async fn a_file_of_bytes_a_resource_holds_is_answered_with_what_holds_them_and_n
         assert_eq!(held.media_type, media_type);
         assert_eq!(held.instrument, Some(vec![Instrument::new(instrument)]));
         let read = content
-            .get_binary(&made, held.checksum.as_deref())
+            .get_binary(&made, Some(&held.checksum))
             .await
             .expect("it is read");
         assert_eq!(read.content_type, media_type);
@@ -1202,7 +1200,7 @@ async fn an_anchored_text_takes_the_place_of_the_one_it_names_alone() {
         .await
         .expect("it has none")
         .representation;
-    let of_first = first.checksum.clone().expect("the double states it");
+    let of_first = first.checksum.clone();
 
     for replaces in [None, Some("a text that was never there".to_owned())] {
         let refused = content
@@ -1320,7 +1318,7 @@ fn seed_paper(content: &InMemoryContent, resource_id: &ResourceId) -> String {
         },
     );
     let display = content.representations(resource_id).remove(0);
-    display.checksum.expect("the double states it")
+    display.checksum
 }
 
 fn a_text(packed: &str, of: &str) -> PutAnchoredTextRequest {

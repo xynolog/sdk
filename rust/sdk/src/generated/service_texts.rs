@@ -1,58 +1,78 @@
 // Generated from the services' tables of protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/service_texts/rust.ml)
-/// Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not. An Inference document, by its `metadata.name`.
+/// Each kind of derived file, by its name. One kind of file the Archivist makes of the record and can make again, as definitions/tables/archivist/derived.ml lists them. Each is JSON indented by two spaces. Its whole path from the state directory, `/`-separated. What fills each part in braces is in the table's `holes`.
 ///
-/// protocol/specs/src/archivist/layout.json, /stack/inference.
-pub fn archivist_layout_stack_inference(inference_name: &str) -> String {
+/// protocol/specs/src/archivist/derived.json, /files/view/path.
+pub fn archivist_derived_files_view_path(shard: &str, resource_id: &str) -> String {
+    ["resources/", shard, "/", resource_id, ".json"].concat()
+}
+
+/// Each kind of derived file, by its name. One kind of file the Archivist makes of the record and can make again, as definitions/tables/archivist/derived.ml lists them. Each is JSON indented by two spaces. Its whole path from the state directory, `/`-separated. What fills each part in braces is in the table's `holes`.
+///
+/// protocol/specs/src/archivist/derived.json, /files/storageUri/path.
+pub fn archivist_derived_files_storage_uri_path(shard: &str, uri_hash: &str) -> String {
+    ["projections/storage-uri/", shard, "/", uri_hash, ".json"].concat()
+}
+
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
+///
+/// protocol/specs/src/archivist/layout.json, /files/inference/path.
+pub fn archivist_layout_files_inference_path(inference_name: &str) -> String {
     [".xyno/stack/inference/", inference_name, ".yaml"].concat()
 }
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
 ///
-/// protocol/specs/src/archivist/layout.json, /streams/resource/name.
-pub fn archivist_layout_streams_resource_name(resource_id: &str) -> String {
-    ["resources/", resource_id].concat()
+/// protocol/specs/src/archivist/layout.json, /files/resourceEvents/path.
+pub fn archivist_layout_files_resource_events_path(
+    shard: &str,
+    resource_id: &str,
+    event_file: &str,
+) -> String {
+    [".xyno/resources/", shard, "/", resource_id, "/", event_file].concat()
 }
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. Its path in its tree, `/`-separated.
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
 ///
-/// protocol/specs/src/archivist/layout.json, /streams/resource/path.
-pub fn archivist_layout_streams_resource_path(shard: &str, resource_id: &str) -> String {
-    [".xyno/resources/", shard, "/", resource_id].concat()
+/// protocol/specs/src/archivist/layout.json, /files/vocabularyEvents/path.
+pub fn archivist_layout_files_vocabulary_events_path(event_file: &str) -> String {
+    [".xyno/vocabulary/", event_file].concat()
 }
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is.
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
 ///
-/// protocol/specs/src/archivist/layout.json, /streams/principal/name.
-pub fn archivist_layout_streams_principal_name(principal_did: &str) -> String {
-    ["principals/", principal_did].concat()
+/// protocol/specs/src/archivist/layout.json, /files/principalEvents/path.
+pub fn archivist_layout_files_principal_events_path(
+    shard: &str,
+    did_hash: &str,
+    event_file: &str,
+) -> String {
+    [".xyno/principals/", shard, "/", did_hash, "/", event_file].concat()
 }
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. Its path in its tree, `/`-separated.
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
 ///
-/// protocol/specs/src/archivist/layout.json, /streams/principal/path.
-pub fn archivist_layout_streams_principal_path(shard: &str, did_hash: &str) -> String {
-    [".xyno/principals/", shard, "/", did_hash].concat()
+/// protocol/specs/src/archivist/layout.json, /files/conversationEvents/path.
+pub fn archivist_layout_files_conversation_events_path(
+    shard: &str,
+    conversation_id: &str,
+    event_file: &str,
+) -> String {
+    [
+        ".xyno/conversations/",
+        shard,
+        "/",
+        conversation_id,
+        "/",
+        event_file,
+    ]
+    .concat()
 }
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. The stream's name, as a resource's is.
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
 ///
-/// protocol/specs/src/archivist/layout.json, /streams/conversation/name.
-pub fn archivist_layout_streams_conversation_name(conversation_id: &str) -> String {
-    ["conversations/", conversation_id].concat()
-}
-
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its path in its tree, `/`-separated.
-///
-/// protocol/specs/src/archivist/layout.json, /streams/conversation/path.
-pub fn archivist_layout_streams_conversation_path(shard: &str, conversation_id: &str) -> String {
-    [".xyno/conversations/", shard, "/", conversation_id].concat()
-}
-
-/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation, in the conversation's directory. Its path in its tree, `/`-separated.
-///
-/// protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.
-pub fn archivist_layout_chosen_files_message_path(
+/// protocol/specs/src/archivist/layout.json, /files/message/path.
+pub fn archivist_layout_files_message_path(
     shard: &str,
     conversation_id: &str,
     resource_id: &str,
@@ -68,17 +88,17 @@ pub fn archivist_layout_chosen_files_message_path(
     .concat()
 }
 
-/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A text given to a model: its instructions, or its tool definitions. Its path in its tree, `/`-separated.
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
 ///
-/// protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.
-pub fn archivist_layout_chosen_files_given_text_path(content_checksum: &str) -> String {
+/// protocol/specs/src/archivist/layout.json, /files/givenText/path.
+pub fn archivist_layout_files_given_text_path(content_checksum: &str) -> String {
     [".xyno/conversations/given/", content_checksum].concat()
 }
 
-/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum. Its path in its tree, `/`-separated.
+/// Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`.
 ///
-/// protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.
-pub fn archivist_layout_chosen_files_anchored_text_path(
+/// protocol/specs/src/archivist/layout.json, /files/anchoredText/path.
+pub fn archivist_layout_files_anchored_text_path(
     shard: &str,
     resource_id: &str,
     content_checksum: &str,
@@ -95,25 +115,56 @@ pub fn archivist_layout_chosen_files_anchored_text_path(
     .concat()
 }
 
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
+///
+/// protocol/specs/src/archivist/layout.json, /streams/resource/name.
+pub fn archivist_layout_streams_resource_name(resource_id: &str) -> String {
+    ["resources/", resource_id].concat()
+}
+
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory, from the root of the working tree.
+///
+/// protocol/specs/src/archivist/layout.json, /streams/resource/directory.
+pub fn archivist_layout_streams_resource_directory(shard: &str, resource_id: &str) -> String {
+    [".xyno/resources/", shard, "/", resource_id].concat()
+}
+
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is.
+///
+/// protocol/specs/src/archivist/layout.json, /streams/principal/name.
+pub fn archivist_layout_streams_principal_name(principal_did: &str) -> String {
+    ["principals/", principal_did].concat()
+}
+
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. Its directory, from the root of the working tree.
+///
+/// protocol/specs/src/archivist/layout.json, /streams/principal/directory.
+pub fn archivist_layout_streams_principal_directory(shard: &str, did_hash: &str) -> String {
+    [".xyno/principals/", shard, "/", did_hash].concat()
+}
+
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. The stream's name, as a resource's is.
+///
+/// protocol/specs/src/archivist/layout.json, /streams/conversation/name.
+pub fn archivist_layout_streams_conversation_name(conversation_id: &str) -> String {
+    ["conversations/", conversation_id].concat()
+}
+
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its directory, from the root of the working tree.
+///
+/// protocol/specs/src/archivist/layout.json, /streams/conversation/directory.
+pub fn archivist_layout_streams_conversation_directory(
+    shard: &str,
+    conversation_id: &str,
+) -> String {
+    [".xyno/conversations/", shard, "/", conversation_id].concat()
+}
+
 /// The files of a stream. A file's name, `{number}` its number in `digits` decimal digits.
 ///
 /// protocol/specs/src/archivist/layout.json, /eventFile/name.
 pub fn archivist_layout_event_file_name(number: u64) -> String {
     ["events-", &format!("{number:06}"), ".jsonl"].concat()
-}
-
-/// A resource's view, in the state directory. Its path in its tree, `/`-separated.
-///
-/// protocol/specs/src/archivist/layout.json, /view/path.
-pub fn archivist_layout_view_path(shard: &str, resource_id: &str) -> String {
-    ["resources/", shard, "/", resource_id, ".json"].concat()
-}
-
-/// An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations. Its path in its tree, `/`-separated.
-///
-/// protocol/specs/src/archivist/layout.json, /storageUriIndex/path.
-pub fn archivist_layout_storage_uri_index_path(shard: &str, uri_hash: &str) -> String {
-    ["projections/storage-uri/", shard, "/", uri_hash, ".json"].concat()
 }
 
 /// The working tree commits no project file, so it declares no `site.domain` (step 3).

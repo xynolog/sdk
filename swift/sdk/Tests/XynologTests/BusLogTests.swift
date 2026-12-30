@@ -276,11 +276,14 @@ private func readContentEachWay() async throws {
 /// turn.
 private func uploadEachWay() async throws {
   let asked = Mutex<[String]>([])
+  let added: JSONValue = .object([
+    "mediaType": .string("text/plain"), "checksum": .string("9f86d081"),
+  ])
   try await httpServer(
     { path, headers, _ in
       asked.withLock { $0.append(headers.first(name: "traceparent") ?? "") }
       return path == GatewayRoute.uploadRepresentation.path.replacing("{id}", with: "res-1")
-        ? (202, ["representation": .object(["mediaType": .string("text/plain")])])
+        ? (202, ["representation": added])
         : (202, ["resourceId": .string("res-1")])
     },
     run: { base, http in

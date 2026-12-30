@@ -42,15 +42,10 @@ export function getAnchoredTextChecksum(
   const display = getPrimaryRepresentation(resource);
   if (display === undefined || !derivesTextOf(display.mediaType))
     return { kind: 'no-map' };
-  const text =
-    display.checksum === undefined
-      ? undefined
-      : representationsOf(resource).find(
-          ({ rel, checksum, contentChecksum }) =>
-            rel === 'anchored-text' &&
-            contentChecksum === display.checksum &&
-            checksum !== undefined,
-        );
+  const text = representationsOf(resource).find(
+    ({ rel, contentChecksum }) =>
+      rel === 'anchored-text' && contentChecksum === display.checksum,
+  );
   return text?.checksum ?? { kind: 'not-yet' };
 }
 

@@ -1488,65 +1488,430 @@ export function archivistDefaultEntityTypes(
   );
 }
 
-const archivistLayoutStackShape: Shape = {
-  kinds: ['object'],
-  required: ['directory', 'knowledgeBase', 'knowledgeIndex', 'inference'],
-  members: {
-    directory: { kinds: ['string'] },
-    knowledgeBase: { kinds: ['string'] },
-    knowledgeIndex: { kinds: ['string'] },
-    inference: { kinds: ['string'] },
-  },
-  closed: ['directory', 'knowledgeBase', 'knowledgeIndex', 'inference'],
+const archivistDerivedDerivedFileShardedByShape: Shape = {
+  kinds: ['string'],
+  enum: ['resourceId', 'uri'],
 };
 
-const archivistLayoutTreeShape: Shape = {
+const archivistDerivedDerivedFileShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'path', 'schema'],
+  members: {
+    what: { kinds: ['string'] },
+    path: { kinds: ['string'] },
+    shardedBy: archivistDerivedDerivedFileShardedByShape,
+    schema: { kinds: ['object', 'boolean'] },
+  },
+  closed: ['what', 'path', 'shardedBy', 'schema'],
+};
+
+const archivistDerivedFilesShape: Shape = {
+  kinds: ['object'],
+  required: ['view', 'entityTypes', 'tagSchemas', 'profiles', 'storageUri'],
+  members: {
+    view: archivistDerivedDerivedFileShape,
+    entityTypes: archivistDerivedDerivedFileShape,
+    tagSchemas: archivistDerivedDerivedFileShape,
+    profiles: archivistDerivedDerivedFileShape,
+    storageUri: archivistDerivedDerivedFileShape,
+  },
+  closed: ['view', 'entityTypes', 'tagSchemas', 'profiles', 'storageUri'],
+};
+
+const archivistDerivedPathHoleShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'what', 'schema'],
+  members: {
+    name: { kinds: ['string'] },
+    what: { kinds: ['string'] },
+    schema: { kinds: ['object', 'boolean'] },
+  },
+  closed: ['name', 'what', 'schema'],
+};
+
+const archivistDerivedTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'files', 'holes'],
+  members: {
+    $comment: { kinds: ['string'] },
+    files: archivistDerivedFilesShape,
+    holes: { kinds: ['array'], items: archivistDerivedPathHoleShape },
+  },
+  closed: ['$comment', 'files', 'holes'],
+};
+
+/** protocol/specs/src/archivist/derived.json, read as its table's model. */
+export function archivistDerived(root: string): tables['ArchivistDerived'] {
+  return printed<tables['ArchivistDerived']>(
+    root,
+    'specs/src/archivist/derived.json',
+    archivistDerivedTableShape,
+  );
+}
+
+export type ArchivistEventRuleCasesView = {
+  view: Json;
+};
+
+export type ArchivistEventRuleCasesVocabulary = {
+  entityTypes: Json;
+  tagSchemas: Json;
+};
+
+export type ArchivistEventRuleCasesConversation = {
+  conversation: Json;
+  runs: Json[];
+};
+
+export type ArchivistEventRuleCasesMisfit = {
+  doesNotFit: true;
+};
+
+export type ArchivistEventRuleCasesComesTo =
+  | ArchivistEventRuleCasesView
+  | ArchivistEventRuleCasesVocabulary
+  | ArchivistEventRuleCasesConversation
+  | ArchivistEventRuleCasesMisfit;
+
+export type ArchivistEventRuleCasesCasesItem = {
+  why: string;
+  events: Json[];
+  comesTo: ArchivistEventRuleCasesComesTo;
+};
+
+export type ArchivistEventRuleCasesTable = {
+  $comment: string;
+  cases: ArchivistEventRuleCasesCasesItem[];
+};
+
+const archivistEventRuleCasesViewShape: Shape = {
+  kinds: ['object'],
+  required: ['view'],
+  members: {
+    view: {},
+  },
+  closed: ['view'],
+};
+
+const archivistEventRuleCasesVocabularyShape: Shape = {
+  kinds: ['object'],
+  required: ['entityTypes', 'tagSchemas'],
+  members: {
+    entityTypes: {},
+    tagSchemas: {},
+  },
+  closed: ['entityTypes', 'tagSchemas'],
+};
+
+const archivistEventRuleCasesConversationShape: Shape = {
+  kinds: ['object'],
+  required: ['conversation', 'runs'],
+  members: {
+    conversation: {},
+    runs: { kinds: ['array'], items: {} },
+  },
+  closed: ['conversation', 'runs'],
+};
+
+const archivistEventRuleCasesMisfitShape: Shape = {
+  kinds: ['object'],
+  required: ['doesNotFit'],
+  members: {
+    doesNotFit: { enum: [true] },
+  },
+  closed: ['doesNotFit'],
+};
+
+const archivistEventRuleCasesComesToShape: Shape = {
+  oneOf: [
+    archivistEventRuleCasesViewShape,
+    archivistEventRuleCasesVocabularyShape,
+    archivistEventRuleCasesConversationShape,
+    archivistEventRuleCasesMisfitShape,
+  ],
+};
+
+const archivistEventRuleCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'events', 'comesTo'],
+  members: {
+    why: { kinds: ['string'] },
+    events: { kinds: ['array'], items: {} },
+    comesTo: archivistEventRuleCasesComesToShape,
+  },
+  closed: ['why', 'events', 'comesTo'],
+};
+
+const archivistEventRuleCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: archivistEventRuleCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/archivist/event-rule-cases.json, read as its table's model. */
+export function archivistEventRuleCases(
+  root: string,
+): ArchivistEventRuleCasesTable {
+  return printed<ArchivistEventRuleCasesTable>(
+    root,
+    'specs/src/archivist/event-rule-cases.json',
+    archivistEventRuleCasesTableShape,
+  );
+}
+
+export type ArchivistExampleCasesContentItem = {
+  path: string;
+  text: string;
+};
+
+export type ArchivistExampleCasesFilesItem = {
+  path: string;
+  text: string;
+  value?: Json;
+};
+
+export type ArchivistExampleCasesDerivedItem = {
+  path: string;
+  value: Json;
+};
+
+export type ArchivistExampleCasesConversationsItem = {
+  conversation: Json;
+  runs: Json[];
+};
+
+export type ArchivistExampleCasesCasesItem = {
+  why: string;
+  content: ArchivistExampleCasesContentItem[];
+  files: ArchivistExampleCasesFilesItem[];
+  derived: ArchivistExampleCasesDerivedItem[];
+  conversations: ArchivistExampleCasesConversationsItem[];
+};
+
+export type ArchivistExampleCasesTable = {
+  $comment: string;
+  cases: ArchivistExampleCasesCasesItem[];
+};
+
+const archivistExampleCasesContentItemShape: Shape = {
+  kinds: ['object'],
+  required: ['path', 'text'],
+  members: {
+    path: { kinds: ['string'] },
+    text: { kinds: ['string'] },
+  },
+  closed: ['path', 'text'],
+};
+
+const archivistExampleCasesFilesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['path', 'text'],
+  members: {
+    path: { kinds: ['string'] },
+    text: { kinds: ['string'] },
+    value: {},
+  },
+  closed: ['path', 'text', 'value'],
+};
+
+const archivistExampleCasesDerivedItemShape: Shape = {
+  kinds: ['object'],
+  required: ['path', 'value'],
+  members: {
+    path: { kinds: ['string'] },
+    value: {},
+  },
+  closed: ['path', 'value'],
+};
+
+const archivistExampleCasesConversationsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['conversation', 'runs'],
+  members: {
+    conversation: {},
+    runs: { kinds: ['array'], items: {} },
+  },
+  closed: ['conversation', 'runs'],
+};
+
+const archivistExampleCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'content', 'files', 'derived', 'conversations'],
+  members: {
+    why: { kinds: ['string'] },
+    content: { kinds: ['array'], items: archivistExampleCasesContentItemShape },
+    files: { kinds: ['array'], items: archivistExampleCasesFilesItemShape },
+    derived: { kinds: ['array'], items: archivistExampleCasesDerivedItemShape },
+    conversations: {
+      kinds: ['array'],
+      items: archivistExampleCasesConversationsItemShape,
+    },
+  },
+  closed: ['why', 'content', 'files', 'derived', 'conversations'],
+};
+
+const archivistExampleCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: archivistExampleCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/archivist/example-cases.json, read as its table's model. */
+export function archivistExampleCases(
+  root: string,
+): ArchivistExampleCasesTable {
+  return printed<ArchivistExampleCasesTable>(
+    root,
+    'specs/src/archivist/example-cases.json',
+    archivistExampleCasesTableShape,
+  );
+}
+
+const archivistLayoutKnowledgeBaseFileShardedByShape: Shape = {
   kinds: ['string'],
-  enum: ['root', 'stateHome'],
+  enum: ['resourceId', 'conversationId', 'principalDid'],
+};
+
+const archivistLayoutKnowledgeBaseFileEncodingShape: Shape = {
+  kinds: ['string'],
+  enum: ['yaml', 'json', 'jsonLines', 'text', 'bytes'],
+};
+
+const archivistLayoutKnowledgeBaseFileWrittenByShape: Shape = {
+  kinds: ['string'],
+  enum: ['archivist', 'person'],
+};
+
+const archivistLayoutKnowledgeBaseFileChangeShape: Shape = {
+  kinds: ['string'],
+  enum: ['appended', 'writtenOver', 'never'],
+};
+
+const archivistLayoutKnowledgeBaseFileShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'path', 'encoding', 'writtenBy', 'change', 'required'],
+  members: {
+    what: { kinds: ['string'] },
+    path: { kinds: ['string'] },
+    shardedBy: archivistLayoutKnowledgeBaseFileShardedByShape,
+    encoding: archivistLayoutKnowledgeBaseFileEncodingShape,
+    schema: { kinds: ['object', 'boolean'] },
+    writtenBy: archivistLayoutKnowledgeBaseFileWrittenByShape,
+    change: archivistLayoutKnowledgeBaseFileChangeShape,
+    required: { kinds: ['boolean'] },
+  },
+  closed: [
+    'what',
+    'path',
+    'shardedBy',
+    'encoding',
+    'schema',
+    'writtenBy',
+    'change',
+    'required',
+  ],
+};
+
+const archivistLayoutFilesShape: Shape = {
+  kinds: ['object'],
+  required: [
+    'projectFile',
+    'knowledgeBase',
+    'knowledgeIndex',
+    'inference',
+    'resourceEvents',
+    'vocabularyEvents',
+    'principalEvents',
+    'conversationEvents',
+    'message',
+    'givenText',
+    'anchoredText',
+  ],
+  members: {
+    projectFile: archivistLayoutKnowledgeBaseFileShape,
+    knowledgeBase: archivistLayoutKnowledgeBaseFileShape,
+    knowledgeIndex: archivistLayoutKnowledgeBaseFileShape,
+    inference: archivistLayoutKnowledgeBaseFileShape,
+    resourceEvents: archivistLayoutKnowledgeBaseFileShape,
+    vocabularyEvents: archivistLayoutKnowledgeBaseFileShape,
+    principalEvents: archivistLayoutKnowledgeBaseFileShape,
+    conversationEvents: archivistLayoutKnowledgeBaseFileShape,
+    message: archivistLayoutKnowledgeBaseFileShape,
+    givenText: archivistLayoutKnowledgeBaseFileShape,
+    anchoredText: archivistLayoutKnowledgeBaseFileShape,
+  },
+  closed: [
+    'projectFile',
+    'knowledgeBase',
+    'knowledgeIndex',
+    'inference',
+    'resourceEvents',
+    'vocabularyEvents',
+    'principalEvents',
+    'conversationEvents',
+    'message',
+    'givenText',
+    'anchoredText',
+  ],
+};
+
+const archivistLayoutPathHoleShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'what', 'schema'],
+  members: {
+    name: { kinds: ['string'] },
+    what: { kinds: ['string'] },
+    schema: { kinds: ['object', 'boolean'] },
+  },
+  closed: ['name', 'what', 'schema'],
 };
 
 const archivistLayoutResourceShape: Shape = {
   kinds: ['object'],
-  required: ['name', 'tree', 'path'],
+  required: ['name', 'directory'],
   members: {
     name: { kinds: ['string'] },
-    tree: archivistLayoutTreeShape,
-    path: { kinds: ['string'] },
+    directory: { kinds: ['string'] },
   },
-  closed: ['name', 'tree', 'path'],
+  closed: ['name', 'directory'],
 };
 
 const archivistLayoutVocabularyShape: Shape = {
   kinds: ['object'],
-  required: ['name', 'tree', 'path'],
+  required: ['name', 'directory'],
   members: {
     name: { kinds: ['string'] },
-    tree: archivistLayoutTreeShape,
-    path: { kinds: ['string'] },
+    directory: { kinds: ['string'] },
   },
-  closed: ['name', 'tree', 'path'],
+  closed: ['name', 'directory'],
 };
 
 const archivistLayoutPrincipalShape: Shape = {
   kinds: ['object'],
-  required: ['name', 'tree', 'path'],
+  required: ['name', 'directory'],
   members: {
     name: { kinds: ['string'] },
-    tree: archivistLayoutTreeShape,
-    path: { kinds: ['string'] },
+    directory: { kinds: ['string'] },
   },
-  closed: ['name', 'tree', 'path'],
+  closed: ['name', 'directory'],
 };
 
 const archivistLayoutConversationShape: Shape = {
   kinds: ['object'],
-  required: ['name', 'tree', 'path'],
+  required: ['name', 'directory'],
   members: {
     name: { kinds: ['string'] },
-    tree: archivistLayoutTreeShape,
-    path: { kinds: ['string'] },
+    directory: { kinds: ['string'] },
   },
-  closed: ['name', 'tree', 'path'],
+  closed: ['name', 'directory'],
 };
 
 const archivistLayoutStreamsShape: Shape = {
@@ -1561,47 +1926,6 @@ const archivistLayoutStreamsShape: Shape = {
   closed: ['resource', 'vocabulary', 'principal', 'conversation'],
 };
 
-const archivistLayoutMessageShape: Shape = {
-  kinds: ['object'],
-  required: ['tree', 'path'],
-  members: {
-    tree: archivistLayoutTreeShape,
-    path: { kinds: ['string'] },
-  },
-  closed: ['tree', 'path'],
-};
-
-const archivistLayoutGivenTextShape: Shape = {
-  kinds: ['object'],
-  required: ['tree', 'path'],
-  members: {
-    tree: archivistLayoutTreeShape,
-    path: { kinds: ['string'] },
-  },
-  closed: ['tree', 'path'],
-};
-
-const archivistLayoutAnchoredTextShape: Shape = {
-  kinds: ['object'],
-  required: ['tree', 'path'],
-  members: {
-    tree: archivistLayoutTreeShape,
-    path: { kinds: ['string'] },
-  },
-  closed: ['tree', 'path'],
-};
-
-const archivistLayoutChosenFilesShape: Shape = {
-  kinds: ['object'],
-  required: ['message', 'givenText', 'anchoredText'],
-  members: {
-    message: archivistLayoutMessageShape,
-    givenText: archivistLayoutGivenTextShape,
-    anchoredText: archivistLayoutAnchoredTextShape,
-  },
-  closed: ['message', 'givenText', 'anchoredText'],
-};
-
 const archivistLayoutEventFileShape: Shape = {
   kinds: ['object'],
   required: ['name', 'digits', 'first', 'maxEvents'],
@@ -1614,89 +1938,34 @@ const archivistLayoutEventFileShape: Shape = {
   closed: ['name', 'digits', 'first', 'maxEvents'],
 };
 
-const archivistLayoutViewShape: Shape = {
-  kinds: ['object'],
-  required: ['tree', 'path', 'schema'],
-  members: {
-    tree: archivistLayoutTreeShape,
-    path: { kinds: ['string'] },
-    schema: { kinds: ['object', 'boolean'] },
-  },
-  closed: ['tree', 'path', 'schema'],
-};
-
-const archivistLayoutFilesItemShape: Shape = {
-  kinds: ['object'],
-  required: ['name', 'schema'],
-  members: {
-    name: { kinds: ['string'] },
-    schema: { kinds: ['object', 'boolean'] },
-  },
-  closed: ['name', 'schema'],
-};
-
-const archivistLayoutProjectionsShape: Shape = {
-  kinds: ['object'],
-  required: ['tree', 'path', 'files'],
-  members: {
-    tree: archivistLayoutTreeShape,
-    path: { kinds: ['string'] },
-    files: { kinds: ['array'], items: archivistLayoutFilesItemShape },
-  },
-  closed: ['tree', 'path', 'files'],
-};
-
-const archivistLayoutStorageUriIndexShape: Shape = {
-  kinds: ['object'],
-  required: ['tree', 'path', 'schema'],
-  members: {
-    tree: archivistLayoutTreeShape,
-    path: { kinds: ['string'] },
-    schema: { kinds: ['object', 'boolean'] },
-  },
-  closed: ['tree', 'path', 'schema'],
-};
-
 const archivistLayoutTableShape: Shape = {
   kinds: ['object'],
   required: [
     '$comment',
     'folder',
-    'projectFile',
-    'stack',
+    'files',
+    'holes',
+    'stackDirectory',
     'streams',
-    'chosenFiles',
     'eventFile',
-    'storedEvent',
-    'view',
-    'projections',
-    'storageUriIndex',
   ],
   members: {
     $comment: { kinds: ['string'] },
     folder: { kinds: ['string'] },
-    projectFile: { kinds: ['string'] },
-    stack: archivistLayoutStackShape,
+    files: archivistLayoutFilesShape,
+    holes: { kinds: ['array'], items: archivistLayoutPathHoleShape },
+    stackDirectory: { kinds: ['string'] },
     streams: archivistLayoutStreamsShape,
-    chosenFiles: archivistLayoutChosenFilesShape,
     eventFile: archivistLayoutEventFileShape,
-    storedEvent: { kinds: ['object', 'boolean'] },
-    view: archivistLayoutViewShape,
-    projections: archivistLayoutProjectionsShape,
-    storageUriIndex: archivistLayoutStorageUriIndexShape,
   },
   closed: [
     '$comment',
     'folder',
-    'projectFile',
-    'stack',
+    'files',
+    'holes',
+    'stackDirectory',
     'streams',
-    'chosenFiles',
     'eventFile',
-    'storedEvent',
-    'view',
-    'projections',
-    'storageUriIndex',
   ],
 };
 
@@ -1706,6 +1975,125 @@ export function archivistLayout(root: string): tables['ArchivistLayout'] {
     root,
     'specs/src/archivist/layout.json',
     archivistLayoutTableShape,
+  );
+}
+
+export type ArchivistLeanEventRuleCasesView = {
+  view: Json;
+};
+
+export type ArchivistLeanEventRuleCasesVocabulary = {
+  entityTypes: Json;
+  tagSchemas: Json;
+};
+
+export type ArchivistLeanEventRuleCasesConversation = {
+  conversation: Json;
+  runs: Json[];
+};
+
+export type ArchivistLeanEventRuleCasesMisfit = {
+  doesNotFit: true;
+};
+
+export type ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo =
+  | ArchivistLeanEventRuleCasesView
+  | ArchivistLeanEventRuleCasesVocabulary
+  | ArchivistLeanEventRuleCasesConversation
+  | ArchivistLeanEventRuleCasesMisfit;
+
+export type ArchivistLeanEventRuleCasesCasesItem = {
+  why: string;
+  axioms: string[];
+  events: Json[];
+  comesTo: ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo;
+};
+
+export type ArchivistLeanEventRuleCasesTable = {
+  $comment: string;
+  cases: ArchivistLeanEventRuleCasesCasesItem[];
+};
+
+const archivistLeanEventRuleCasesViewShape: Shape = {
+  kinds: ['object'],
+  required: ['view'],
+  members: {
+    view: {},
+  },
+  closed: ['view'],
+};
+
+const archivistLeanEventRuleCasesVocabularyShape: Shape = {
+  kinds: ['object'],
+  required: ['entityTypes', 'tagSchemas'],
+  members: {
+    entityTypes: {},
+    tagSchemas: {},
+  },
+  closed: ['entityTypes', 'tagSchemas'],
+};
+
+const archivistLeanEventRuleCasesConversationShape: Shape = {
+  kinds: ['object'],
+  required: ['conversation', 'runs'],
+  members: {
+    conversation: {},
+    runs: { kinds: ['array'], items: {} },
+  },
+  closed: ['conversation', 'runs'],
+};
+
+const archivistLeanEventRuleCasesMisfitShape: Shape = {
+  kinds: ['object'],
+  required: ['doesNotFit'],
+  members: {
+    doesNotFit: { enum: [true] },
+  },
+  closed: ['doesNotFit'],
+};
+
+const archivistLeanEventRuleCasesArchivistEventRuleCasesComesToShape: Shape = {
+  oneOf: [
+    archivistLeanEventRuleCasesViewShape,
+    archivistLeanEventRuleCasesVocabularyShape,
+    archivistLeanEventRuleCasesConversationShape,
+    archivistLeanEventRuleCasesMisfitShape,
+  ],
+};
+
+const archivistLeanEventRuleCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'axioms', 'events', 'comesTo'],
+  members: {
+    why: { kinds: ['string'] },
+    axioms: { kinds: ['array'], items: { kinds: ['string'] } },
+    events: { kinds: ['array'], items: {} },
+    comesTo: archivistLeanEventRuleCasesArchivistEventRuleCasesComesToShape,
+  },
+  closed: ['why', 'axioms', 'events', 'comesTo'],
+};
+
+const archivistLeanEventRuleCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: {
+      kinds: ['array'],
+      items: archivistLeanEventRuleCasesCasesItemShape,
+    },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/archivist/lean-event-rule-cases.json, read as its table's model. */
+export function archivistLeanEventRuleCases(
+  root: string,
+): ArchivistLeanEventRuleCasesTable {
+  return printed<ArchivistLeanEventRuleCasesTable>(
+    root,
+    'specs/src/archivist/lean-event-rule-cases.json',
+    archivistLeanEventRuleCasesTableShape,
   );
 }
 
@@ -15235,17 +15623,25 @@ export function stewardPauseCases(root: string): StewardPauseCasesTable {
   );
 }
 
-export type StewardRuleCasesStewardRulesWord =
-  'resource' | 'archived' | 'content' | 'textual' | 'text';
-
-export type StewardRuleCasesStewardRulesWhereItem = {
+export type StewardRuleCasesStewardRulePart = {
   not?: true;
-  word: StewardRuleCasesStewardRulesWord;
+  word: string;
   of: string[];
 };
 
+export type StewardRuleCasesStewardRulesWaysItem = {
+  name: string;
+  where: StewardRuleCasesStewardRulePart[];
+};
+
+export type StewardRuleCasesStewardRulesDefinitionsItem = {
+  word: string;
+  of: string[];
+  ways: StewardRuleCasesStewardRulesWaysItem[];
+};
+
 export type StewardRuleCasesStewardRulesHolds = {
-  word: StewardRuleCasesStewardRulesWord;
+  word: string;
   of: string[];
 };
 
@@ -15271,7 +15667,7 @@ export type StewardRuleCasesStewardRulesRetry = {
 
 export type StewardRuleCasesStewardRulesRulesItem = {
   name: string;
-  where: StewardRuleCasesStewardRulesWhereItem[];
+  where: StewardRuleCasesStewardRulePart[];
   holds: StewardRuleCasesStewardRulesHolds;
   make: StewardRuleCasesStewardRulesMake;
   for: StewardRuleCasesStewardRulesFor;
@@ -15306,31 +15702,51 @@ export type StewardRuleCasesCasesItem = {
 
 export type StewardRuleCasesTable = {
   $comment: string;
+  definitions: StewardRuleCasesStewardRulesDefinitionsItem[];
   rules: StewardRuleCasesStewardRulesRulesItem[];
   cases: StewardRuleCasesCasesItem[];
 };
 
-const stewardRuleCasesStewardRulesWordShape: Shape = {
-  kinds: ['string'],
-  enum: ['resource', 'archived', 'content', 'textual', 'text'],
-};
-
-const stewardRuleCasesStewardRulesWhereItemShape: Shape = {
+const stewardRuleCasesStewardRulePartShape: Shape = {
   kinds: ['object'],
   required: ['word', 'of'],
   members: {
     not: { enum: [true] },
-    word: stewardRuleCasesStewardRulesWordShape,
+    word: { kinds: ['string'] },
     of: { kinds: ['array'], items: { kinds: ['string'] } },
   },
   closed: ['not', 'word', 'of'],
+};
+
+const stewardRuleCasesStewardRulesWaysItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'where'],
+  members: {
+    name: { kinds: ['string'] },
+    where: { kinds: ['array'], items: stewardRuleCasesStewardRulePartShape },
+  },
+  closed: ['name', 'where'],
+};
+
+const stewardRuleCasesStewardRulesDefinitionsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['word', 'of', 'ways'],
+  members: {
+    word: { kinds: ['string'] },
+    of: { kinds: ['array'], items: { kinds: ['string'] } },
+    ways: {
+      kinds: ['array'],
+      items: stewardRuleCasesStewardRulesWaysItemShape,
+    },
+  },
+  closed: ['word', 'of', 'ways'],
 };
 
 const stewardRuleCasesStewardRulesHoldsShape: Shape = {
   kinds: ['object'],
   required: ['word', 'of'],
   members: {
-    word: stewardRuleCasesStewardRulesWordShape,
+    word: { kinds: ['string'] },
     of: { kinds: ['array'], items: { kinds: ['string'] } },
   },
   closed: ['word', 'of'],
@@ -15382,10 +15798,7 @@ const stewardRuleCasesStewardRulesRulesItemShape: Shape = {
   required: ['name', 'where', 'holds', 'make', 'for', 'retry'],
   members: {
     name: { kinds: ['string'] },
-    where: {
-      kinds: ['array'],
-      items: stewardRuleCasesStewardRulesWhereItemShape,
-    },
+    where: { kinds: ['array'], items: stewardRuleCasesStewardRulePartShape },
     holds: stewardRuleCasesStewardRulesHoldsShape,
     make: stewardRuleCasesStewardRulesMakeShape,
     for: stewardRuleCasesStewardRulesForShape,
@@ -15442,16 +15855,20 @@ const stewardRuleCasesCasesItemShape: Shape = {
 
 const stewardRuleCasesTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'rules', 'cases'],
+  required: ['$comment', 'definitions', 'rules', 'cases'],
   members: {
     $comment: { kinds: ['string'] },
+    definitions: {
+      kinds: ['array'],
+      items: stewardRuleCasesStewardRulesDefinitionsItemShape,
+    },
     rules: {
       kinds: ['array'],
       items: stewardRuleCasesStewardRulesRulesItemShape,
     },
     cases: { kinds: ['array'], items: stewardRuleCasesCasesItemShape },
   },
-  closed: ['$comment', 'rules', 'cases'],
+  closed: ['$comment', 'definitions', 'rules', 'cases'],
 };
 
 /** protocol/specs/src/steward/rule-cases.json, read as its table's model. */
@@ -15463,27 +15880,43 @@ export function stewardRuleCases(root: string): StewardRuleCasesTable {
   );
 }
 
-const stewardRulesWordShape: Shape = {
-  kinds: ['string'],
-  enum: ['resource', 'archived', 'content', 'textual', 'text'],
-};
-
-const stewardRulesWhereItemShape: Shape = {
+const stewardRulesStewardRulePartShape: Shape = {
   kinds: ['object'],
   required: ['word', 'of'],
   members: {
     not: { enum: [true] },
-    word: stewardRulesWordShape,
+    word: { kinds: ['string'] },
     of: { kinds: ['array'], items: { kinds: ['string'] } },
   },
   closed: ['not', 'word', 'of'],
+};
+
+const stewardRulesWaysItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'where'],
+  members: {
+    name: { kinds: ['string'] },
+    where: { kinds: ['array'], items: stewardRulesStewardRulePartShape },
+  },
+  closed: ['name', 'where'],
+};
+
+const stewardRulesDefinitionsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['word', 'of', 'ways'],
+  members: {
+    word: { kinds: ['string'] },
+    of: { kinds: ['array'], items: { kinds: ['string'] } },
+    ways: { kinds: ['array'], items: stewardRulesWaysItemShape },
+  },
+  closed: ['word', 'of', 'ways'],
 };
 
 const stewardRulesHoldsShape: Shape = {
   kinds: ['object'],
   required: ['word', 'of'],
   members: {
-    word: stewardRulesWordShape,
+    word: { kinds: ['string'] },
     of: { kinds: ['array'], items: { kinds: ['string'] } },
   },
   closed: ['word', 'of'],
@@ -15535,7 +15968,7 @@ const stewardRulesRulesItemShape: Shape = {
   required: ['name', 'where', 'holds', 'make', 'for', 'retry'],
   members: {
     name: { kinds: ['string'] },
-    where: { kinds: ['array'], items: stewardRulesWhereItemShape },
+    where: { kinds: ['array'], items: stewardRulesStewardRulePartShape },
     holds: stewardRulesHoldsShape,
     make: stewardRulesMakeShape,
     for: stewardRulesForShape,
@@ -15546,13 +15979,14 @@ const stewardRulesRulesItemShape: Shape = {
 
 const stewardRulesTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'rules', 'pauseAfterCount'],
+  required: ['$comment', 'definitions', 'rules', 'pauseAfterCount'],
   members: {
     $comment: { kinds: ['string'] },
+    definitions: { kinds: ['array'], items: stewardRulesDefinitionsItemShape },
     rules: { kinds: ['array'], items: stewardRulesRulesItemShape },
     pauseAfterCount: { kinds: ['integer'] },
   },
-  closed: ['$comment', 'rules', 'pauseAfterCount'],
+  closed: ['$comment', 'definitions', 'rules', 'pauseAfterCount'],
 };
 
 /** protocol/specs/src/steward/rules.json, read as its table's model. */
@@ -15566,7 +16000,7 @@ export function stewardRules(root: string): tables['StewardRules'] {
 
 const stewardWordsWordShape: Shape = {
   kinds: ['string'],
-  enum: ['resource', 'archived', 'content', 'textual', 'text'],
+  enum: ['resource', 'archived', 'content', 'decoded', 'derived', 'anchored'],
 };
 
 const stewardWordsOfItemShape: Shape = {
@@ -15594,7 +16028,7 @@ const stewardWordsMadeByShape: Shape = {
   closed: ['jobType', 'yields'],
 };
 
-const stewardWordsPredicatesItemShape: Shape = {
+const stewardWordsFactsItemShape: Shape = {
   kinds: ['object'],
   required: ['word', 'of', 'means'],
   members: {
@@ -15619,13 +16053,13 @@ const stewardWordsPeopleItemShape: Shape = {
 
 const stewardWordsTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'predicates', 'people'],
+  required: ['$comment', 'facts', 'people'],
   members: {
     $comment: { kinds: ['string'] },
-    predicates: { kinds: ['array'], items: stewardWordsPredicatesItemShape },
+    facts: { kinds: ['array'], items: stewardWordsFactsItemShape },
     people: { kinds: ['array'], items: stewardWordsPeopleItemShape },
   },
-  closed: ['$comment', 'predicates', 'people'],
+  closed: ['$comment', 'facts', 'people'],
 };
 
 /** protocol/specs/src/steward/words.json, read as its table's model. */
@@ -19673,7 +20107,11 @@ export const TABLES = {
   archivistAcceptCases: archivistAcceptCases,
   archivistConversationFileCases: archivistConversationFileCases,
   archivistDefaultEntityTypes: archivistDefaultEntityTypes,
+  archivistDerived: archivistDerived,
+  archivistEventRuleCases: archivistEventRuleCases,
+  archivistExampleCases: archivistExampleCases,
   archivistLayout: archivistLayout,
+  archivistLeanEventRuleCases: archivistLeanEventRuleCases,
   archivistMessages: archivistMessages,
   archivistShardCases: archivistShardCases,
   busAnswerCases: busAnswerCases,
@@ -19802,6 +20240,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/CaseTable.json',
   'https://xynolog.org/protocol/HttpStatus.json',
   'https://xynolog.org/protocol/JsonSchema.json',
+  'https://xynolog.org/protocol/LeanAxioms.json',
   'https://xynolog.org/protocol/AnnotationsBuilderCases.json',
   'https://xynolog.org/protocol/AnnotationsIdCases.json',
   'https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json',
@@ -19816,14 +20255,21 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ArchivistConfig.json',
   'https://xynolog.org/protocol/ArchivistConversationFileCases.json',
   'https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json',
+  'https://xynolog.org/protocol/ArchivistDerived.json',
+  'https://xynolog.org/protocol/ArchivistEventRuleCases.json',
   'https://xynolog.org/protocol/ArchivistEventsResponse.json',
+  'https://xynolog.org/protocol/ArchivistExampleCases.json',
   'https://xynolog.org/protocol/ArchivistHealth.json',
   'https://xynolog.org/protocol/ArchivistLayout.json',
+  'https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json',
   'https://xynolog.org/protocol/ArchivistMessages.json',
   'https://xynolog.org/protocol/ArchivistShardCases.json',
   'https://xynolog.org/protocol/ArchivistStream.json',
   'https://xynolog.org/protocol/ArchivistStreamName.json',
   'https://xynolog.org/protocol/ArchivistStreamsResponse.json',
+  'https://xynolog.org/protocol/DerivedFile.json',
+  'https://xynolog.org/protocol/KnowledgeBaseFile.json',
+  'https://xynolog.org/protocol/PathHole.json',
   'https://xynolog.org/protocol/BusAnswerCases.json',
   'https://xynolog.org/protocol/BusEventIdCases.json',
   'https://xynolog.org/protocol/BusFrameCases.json',
@@ -20535,6 +20981,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/StewardLookCases.json',
   'https://xynolog.org/protocol/StewardPauseCases.json',
   'https://xynolog.org/protocol/StewardRuleCases.json',
+  'https://xynolog.org/protocol/StewardRulePart.json',
   'https://xynolog.org/protocol/StewardRules.json',
   'https://xynolog.org/protocol/StewardWords.json',
   'https://xynolog.org/protocol/TextAnchoredTextCases.json',
@@ -20580,6 +21027,7 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
   'https://xynolog.org/protocol/CaseTable.json': 'specs/src/CaseTable.json',
   'https://xynolog.org/protocol/HttpStatus.json': 'specs/src/HttpStatus.json',
   'https://xynolog.org/protocol/JsonSchema.json': 'specs/src/JsonSchema.json',
+  'https://xynolog.org/protocol/LeanAxioms.json': 'specs/src/LeanAxioms.json',
   'https://xynolog.org/protocol/AnnotationsBuilderCases.json':
     'specs/src/annotations/AnnotationsBuilderCases.json',
   'https://xynolog.org/protocol/AnnotationsIdCases.json':
@@ -20608,12 +21056,20 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/archivist/ArchivistConversationFileCases.json',
   'https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json':
     'specs/src/archivist/ArchivistDefaultEntityTypes.json',
+  'https://xynolog.org/protocol/ArchivistDerived.json':
+    'specs/src/archivist/ArchivistDerived.json',
+  'https://xynolog.org/protocol/ArchivistEventRuleCases.json':
+    'specs/src/archivist/ArchivistEventRuleCases.json',
   'https://xynolog.org/protocol/ArchivistEventsResponse.json':
     'specs/src/archivist/ArchivistEventsResponse.json',
+  'https://xynolog.org/protocol/ArchivistExampleCases.json':
+    'specs/src/archivist/ArchivistExampleCases.json',
   'https://xynolog.org/protocol/ArchivistHealth.json':
     'specs/src/archivist/ArchivistHealth.json',
   'https://xynolog.org/protocol/ArchivistLayout.json':
     'specs/src/archivist/ArchivistLayout.json',
+  'https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json':
+    'specs/src/archivist/ArchivistLeanEventRuleCases.json',
   'https://xynolog.org/protocol/ArchivistMessages.json':
     'specs/src/archivist/ArchivistMessages.json',
   'https://xynolog.org/protocol/ArchivistShardCases.json':
@@ -20624,6 +21080,12 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/archivist/ArchivistStreamName.json',
   'https://xynolog.org/protocol/ArchivistStreamsResponse.json':
     'specs/src/archivist/ArchivistStreamsResponse.json',
+  'https://xynolog.org/protocol/DerivedFile.json':
+    'specs/src/archivist/DerivedFile.json',
+  'https://xynolog.org/protocol/KnowledgeBaseFile.json':
+    'specs/src/archivist/KnowledgeBaseFile.json',
+  'https://xynolog.org/protocol/PathHole.json':
+    'specs/src/archivist/PathHole.json',
   'https://xynolog.org/protocol/BusAnswerCases.json':
     'specs/src/bus/BusAnswerCases.json',
   'https://xynolog.org/protocol/BusEventIdCases.json':
@@ -22033,6 +22495,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/steward/StewardPauseCases.json',
   'https://xynolog.org/protocol/StewardRuleCases.json':
     'specs/src/steward/StewardRuleCases.json',
+  'https://xynolog.org/protocol/StewardRulePart.json':
+    'specs/src/steward/StewardRulePart.json',
   'https://xynolog.org/protocol/StewardRules.json':
     'specs/src/steward/StewardRules.json',
   'https://xynolog.org/protocol/StewardWords.json':

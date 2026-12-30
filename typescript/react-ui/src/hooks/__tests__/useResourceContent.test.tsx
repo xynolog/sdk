@@ -143,7 +143,9 @@ describe('useResourceContent — bring-your-own-client, no providers', () => {
 
   it('a resource with no display has no content to read: idle, and nothing is fetched', () => {
     const noDisplay = {
-      representations: [{ mediaType: 'text/markdown', rel: 'source' }],
+      representations: [
+        { mediaType: 'text/markdown', checksum: 'a'.repeat(64), rel: 'source' },
+      ],
     } as unknown as ResourceDescriptor;
 
     const { result } = renderHook(() =>

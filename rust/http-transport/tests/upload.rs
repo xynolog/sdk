@@ -353,7 +353,7 @@ const UPLOADS: [&str; 4] = [
 /// resource held before it, which is not as the upload states.
 fn held_before() -> serde_json::Value {
     json!({
-        "@id": "rep-7", "mediaType": "application/vnd.apple.drawing", "rel": "other",
+        "@id": "rep-7", "mediaType": "application/vnd.apple.drawing", "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "rel": "other",
         "storageUri": "file://uploads/held-before.drawing", "checksum": "9f86", "byteSize": 7,
     })
 }

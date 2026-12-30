@@ -1686,7 +1686,7 @@ public sealed partial class TransportTests
         Assert.Equal(addedForm.Except([RepresentationUploadField.File]).Order(), fields.Order());
         using var stated = JsonDocument.Parse(described);
         Assert.Equal(fields.Order(), stated.RootElement.EnumerateObject().Select(member => member.Name).Order());
-        var sentAdded = await SentAsync(content => content.PutRepresentationAsync(ResourceId.Parse("r1"), added), "{\"representation\":{\"mediaType\":\"image/png\"}}");
+        var sentAdded = await SentAsync(content => content.PutRepresentationAsync(ResourceId.Parse("r1"), added), "{\"representation\":{\"mediaType\":\"image/png\",\"checksum\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\"}}");
         Assert.Equal(addedForm, sentAdded.Select(part => part.Name));
         Assert.Equal(["application/vnd.apple.drawing", "source", "file://a.drawing", "es", """[{"name":"Apple Pencil"}]"""],
             sentAdded.Where(part => part.FileName is null).Select(part => part.Text));
@@ -1735,7 +1735,7 @@ public sealed partial class TransportTests
         Assert.Equal("[{\"format\":\"text/plain\",\"rel\":\"source\",\"storageUri\":\"file://words.txt\"}]",
             Assert.Single(sent, part => part.Name == ResourceUploadField.RepresentationFields).Text);
 
-        var added = await SentAsync(content => content.PutRepresentationAsync(ResourceId.Parse("r1"), words), "{\"representation\":{\"mediaType\":\"text/plain\"}}");
+        var added = await SentAsync(content => content.PutRepresentationAsync(ResourceId.Parse("r1"), words), "{\"representation\":{\"mediaType\":\"text/plain\",\"checksum\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\"}}");
         Assert.DoesNotContain(added, part => part.Name == RepresentationUploadField.Language);
     }
 

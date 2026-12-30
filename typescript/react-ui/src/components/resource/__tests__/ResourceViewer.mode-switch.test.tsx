@@ -60,6 +60,7 @@ const mockResource: ResourceDescriptor & { content: string } = {
     {
       mediaType: 'text/plain',
       byteSize: 100,
+      checksum: 'a'.repeat(64),
       rel: 'display',
     },
   ],

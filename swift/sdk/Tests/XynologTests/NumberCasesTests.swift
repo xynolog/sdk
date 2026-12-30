@@ -32,7 +32,7 @@ import XynologProtocolData
   for row in try ProtocolData.jsonNumberCases(Checkout.tree).cases {
     let representation = try readJSON(
       Representation.self,
-      from: Data("{\"mediaType\":\"text/plain\",\"carried\":\(row.read)}".utf8))
+      from: Data("{\"mediaType\":\"text/plain\",\"checksum\":\"c\",\"carried\":\(row.read)}".utf8))
     let text = String(decoding: try wireJSON(representation), as: UTF8.self)
     #expect(memberText("carried", in: text) == row.written, "\(row.why)")
   }

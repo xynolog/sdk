@@ -93,8 +93,8 @@ import XynologProtocolData
   let resource = try ResourceDescriptor(
     context: .text("https://schema.org"), id: ResourceId("res-1"), name: "A picture",
     representations: .list([
-      Representation(mediaType: "text/plain", rel: .source),
-      Representation(mediaType: "image/png", rel: .display),
+      Representation(mediaType: "text/plain", checksum: "9f86d081", rel: .source),
+      Representation(mediaType: "image/png", checksum: "9f86d081", rel: .display),
     ]), entityTypes: ["Person"])
   #expect(primaryRepresentation(resource)?.rel == .display)
   #expect(primaryMediaType(resource) == "image/png")

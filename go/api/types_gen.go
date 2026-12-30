@@ -925,6 +925,35 @@ func (v ArchivistDefaultEntityTypes) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
+// ArchivistDerived definitions/tables/archivist/derived.ml: each kind of file
+// the Archivist makes of the record, in its state directory, and can make
+// again.
+type ArchivistDerived struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Files Each kind of derived file, by its name.
+	Files ArchivistDerivedFiles `json:"files"`
+	// Holes What fills each part of a path that is in braces.
+	Holes []PathHole `json:"holes"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ArchivistDerived) MarshalJSON() ([]byte, error) {
+	type written ArchivistDerived
+	v.Holes = listOf(v.Holes)
+	return json.Marshal(written(v))
+}
+
+// ArchivistDerivedFiles Each kind of derived file, by its name.
+type ArchivistDerivedFiles struct {
+	View        DerivedFile `json:"view"`
+	EntityTypes DerivedFile `json:"entityTypes"`
+	TagSchemas  DerivedFile `json:"tagSchemas"`
+	Profiles    DerivedFile `json:"profiles"`
+	StorageUri  DerivedFile `json:"storageUri"`
+}
+
 // ArchivistEngines The engine for each job and each Librarian actor, behind
 // `browse:engines`: a provider and a model, and no credential. It is the
 // knowledge base's Inference document's `engines` as they stand, with no
@@ -1041,85 +1070,35 @@ func (e ArchivistHealthStatus) Valid() bool {
 }
 
 // ArchivistLayout definitions/tables/archivist/layout.ml: what a knowledge
-// base's folder is called, where each thing in it is, and where the Archivist
-// keeps the record on disk.
+// base's folder is called, and every kind of file in it.
 type ArchivistLayout struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
 	// Folder What a knowledge base's folder is called. It is at the top of the
 	// working tree.
 	Folder string `json:"folder"`
-	// ProjectFile The project file's path in the working tree, `/`-separated, as
-	// each path here is.
-	ProjectFile string `json:"projectFile"`
-	// Stack Where the stack's documents are in the working tree: the launcher
-	// reads them, and the Archivist does not.
-	Stack ArchivistLayoutStack `json:"stack"`
+	// Files Every kind of file in the folder, by its name. A file there that is
+	// of none of them is no part of a knowledge base.
+	Files ArchivistLayoutFiles `json:"files"`
+	// Holes What fills each part of a path that is in braces.
+	Holes []PathHole `json:"holes"`
+	// StackDirectory The directory the stack's documents are in, from the root
+	// of the working tree. The launcher reads them, and the Archivist does not.
+	StackDirectory string `json:"stackDirectory"`
 	// Streams Each kind of stream the record has, as
 	// definitions/tables/bus/registry.ml says which kind an event is in: what a
 	// stream of it is called, and its directory.
 	Streams ArchivistLayoutStreams `json:"streams"`
-	// ChosenFiles Where the file of a resource is, when the Archivist chooses
-	// its place and no sender names one.
-	ChosenFiles ArchivistLayoutChosenFiles `json:"chosenFiles"`
 	// EventFile The files of a stream.
 	EventFile ArchivistLayoutEventFile `json:"eventFile"`
-	// StoredEvent The schema a stored event, one line of an event file, is.
-	StoredEvent any `json:"storedEvent"`
-	// View A resource's view, in the state directory.
-	View ArchivistLayoutView `json:"view"`
-	// Projections The projections of what the vocabulary's stream and the
-	// principals' add up to, in the state directory.
-	Projections ArchivistLayoutProjections `json:"projections"`
-	// StorageUriIndex An entry of the storage-uri index, which names the
-	// resource that holds the file at a storage URI, as its display or as
-	// another of its representations.
-	StorageUriIndex ArchivistLayoutStorageUriIndex `json:"storageUriIndex"`
 }
 
-// ArchivistLayoutChosenFiles Where the file of a resource is, when the
-// Archivist chooses its place and no sender names one.
-type ArchivistLayoutChosenFiles struct {
-	// Message A message of a conversation, in the conversation's directory.
-	Message ArchivistLayoutChosenFilesMessage `json:"message"`
-	// GivenText A text given to a model: its instructions, or its tool
-	// definitions.
-	GivenText ArchivistLayoutChosenFilesGivenText `json:"givenText"`
-	// AnchoredText The anchored text of one content of a resource, which has at
-	// most one: it is in the resource's directory, named by that content's
-	// checksum.
-	AnchoredText ArchivistLayoutChosenFilesAnchoredText `json:"anchoredText"`
-}
-
-// ArchivistLayoutChosenFilesAnchoredText The anchored text of one content of
-// a resource, which has at most one: it is in the resource's directory, named
-// by that content's checksum.
-type ArchivistLayoutChosenFilesAnchoredText struct {
-	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
-	// the state directory.
-	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
-	// Path Its path in its tree, `/`-separated.
-	Path string `json:"path"`
-}
-
-// ArchivistLayoutChosenFilesGivenText A text given to a model: its
-// instructions, or its tool definitions.
-type ArchivistLayoutChosenFilesGivenText struct {
-	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
-	// the state directory.
-	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
-	// Path Its path in its tree, `/`-separated.
-	Path string `json:"path"`
-}
-
-// ArchivistLayoutChosenFilesMessage A message of a conversation, in the
-// conversation's directory.
-type ArchivistLayoutChosenFilesMessage struct {
-	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
-	// the state directory.
-	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
-	// Path Its path in its tree, `/`-separated.
-	Path string `json:"path"`
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ArchivistLayout) MarshalJSON() ([]byte, error) {
+	type written ArchivistLayout
+	v.Holes = listOf(v.Holes)
+	return json.Marshal(written(v))
 }
 
 // ArchivistLayoutEventFile The files of a stream.
@@ -1136,66 +1115,27 @@ type ArchivistLayoutEventFile struct {
 	MaxEvents int `json:"maxEvents"`
 }
 
-// ArchivistLayoutProjections The projections of what the vocabulary's stream
-// and the principals' add up to, in the state directory.
-type ArchivistLayoutProjections struct {
-	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
-	// the state directory.
-	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
-	// Path The directory that holds them, in its tree, `/`-separated.
-	Path string `json:"path"`
-	// Files Each projection's file.
-	Files []ArchivistLayoutProjectionsFilesItem `json:"files"`
-}
-
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v ArchivistLayoutProjections) MarshalJSON() ([]byte, error) {
-	type written ArchivistLayoutProjections
-	v.Files = listOf(v.Files)
-	return json.Marshal(written(v))
-}
-
-type ArchivistLayoutProjectionsFilesItem struct {
-	// Name The file's name.
-	Name string `json:"name"`
-	// Schema The schema the projection is.
-	Schema any `json:"schema"`
-}
-
-// ArchivistLayoutStack Where the stack's documents are in the working tree:
-// the launcher reads them, and the Archivist does not.
-type ArchivistLayoutStack struct {
-	// Directory The directory they are in.
-	Directory string `json:"directory"`
-	// KnowledgeBase The KnowledgeBase document.
-	KnowledgeBase string `json:"knowledgeBase"`
-	// KnowledgeIndex The KnowledgeIndex document.
-	KnowledgeIndex string `json:"knowledgeIndex"`
-	// Inference An Inference document, by its `metadata.name`.
-	Inference string `json:"inference"`
-}
-
-// ArchivistLayoutStorageUriIndex An entry of the storage-uri index, which
-// names the resource that holds the file at a storage URI, as its display or
-// as another of its representations.
-type ArchivistLayoutStorageUriIndex struct {
-	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
-	// the state directory.
-	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
-	// Path Its path in its tree, `/`-separated.
-	Path string `json:"path"`
-	// Schema The schema an entry is.
-	Schema any `json:"schema"`
+// ArchivistLayoutFiles Every kind of file in the folder, by its name. A file
+// there that is of none of them is no part of a knowledge base.
+type ArchivistLayoutFiles struct {
+	ProjectFile        KnowledgeBaseFile `json:"projectFile"`
+	KnowledgeBase      KnowledgeBaseFile `json:"knowledgeBase"`
+	KnowledgeIndex     KnowledgeBaseFile `json:"knowledgeIndex"`
+	Inference          KnowledgeBaseFile `json:"inference"`
+	ResourceEvents     KnowledgeBaseFile `json:"resourceEvents"`
+	VocabularyEvents   KnowledgeBaseFile `json:"vocabularyEvents"`
+	PrincipalEvents    KnowledgeBaseFile `json:"principalEvents"`
+	ConversationEvents KnowledgeBaseFile `json:"conversationEvents"`
+	Message            KnowledgeBaseFile `json:"message"`
+	GivenText          KnowledgeBaseFile `json:"givenText"`
+	AnchoredText       KnowledgeBaseFile `json:"anchoredText"`
 }
 
 // ArchivistLayoutStreams Each kind of stream the record has, as
 // definitions/tables/bus/registry.ml says which kind an event is in: what a
 // stream of it is called, and its directory.
 type ArchivistLayoutStreams struct {
-	// Resource A resource's stream. Its directory also holds the resource's
-	// anchored texts, each named by the content it was read from, which is no
-	// event file's name.
+	// Resource A resource's stream.
 	Resource ArchivistLayoutStreamsResource `json:"resource"`
 	// Vocabulary The vocabulary's stream. There is one, so it is not sharded.
 	Vocabulary ArchivistLayoutStreamsVocabulary `json:"vocabulary"`
@@ -1213,55 +1153,25 @@ type ArchivistLayoutStreams struct {
 type ArchivistLayoutStreamsConversation struct {
 	// Name The stream's name, as a resource's is.
 	Name string `json:"name"`
-	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
-	// the state directory.
-	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
-	// Path Its path in its tree, `/`-separated.
-	Path string `json:"path"`
+	// Directory Its directory, from the root of the working tree.
+	Directory string `json:"directory"`
 }
 
 // ArchivistLayoutStreamsPrincipal A person's stream, or an agent's.
 type ArchivistLayoutStreamsPrincipal struct {
 	// Name The stream's name, as a resource's is.
 	Name string `json:"name"`
-	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
-	// the state directory.
-	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
-	// Path Its path in its tree, `/`-separated.
-	Path string `json:"path"`
+	// Directory Its directory, from the root of the working tree.
+	Directory string `json:"directory"`
 }
 
-// ArchivistLayoutStreamsResource A resource's stream. Its directory also
-// holds the resource's anchored texts, each named by the content it was read
-// from, which is no event file's name.
+// ArchivistLayoutStreamsResource A resource's stream.
 type ArchivistLayoutStreamsResource struct {
 	// Name The stream's name: what follows the knowledge base's DID and a `/` in
 	// a link to what it is of.
 	Name string `json:"name"`
-	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
-	// the state directory.
-	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
-	// Path Its path in its tree, `/`-separated.
-	Path string `json:"path"`
-}
-
-// ArchivistLayoutStreamsResourceTree The tree the file is in: `root`, the
-// working tree, or `stateHome`, the state directory.
-type ArchivistLayoutStreamsResourceTree string
-
-// The values of ArchivistLayoutStreamsResourceTree.
-const (
-	ArchivistLayoutStreamsResourceTreeRoot      ArchivistLayoutStreamsResourceTree = "root"
-	ArchivistLayoutStreamsResourceTreeStateHome ArchivistLayoutStreamsResourceTree = "stateHome"
-)
-
-// Valid is whether e is one of ArchivistLayoutStreamsResourceTree's values.
-func (e ArchivistLayoutStreamsResourceTree) Valid() bool {
-	switch e {
-	case ArchivistLayoutStreamsResourceTreeRoot, ArchivistLayoutStreamsResourceTreeStateHome:
-		return true
-	}
-	return false
+	// Directory Its directory, from the root of the working tree.
+	Directory string `json:"directory"`
 }
 
 // ArchivistLayoutStreamsVocabulary The vocabulary's stream. There is one, so
@@ -1269,22 +1179,8 @@ func (e ArchivistLayoutStreamsResourceTree) Valid() bool {
 type ArchivistLayoutStreamsVocabulary struct {
 	// Name The stream's name, as a resource's is.
 	Name string `json:"name"`
-	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
-	// the state directory.
-	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
-	// Path Its path in its tree, `/`-separated.
-	Path string `json:"path"`
-}
-
-// ArchivistLayoutView A resource's view, in the state directory.
-type ArchivistLayoutView struct {
-	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
-	// the state directory.
-	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
-	// Path Its path in its tree, `/`-separated.
-	Path string `json:"path"`
-	// Schema The schema a view is.
-	Schema any `json:"schema"`
+	// Directory Its directory, from the root of the working tree.
+	Directory string `json:"directory"`
 }
 
 // ArchivistMessages definitions/tables/archivist/messages.ml: the words of
@@ -5982,6 +5878,41 @@ type Delivered[P any] struct {
 	Trace *TraceCarrier `json:"trace,omitempty"`
 }
 
+// DerivedFile One kind of file the Archivist makes of the record and can make
+// again, as definitions/tables/archivist/derived.ml lists them. Each is JSON
+// indented by two spaces.
+type DerivedFile struct {
+	// What What a file of the kind is, in prose.
+	What string `json:"what"`
+	// Path Its whole path from the state directory, `/`-separated. What fills
+	// each part in braces is in the table's `holes`.
+	Path string `json:"path"`
+	// ShardedBy The key whose shard is in the path: a resource's id, or a
+	// storage-uri entry's `uri`. Absent where the path has no shard.
+	ShardedBy *DerivedFileShardedBy `json:"shardedBy,omitempty"`
+	// Schema The schema its value is.
+	Schema any `json:"schema"`
+}
+
+// DerivedFileShardedBy The key whose shard is in the path: a resource's id,
+// or a storage-uri entry's `uri`. Absent where the path has no shard.
+type DerivedFileShardedBy string
+
+// The values of DerivedFileShardedBy.
+const (
+	DerivedFileShardedByResourceId DerivedFileShardedBy = "resourceId"
+	DerivedFileShardedByUri        DerivedFileShardedBy = "uri"
+)
+
+// Valid is whether e is one of DerivedFileShardedBy's values.
+func (e DerivedFileShardedBy) Valid() bool {
+	switch e {
+	case DerivedFileShardedByResourceId, DerivedFileShardedByUri:
+		return true
+	}
+	return false
+}
+
 // DerivedTextMediaType A media type whose text is derived: not its bytes
 // decoded, but read from them and added to the resource as an anchored text.
 // Each type whose `textSource` in definitions/tables/media_types/registry.ml
@@ -6478,8 +6409,8 @@ type EntityTypeAddedPayload struct {
 	EntityType string `json:"entityType"`
 }
 
-// EntityTypesProjection The knowledge base's entity-type vocabulary: the file
-// `projections/entitytypes.json` under the state directory, the sum of the
+// EntityTypesProjection The knowledge base's entity-type vocabulary:
+// `entityTypes` of definitions/tables/archivist/derived.ml, the sum of the
 // `frame:entity-type-added` events. Written as JSON indented by two spaces.
 type EntityTypesProjection struct {
 	// EntityTypes Every entity type added, each once, sorted.
@@ -11529,6 +11460,125 @@ type KnowledgeBase struct {
 	LastRead *KbRead `json:"lastRead,omitempty"`
 }
 
+// KnowledgeBaseFile One kind of file in a knowledge base's folder, as `files`
+// in definitions/tables/archivist/layout.ml lists them: where a file of the
+// kind is, what it holds, who writes it, and whether it may change.
+type KnowledgeBaseFile struct {
+	// What What a file of the kind is, in prose.
+	What string `json:"what"`
+	// Path Its whole path from the root of the working tree, `/`-separated. What
+	// fills each part in braces is in the table's `holes`.
+	Path string `json:"path"`
+	// ShardedBy The key whose shard is in the path: the id of the resource or of
+	// the conversation it is filed by, or a principal's DID. Absent where the
+	// path has no shard.
+	ShardedBy *KnowledgeBaseFileShardedBy `json:"shardedBy,omitempty"`
+	// Encoding How its bytes are read. `yaml` and `json`: one value.
+	// `jsonLines`: one value to a line, compact JSON, each line ended by a
+	// single newline. `text`: UTF-8. `bytes`: as the event that records the file
+	// says, by its media type.
+	Encoding KnowledgeBaseFileEncoding `json:"encoding"`
+	// Schema The schema its value is, or each line's. Absent where it holds no
+	// value: where it is `text` or `bytes`.
+	Schema any `json:"schema,omitempty"`
+	// WrittenBy `archivist`: the Archivist, and nobody else. `person`: a person,
+	// by hand or with a tool of theirs.
+	WrittenBy KnowledgeBaseFileWrittenBy `json:"writtenBy"`
+	// Change Whether a file that is there may change. `appended`: it grows, and
+	// what is in it stays. `writtenOver`: a later one takes its place. `never`:
+	// what is recorded of it is so for good, and other bytes in its place are a
+	// crash's or a hand's.
+	Change KnowledgeBaseFileChange `json:"change"`
+	// Required Whether a folder without one is no knowledge base's.
+	Required bool `json:"required"`
+}
+
+// KnowledgeBaseFileChange Whether a file that is there may change.
+// `appended`: it grows, and what is in it stays. `writtenOver`: a later one
+// takes its place. `never`: what is recorded of it is so for good, and other
+// bytes in its place are a crash's or a hand's.
+type KnowledgeBaseFileChange string
+
+// The values of KnowledgeBaseFileChange.
+const (
+	KnowledgeBaseFileChangeAppended    KnowledgeBaseFileChange = "appended"
+	KnowledgeBaseFileChangeWrittenOver KnowledgeBaseFileChange = "writtenOver"
+	KnowledgeBaseFileChangeNever       KnowledgeBaseFileChange = "never"
+)
+
+// Valid is whether e is one of KnowledgeBaseFileChange's values.
+func (e KnowledgeBaseFileChange) Valid() bool {
+	switch e {
+	case KnowledgeBaseFileChangeAppended, KnowledgeBaseFileChangeWrittenOver, KnowledgeBaseFileChangeNever:
+		return true
+	}
+	return false
+}
+
+// KnowledgeBaseFileEncoding How its bytes are read. `yaml` and `json`: one
+// value. `jsonLines`: one value to a line, compact JSON, each line ended by a
+// single newline. `text`: UTF-8. `bytes`: as the event that records the file
+// says, by its media type.
+type KnowledgeBaseFileEncoding string
+
+// The values of KnowledgeBaseFileEncoding.
+const (
+	KnowledgeBaseFileEncodingYaml      KnowledgeBaseFileEncoding = "yaml"
+	KnowledgeBaseFileEncodingJson      KnowledgeBaseFileEncoding = "json"
+	KnowledgeBaseFileEncodingJsonLines KnowledgeBaseFileEncoding = "jsonLines"
+	KnowledgeBaseFileEncodingText      KnowledgeBaseFileEncoding = "text"
+	KnowledgeBaseFileEncodingBytes     KnowledgeBaseFileEncoding = "bytes"
+)
+
+// Valid is whether e is one of KnowledgeBaseFileEncoding's values.
+func (e KnowledgeBaseFileEncoding) Valid() bool {
+	switch e {
+	case KnowledgeBaseFileEncodingYaml, KnowledgeBaseFileEncodingJson, KnowledgeBaseFileEncodingJsonLines, KnowledgeBaseFileEncodingText, KnowledgeBaseFileEncodingBytes:
+		return true
+	}
+	return false
+}
+
+// KnowledgeBaseFileShardedBy The key whose shard is in the path: the id of
+// the resource or of the conversation it is filed by, or a principal's DID.
+// Absent where the path has no shard.
+type KnowledgeBaseFileShardedBy string
+
+// The values of KnowledgeBaseFileShardedBy.
+const (
+	KnowledgeBaseFileShardedByResourceId     KnowledgeBaseFileShardedBy = "resourceId"
+	KnowledgeBaseFileShardedByConversationId KnowledgeBaseFileShardedBy = "conversationId"
+	KnowledgeBaseFileShardedByPrincipalDid   KnowledgeBaseFileShardedBy = "principalDid"
+)
+
+// Valid is whether e is one of KnowledgeBaseFileShardedBy's values.
+func (e KnowledgeBaseFileShardedBy) Valid() bool {
+	switch e {
+	case KnowledgeBaseFileShardedByResourceId, KnowledgeBaseFileShardedByConversationId, KnowledgeBaseFileShardedByPrincipalDid:
+		return true
+	}
+	return false
+}
+
+// KnowledgeBaseFileWrittenBy `archivist`: the Archivist, and nobody else.
+// `person`: a person, by hand or with a tool of theirs.
+type KnowledgeBaseFileWrittenBy string
+
+// The values of KnowledgeBaseFileWrittenBy.
+const (
+	KnowledgeBaseFileWrittenByArchivist KnowledgeBaseFileWrittenBy = "archivist"
+	KnowledgeBaseFileWrittenByPerson    KnowledgeBaseFileWrittenBy = "person"
+)
+
+// Valid is whether e is one of KnowledgeBaseFileWrittenBy's values.
+func (e KnowledgeBaseFileWrittenBy) Valid() bool {
+	switch e {
+	case KnowledgeBaseFileWrittenByArchivist, KnowledgeBaseFileWrittenByPerson:
+		return true
+	}
+	return false
+}
+
 // KnowledgeBaseStatus One knowledge base's stack as xynolog status reads it:
 // what it is, where it runs, and each of its own services. The services every
 // knowledge base shares are reported once, in the snapshot's shared list.
@@ -11876,6 +11926,12 @@ type KnowledgeIndexSpecWeaver struct {
 // LastEventIds Where a knowledge base's stream was: for each scope, a
 // resource's id, the id of the last recorded event delivered on it.
 type LastEventIds map[ResourceId]PersistedEventId
+
+// LeanAxioms What of Lean's a case that Lean writes is there for:
+// declarations of lean/, by their names. An implementation that fails the
+// case has one of these wrong. Each case of a table that Lean writes states
+// them.
+type LeanAxioms []string
 
 // LibrarianAnswerFormats definitions/tables/librarian/answer_formats.ml: the
 // element of the array each prompt that asks for elements asks a model for.
@@ -14230,6 +14286,17 @@ func (v PageAnchoredTextExtractedLinesItem) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
+// PathHole A part of a path that a table writes in braces, by its name, and
+// what fills it.
+type PathHole struct {
+	// Name Its name, as it is in the braces.
+	Name string `json:"name"`
+	// What What fills it, in prose.
+	What string `json:"what"`
+	// Schema The schema of the text that fills it.
+	Schema any `json:"schema"`
+}
+
 // PdfClass The class a PDF is sorted into, which decides how its text is
 // read. definitions/tables/worker/extraction_cases.ml states what each class
 // is.
@@ -14385,9 +14452,9 @@ type PrincipalProfileCommand struct {
 // once per change in that principal's own stream. The event's `userId` is the
 // principal's DID; this payload is the fact about it. Provenance never reads
 // it: every artifact joins on the DID alone, and this is projected into
-// profiles.json for readers to resolve against. Two lines for one DID mean
-// the name changed, and the timestamps say when — which is why no artifact
-// ever had to freeze a copy.
+// `profiles` of definitions/tables/archivist/derived.ml for readers to
+// resolve against. Two lines for one DID mean the name changed, and the
+// timestamps say when — which is why no artifact ever had to freeze a copy.
 type PrincipalProfiledPayload struct {
 	// Name The display name as of this event: the issuer's verified `name`
 	// claim.
@@ -14447,8 +14514,8 @@ type Profile struct {
 	Since string `json:"since"`
 }
 
-// ProfilesProjection What the principals of a knowledge base are called: the
-// file `projections/profiles.json` under the state directory, the sum of the
+// ProfilesProjection What the principals of a knowledge base are called:
+// `profiles` of definitions/tables/archivist/derived.ml, the sum of the
 // `principal:profiled` events. The Archivist writes it, and reads it to name
 // the principals a reply mentions. Written as JSON indented by two spaces.
 type ProfilesProjection struct {
@@ -15083,10 +15150,10 @@ type Representation struct {
 	Filename   *string `json:"filename,omitempty"`
 	// ByteSize Size of the payload in bytes.
 	ByteSize *int `json:"byteSize,omitempty"`
-	// Checksum The SHA-256 of the bytes, as 64 lower-case hexadecimal digits
-	// with nothing before them. Whatever compares the checksums of two
-	// representations compares this text.
-	Checksum *string `json:"checksum,omitempty"`
+	// Checksum The SHA-256 of the bytes, as the Archivist computes it: 64
+	// lower-case hexadecimal digits with nothing before them. Whatever compares
+	// the checksums of two representations compares this text.
+	Checksum string `json:"checksum"`
 	// Encoding Compression/transfer encoding if applicable.
 	Encoding *string `json:"encoding,omitempty"`
 	// Language IETF BCP 47 language tag (e.g., en, es-ES).
@@ -15739,7 +15806,7 @@ func (u ResourceDescriptorRepresentations) Member() (any, error) {
 // resourceDescriptorRepresentationsMembers is what each member of
 // ResourceDescriptorRepresentations admits, and how a value of it is read.
 var resourceDescriptorRepresentationsMembers = []unionMember{
-	{"Representation", readAs[Representation], []signature{{kind: objectKind, required: []string{"mediaType"}, fixed: []fixedValues{{"rel", []any{"display", "source", "thumbnail", "preview", "optimized", "anchored-text", "other"}}}}}},
+	{"Representation", readAs[Representation], []signature{{kind: objectKind, required: []string{"mediaType", "checksum"}, fixed: []fixedValues{{"rel", []any{"display", "source", "thumbnail", "preview", "optimized", "anchored-text", "other"}}}}}},
 	{"ResourceDescriptorRepresentationsList", readAs[ResourceDescriptorRepresentationsList], []signature{{kind: listKind}}},
 }
 
@@ -15943,12 +16010,12 @@ type ResourceUpload struct {
 	ArchiveOriginal *string `json:"archiveOriginal,omitempty"`
 }
 
-// ResourceView A resource's materialized view: the file the Archivist writes
-// at `resources/<ab>/<cd>/<resourceId>.json` under the knowledge base's state
-// directory, and every reader of that file reads. It is what the resource's
-// events add up to, and is rebuilt from the event log whenever it is missing.
-// Written as JSON indented by two spaces, by writing a sibling temporary file
-// and renaming it onto the path, so a reader sees a whole document or none.
+// ResourceView A resource's materialized view: `view` of
+// definitions/tables/archivist/derived.ml, which the Archivist writes and
+// every reader of that file reads. It is what the resource's events add up
+// to, and is rebuilt from the event log whenever it is missing. Written as
+// JSON indented by two spaces, by writing a sibling temporary file and
+// renaming it onto the path, so a reader sees a whole document or none.
 type ResourceView struct {
 	Resource    ResourceDescriptor  `json:"resource"`
 	Annotations ResourceAnnotations `json:"annotations"`
@@ -18886,12 +18953,53 @@ func (v StewardFollowed) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
+// StewardRulePart One part of the left side of a rule of the Steward's, or of
+// a way for a word of the rules to be so: that a word is so of some
+// variables, or that it is not.
+type StewardRulePart struct {
+	// Not Stated where the word must not be so.
+	Not *StewardRulePartNot `json:"not,omitempty"`
+	// Word A fact of definitions/tables/steward/words.ml, or a word that is
+	// defined.
+	Word string `json:"word"`
+	// Of Its variables, in order.
+	Of []string `json:"of"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardRulePart) MarshalJSON() ([]byte, error) {
+	type written StewardRulePart
+	v.Of = listOf(v.Of)
+	return json.Marshal(written(v))
+}
+
+// StewardRulePartNot Stated where the word must not be so.
+type StewardRulePartNot bool
+
+// The values of StewardRulePartNot.
+const (
+	StewardRulePartNotTrue StewardRulePartNot = true
+)
+
+// Valid is whether e is one of StewardRulePartNot's values.
+func (e StewardRulePartNot) Valid() bool {
+	switch e {
+	case StewardRulePartNotTrue:
+		return true
+	}
+	return false
+}
+
 // StewardRules definitions/tables/steward/rules.ml: the rules by which the
-// Steward asks for jobs.
+// Steward asks for jobs, and what the words of them say.
 type StewardRules struct {
 	// Comment The rule the table states, in prose.
-	Comment string                  `json:"$comment"`
-	Rules   []StewardRulesRulesItem `json:"rules"`
+	Comment string `json:"$comment"`
+	// Definitions The words that the rules use and that are no facts, each after
+	// those it is made of.
+	Definitions []StewardRulesDefinitionsItem `json:"definitions"`
+	Rules       []StewardRulesRulesItem       `json:"rules"`
 	// PauseAfterCount After how many of a rule's jobs in a row have failed for a
 	// passing reason, of whatever things, the rule pauses.
 	PauseAfterCount int `json:"pauseAfterCount"`
@@ -18901,7 +19009,44 @@ type StewardRules struct {
 // written as the empty list.
 func (v StewardRules) MarshalJSON() ([]byte, error) {
 	type written StewardRules
+	v.Definitions = listOf(v.Definitions)
 	v.Rules = listOf(v.Rules)
+	return json.Marshal(written(v))
+}
+
+// StewardRulesDefinitionsItem One word that is no fact, and the ways for it
+// to be so. It is made of facts, and of the words that are defined before it.
+type StewardRulesDefinitionsItem struct {
+	// Word What it is called. No fact and no other word is called so.
+	Word string `json:"word"`
+	// Of Its variables, in order.
+	Of []string `json:"of"`
+	// Ways It is so where all of `where` is so in one of these, of whatever its
+	// variables stand for, and nowhere else.
+	Ways []StewardRulesDefinitionsItemWaysItem `json:"ways"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardRulesDefinitionsItem) MarshalJSON() ([]byte, error) {
+	type written StewardRulesDefinitionsItem
+	v.Of = listOf(v.Of)
+	v.Ways = listOf(v.Ways)
+	return json.Marshal(written(v))
+}
+
+type StewardRulesDefinitionsItemWaysItem struct {
+	// Name What this way is called.
+	Name string `json:"name"`
+	// Where All of these are so. Each is of variables that the word is of.
+	Where []StewardRulePart `json:"where"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardRulesDefinitionsItemWaysItem) MarshalJSON() ([]byte, error) {
+	type written StewardRulesDefinitionsItemWaysItem
+	v.Where = listOf(v.Where)
 	return json.Marshal(written(v))
 }
 
@@ -18913,7 +19058,7 @@ type StewardRulesRulesItem struct {
 	Name string `json:"name"`
 	// Where Which cases it is about: all of these are so. Their order says
 	// nothing.
-	Where []StewardRulesRulesItemWhereItem `json:"where"`
+	Where []StewardRulePart `json:"where"`
 	// Holds What must be so in each case.
 	Holds StewardRulesRulesItemHolds `json:"holds"`
 	// Make The job that makes it so, of the values the variables have.
@@ -18966,7 +19111,9 @@ func (e StewardRulesRulesItemForWord) Valid() bool {
 
 // StewardRulesRulesItemHolds What must be so in each case.
 type StewardRulesRulesItemHolds struct {
-	Word StewardRulesRulesItemHoldsWord `json:"word"`
+	// Word A fact of definitions/tables/steward/words.ml, or a word that is
+	// defined.
+	Word string `json:"word"`
 	// Of Its variables, in order.
 	Of []string `json:"of"`
 }
@@ -18977,26 +19124,6 @@ func (v StewardRulesRulesItemHolds) MarshalJSON() ([]byte, error) {
 	type written StewardRulesRulesItemHolds
 	v.Of = listOf(v.Of)
 	return json.Marshal(written(v))
-}
-
-type StewardRulesRulesItemHoldsWord string
-
-// The values of StewardRulesRulesItemHoldsWord.
-const (
-	StewardRulesRulesItemHoldsWordResource StewardRulesRulesItemHoldsWord = "resource"
-	StewardRulesRulesItemHoldsWordArchived StewardRulesRulesItemHoldsWord = "archived"
-	StewardRulesRulesItemHoldsWordContent  StewardRulesRulesItemHoldsWord = "content"
-	StewardRulesRulesItemHoldsWordTextual  StewardRulesRulesItemHoldsWord = "textual"
-	StewardRulesRulesItemHoldsWordText     StewardRulesRulesItemHoldsWord = "text"
-)
-
-// Valid is whether e is one of StewardRulesRulesItemHoldsWord's values.
-func (e StewardRulesRulesItemHoldsWord) Valid() bool {
-	switch e {
-	case StewardRulesRulesItemHoldsWordResource, StewardRulesRulesItemHoldsWordArchived, StewardRulesRulesItemHoldsWordContent, StewardRulesRulesItemHoldsWordTextual, StewardRulesRulesItemHoldsWordText:
-		return true
-	}
-	return false
 }
 
 // StewardRulesRulesItemMake The job that makes it so, of the values the
@@ -19027,66 +19154,14 @@ type StewardRulesRulesItemRetry struct {
 	EveryMs int `json:"everyMs"`
 }
 
-type StewardRulesRulesItemWhereItem struct {
-	// Not Stated where the word must not be so.
-	Not  *StewardRulesRulesItemWhereItemNot `json:"not,omitempty"`
-	Word StewardRulesRulesItemWhereItemWord `json:"word"`
-	// Of Its variables, in order.
-	Of []string `json:"of"`
-}
-
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v StewardRulesRulesItemWhereItem) MarshalJSON() ([]byte, error) {
-	type written StewardRulesRulesItemWhereItem
-	v.Of = listOf(v.Of)
-	return json.Marshal(written(v))
-}
-
-// StewardRulesRulesItemWhereItemNot Stated where the word must not be so.
-type StewardRulesRulesItemWhereItemNot bool
-
-// The values of StewardRulesRulesItemWhereItemNot.
-const (
-	StewardRulesRulesItemWhereItemNotTrue StewardRulesRulesItemWhereItemNot = true
-)
-
-// Valid is whether e is one of StewardRulesRulesItemWhereItemNot's values.
-func (e StewardRulesRulesItemWhereItemNot) Valid() bool {
-	switch e {
-	case StewardRulesRulesItemWhereItemNotTrue:
-		return true
-	}
-	return false
-}
-
-type StewardRulesRulesItemWhereItemWord string
-
-// The values of StewardRulesRulesItemWhereItemWord.
-const (
-	StewardRulesRulesItemWhereItemWordResource StewardRulesRulesItemWhereItemWord = "resource"
-	StewardRulesRulesItemWhereItemWordArchived StewardRulesRulesItemWhereItemWord = "archived"
-	StewardRulesRulesItemWhereItemWordContent  StewardRulesRulesItemWhereItemWord = "content"
-	StewardRulesRulesItemWhereItemWordTextual  StewardRulesRulesItemWhereItemWord = "textual"
-	StewardRulesRulesItemWhereItemWordText     StewardRulesRulesItemWhereItemWord = "text"
-)
-
-// Valid is whether e is one of StewardRulesRulesItemWhereItemWord's values.
-func (e StewardRulesRulesItemWhereItemWord) Valid() bool {
-	switch e {
-	case StewardRulesRulesItemWhereItemWordResource, StewardRulesRulesItemWhereItemWordArchived, StewardRulesRulesItemWhereItemWordContent, StewardRulesRulesItemWhereItemWordTextual, StewardRulesRulesItemWhereItemWordText:
-		return true
-	}
-	return false
-}
-
-// StewardWords definitions/tables/steward/words.ml: the words a rule of the
-// Steward's may use, and what each says.
+// StewardWords definitions/tables/steward/words.ml: the words that the
+// Steward's rules are made of in the end, and what each says.
 type StewardWords struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
-	// Predicates What may be said of a resource, and be so or not.
-	Predicates []StewardWordsPredicatesItem `json:"predicates"`
+	// Facts What a Steward reads, of the record or of the registry of media
+	// types, and is so or not.
+	Facts []StewardWordsFactsItem `json:"facts"`
 	// People Who may be named by what they are to a resource.
 	People []StewardWordsPeopleItem `json:"people"`
 }
@@ -19095,9 +19170,74 @@ type StewardWords struct {
 // written as the empty list.
 func (v StewardWords) MarshalJSON() ([]byte, error) {
 	type written StewardWords
-	v.Predicates = listOf(v.Predicates)
+	v.Facts = listOf(v.Facts)
 	v.People = listOf(v.People)
 	return json.Marshal(written(v))
+}
+
+type StewardWordsFactsItem struct {
+	Word StewardWordsFactsItemWord `json:"word"`
+	// Of What each of its variables stands for, in order.
+	Of []StewardWordsFactsItemOfItem `json:"of"`
+	// Means What it says, of the variables `r`, a resource, and `c`, a content.
+	Means string `json:"means"`
+	// MadeBy The kind of job that makes it so, of the same variables. Absent
+	// where no job does.
+	MadeBy *StewardWordsFactsItemMadeBy `json:"madeBy,omitempty"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardWordsFactsItem) MarshalJSON() ([]byte, error) {
+	type written StewardWordsFactsItem
+	v.Of = listOf(v.Of)
+	return json.Marshal(written(v))
+}
+
+// StewardWordsFactsItemMadeBy The kind of job that makes it so, of the same
+// variables. Absent where no job does.
+type StewardWordsFactsItemMadeBy struct {
+	JobType JobType `json:"jobType"`
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
+}
+
+type StewardWordsFactsItemOfItem string
+
+// The values of StewardWordsFactsItemOfItem.
+const (
+	StewardWordsFactsItemOfItemResource StewardWordsFactsItemOfItem = "resource"
+	StewardWordsFactsItemOfItemContent  StewardWordsFactsItemOfItem = "content"
+)
+
+// Valid is whether e is one of StewardWordsFactsItemOfItem's values.
+func (e StewardWordsFactsItemOfItem) Valid() bool {
+	switch e {
+	case StewardWordsFactsItemOfItemResource, StewardWordsFactsItemOfItemContent:
+		return true
+	}
+	return false
+}
+
+type StewardWordsFactsItemWord string
+
+// The values of StewardWordsFactsItemWord.
+const (
+	StewardWordsFactsItemWordResource StewardWordsFactsItemWord = "resource"
+	StewardWordsFactsItemWordArchived StewardWordsFactsItemWord = "archived"
+	StewardWordsFactsItemWordContent  StewardWordsFactsItemWord = "content"
+	StewardWordsFactsItemWordDecoded  StewardWordsFactsItemWord = "decoded"
+	StewardWordsFactsItemWordDerived  StewardWordsFactsItemWord = "derived"
+	StewardWordsFactsItemWordAnchored StewardWordsFactsItemWord = "anchored"
+)
+
+// Valid is whether e is one of StewardWordsFactsItemWord's values.
+func (e StewardWordsFactsItemWord) Valid() bool {
+	switch e {
+	case StewardWordsFactsItemWordResource, StewardWordsFactsItemWordArchived, StewardWordsFactsItemWordContent, StewardWordsFactsItemWordDecoded, StewardWordsFactsItemWordDerived, StewardWordsFactsItemWordAnchored:
+		return true
+	}
+	return false
 }
 
 type StewardWordsPeopleItem struct {
@@ -19149,76 +19289,10 @@ func (e StewardWordsPeopleItemWord) Valid() bool {
 	return false
 }
 
-type StewardWordsPredicatesItem struct {
-	Word StewardWordsPredicatesItemWord `json:"word"`
-	// Of What each of its variables stands for, in order.
-	Of []StewardWordsPredicatesItemOfItem `json:"of"`
-	// Means What it says, of the variables `r`, a resource, and `c`, a content.
-	Means string `json:"means"`
-	// MadeBy The kind of job that makes it so, of the same variables. Absent
-	// where no job does: a rule cannot ask for it.
-	MadeBy *StewardWordsPredicatesItemMadeBy `json:"madeBy,omitempty"`
-}
-
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v StewardWordsPredicatesItem) MarshalJSON() ([]byte, error) {
-	type written StewardWordsPredicatesItem
-	v.Of = listOf(v.Of)
-	return json.Marshal(written(v))
-}
-
-// StewardWordsPredicatesItemMadeBy The kind of job that makes it so, of the
-// same variables. Absent where no job does: a rule cannot ask for it.
-type StewardWordsPredicatesItemMadeBy struct {
-	JobType JobType `json:"jobType"`
-	// Yields What the job yields. On a `yield` job, and on no other.
-	Yields *JobYield `json:"yields,omitempty"`
-}
-
-type StewardWordsPredicatesItemOfItem string
-
-// The values of StewardWordsPredicatesItemOfItem.
-const (
-	StewardWordsPredicatesItemOfItemResource StewardWordsPredicatesItemOfItem = "resource"
-	StewardWordsPredicatesItemOfItemContent  StewardWordsPredicatesItemOfItem = "content"
-)
-
-// Valid is whether e is one of StewardWordsPredicatesItemOfItem's values.
-func (e StewardWordsPredicatesItemOfItem) Valid() bool {
-	switch e {
-	case StewardWordsPredicatesItemOfItemResource, StewardWordsPredicatesItemOfItemContent:
-		return true
-	}
-	return false
-}
-
-type StewardWordsPredicatesItemWord string
-
-// The values of StewardWordsPredicatesItemWord.
-const (
-	StewardWordsPredicatesItemWordResource StewardWordsPredicatesItemWord = "resource"
-	StewardWordsPredicatesItemWordArchived StewardWordsPredicatesItemWord = "archived"
-	StewardWordsPredicatesItemWordContent  StewardWordsPredicatesItemWord = "content"
-	StewardWordsPredicatesItemWordTextual  StewardWordsPredicatesItemWord = "textual"
-	StewardWordsPredicatesItemWordText     StewardWordsPredicatesItemWord = "text"
-)
-
-// Valid is whether e is one of StewardWordsPredicatesItemWord's values.
-func (e StewardWordsPredicatesItemWord) Valid() bool {
-	switch e {
-	case StewardWordsPredicatesItemWordResource, StewardWordsPredicatesItemWordArchived, StewardWordsPredicatesItemWordContent, StewardWordsPredicatesItemWordTextual, StewardWordsPredicatesItemWordText:
-		return true
-	}
-	return false
-}
-
-// StorageUriEntry One entry of the storage-uri index: the file
-// `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory,
-// where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It
-// answers which resource holds the file at a place in the working tree, as
-// its display or as another of its representations. Written as JSON indented
-// by two spaces, `uri` first.
+// StorageUriEntry One entry of the storage-uri index: `storageUri` of
+// definitions/tables/archivist/derived.ml. It answers which resource holds
+// the file at a place in the working tree, as its display or as another of
+// its representations. Written as JSON indented by two spaces, `uri` first.
 type StorageUriEntry struct {
 	// Uri The one URI of a path in the working tree: `file://` and the path from
 	// the knowledge base's root, with no `/` before it and no empty or `.` part,
@@ -19602,8 +19676,8 @@ type TagSchemaAddedPayload struct {
 	Schema TagSchema `json:"schema"`
 }
 
-// TagSchemasProjection The knowledge base's tag schemas: the file
-// `projections/tagschemas.json` under the state directory, the sum of the
+// TagSchemasProjection The knowledge base's tag schemas: `tagSchemas` of
+// definitions/tables/archivist/derived.ml, the sum of the
 // `frame:tag-schema-added` events. Written as JSON indented by two spaces.
 type TagSchemasProjection struct {
 	// TagSchemas Every tag schema added, sorted by `id`. A schema added again

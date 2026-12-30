@@ -270,7 +270,7 @@ public sealed class BusLogTests
         server.Other = (request, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Accepted)
         {
             Content = new StringContent(request.RequestUri?.AbsolutePath == "/resources/res-2/representations"
-                ? "{\"representation\":{\"mediaType\":\"text/plain\"}}"
+                ? "{\"representation\":{\"mediaType\":\"text/plain\",\"checksum\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\"}}"
                 : "{\"resourceId\":\"res-2\"}"),
         });
         using var client = new HttpClient(server);

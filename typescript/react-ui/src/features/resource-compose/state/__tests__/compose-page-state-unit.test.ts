@@ -59,7 +59,13 @@ function mockClient(
         overrides.fromToken ??
         vi.fn().mockResolvedValue({
           '@id': 'src-1',
-          representations: [{ mediaType: 'text/plain', rel: 'display' }],
+          representations: [
+            {
+              mediaType: 'text/plain',
+              checksum: 'a'.repeat(64),
+              rel: 'display',
+            },
+          ],
         }),
       createFromToken:
         overrides.createFromToken ??
@@ -250,6 +256,7 @@ describe('createComposePageStateUnit', () => {
             representations: [
               {
                 mediaType: 'text/markdown',
+                checksum: 'a'.repeat(64),
                 rel: 'display',
                 storageUri: 'file://notes/plan.md',
               },

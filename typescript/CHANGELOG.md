@@ -8,6 +8,32 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a file of a resource always has its checksum (protocol#350). Of
+  a `Representation`, `checksum` is required of the type, where it was
+  optional.
+- **Breaking:** `ARCHIVIST_LAYOUT` states every kind of file there is in a
+  knowledge base's folder, as `files`: where it is, how it is written, the
+  schema it keeps to, and who writes it (protocol#343). Its project file and
+  the files that had a table of their own, `chosenFiles`, are among them. A
+  log's place is its `directory`, where it was its `path`, and `stackDirectory`
+  is where the stack's documents are. What the Archivist makes again from the
+  record is a table of its own, `ARCHIVIST_DERIVED`.
+- **Breaking:** of the functions that fill a text,
+  `archivistLayoutFilesInferencePath` takes the place of
+  `archivistLayoutStackInference`, `archivistLayoutStreamsResourceDirectory`
+  that of `archivistLayoutStreamsResourcePath`, and so of a principal's and a
+  conversation's, `archivistLayoutFilesAnchoredTextPath` that of
+  `archivistLayoutChosenFilesAnchoredTextPath`, and so of a message's and a
+  given text's, `archivistDerivedFilesViewPath` that of
+  `archivistLayoutViewPath`, and `archivistDerivedFilesStorageUriPath` that of
+  `archivistLayoutStorageUriIndexPath`.
+  `archivistLayoutFilesResourceEventsPath` and three more give the place of a
+  file of events.
+- **Breaking:** what a word of the Steward's rules means is stated with the
+  rules (protocol#351). `STEWARD_RULES` has `definitions`: each word that is
+  defined, and each way for it to be so. `STEWARD_WORDS` has `facts`, the words
+  that need code of their own, where it had `predicates`. A part of a rule is a
+  `StewardRulePart`, whose word is any there is.
 - The comments of `GENERATABLE_MEDIA_TYPES` and of `ResourceViewer`'s toolbar
   props no longer name the Browser, which is gone.
 

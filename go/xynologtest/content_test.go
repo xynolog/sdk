@@ -255,7 +255,7 @@ func TestAResourceInMemoryHoldsSeveralFilesEachReadByItsChecksum(t *testing.T) {
 	const ofWords = "dba36bffa5cab0f922d087a3aeb179f9d4e745df40b323e1b1471402848c8a3e"
 	words := add("words", "file://sketch.txt")
 	if want := (api.Representation{
-		MediaType: "text/plain", Rel: new(api.RepresentationRelOther), StorageUri: new("file://sketch.txt"), Language: new("es"), Checksum: new(ofWords), ByteSize: new(5),
+		MediaType: "text/plain", Rel: new(api.RepresentationRelOther), StorageUri: new("file://sketch.txt"), Language: new("es"), Checksum: ofWords, ByteSize: new(5),
 	}); !reflect.DeepEqual(words, want) {
 		t.Errorf("the file added is %+v, want %+v", words, want)
 	}
@@ -276,9 +276,9 @@ func TestAResourceInMemoryHoldsSeveralFilesEachReadByItsChecksum(t *testing.T) {
 		bytes, mediaType string
 	}{
 		{nil, "picture", "image/png"},
-		{display.Checksum, "picture", "image/png"},
-		{source.Checksum, "strokes", "application/vnd.apple.drawing"},
-		{words.Checksum, "words", "text/plain"},
+		{&display.Checksum, "picture", "image/png"},
+		{&source.Checksum, "strokes", "application/vnd.apple.drawing"},
+		{&words.Checksum, "words", "text/plain"},
 	} {
 		read, err := content.GetBinary(ctx, created.ResourceId, c.checksum)
 		if err != nil || string(read.Data) != c.bytes || read.ContentType != c.mediaType {
@@ -303,7 +303,7 @@ func TestAResourceInMemoryHoldsSeveralFilesEachReadByItsChecksum(t *testing.T) {
 	if read, err := content.GetBinary(ctx, created.ResourceId, nil); err != nil || string(read.Data) != "another" {
 		t.Errorf("the display seeded is read as %q (%v)", read.Data, err)
 	}
-	if read, err := content.GetBinary(ctx, created.ResourceId, source.Checksum); err != nil || string(read.Data) != "strokes" {
+	if read, err := content.GetBinary(ctx, created.ResourceId, &source.Checksum); err != nil || string(read.Data) != "strokes" {
 		t.Errorf("after a display is seeded, the source is read as %q (%v)", read.Data, err)
 	}
 }
@@ -483,7 +483,7 @@ func TestAnAnchoredTextPutInMemoryIsDescribed(t *testing.T) {
 	}
 	// Nobody names where it is kept.
 	if want := (api.Representation{
-		MediaType: "application/vnd.xynolog.anchored-text+json", Rel: new(api.RepresentationRelAnchoredText), Checksum: new(sumOf(noTextLayer)),
+		MediaType: "application/vnd.xynolog.anchored-text+json", Rel: new(api.RepresentationRelAnchoredText), Checksum: sumOf(noTextLayer),
 		ContentChecksum: new(sumOf("a PDF")), ByteSize: new(len(noTextLayer)), Language: new("en"), Instrument: &reader,
 	}); !reflect.DeepEqual(answered.Representation, want) {
 		t.Errorf("the upload is answered with %+v, want %+v", answered.Representation, want)

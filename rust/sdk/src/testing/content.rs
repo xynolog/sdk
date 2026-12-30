@@ -121,13 +121,11 @@ struct Held {
 
 impl Held {
     /// `bytes` as a file a resource holds, stated as `stated` states it, with
-    /// their checksum and their size. An empty language is none, as an upload
-    /// sends none.
+    /// their size. An empty language is none, as an upload sends none.
     fn of(stated: Representation, bytes: bytes::Bytes) -> Held {
         Held {
             representation: Representation {
                 language: stated.language.filter(|language| !language.is_empty()),
-                checksum: Some(checksum_of(&bytes)),
                 byte_size: Some(bytes.len() as u64),
                 ..stated
             },
@@ -143,7 +141,7 @@ impl Held {
                 storage_uri: Some(request.storage_uri),
                 language: request.language,
                 instrument: request.instrument,
-                ..Representation::new(request.format)
+                ..Representation::new(request.format, checksum_of(&bytes))
             },
             bytes,
         )
@@ -172,9 +170,9 @@ impl Files {
     fn named(&self, checksum: Option<&str>) -> Option<&Held> {
         match checksum {
             None => Some(&self.display),
-            Some(_) => self
+            Some(checksum) => self
                 .all()
-                .find(|held| held.representation.checksum.as_deref() == checksum),
+                .find(|held| held.representation.checksum == checksum),
         }
     }
 
@@ -188,7 +186,7 @@ impl Files {
     /// holds already, what it said of them, and nothing is stored. None, and
     /// nothing is stored, where its place `is_taken` by another.
     fn hold(&mut self, file: Held, is_taken: bool) -> Option<Representation> {
-        if let Some(held) = self.named(file.representation.checksum.as_deref()) {
+        if let Some(held) = self.named(Some(&file.representation.checksum)) {
             return Some(held.representation.clone());
         }
         if is_taken {
@@ -216,7 +214,7 @@ impl Files {
                 archivist_messages_http_representation_text_not_derived(&display.media_type),
             ));
         }
-        if display.checksum.as_ref() != Some(&request.content_checksum) {
+        if display.checksum != request.content_checksum {
             return Err(bad_request(
                 archivist_messages_http_representation_text_of_other_content(),
             ));
@@ -232,12 +230,13 @@ impl Files {
                 instrument: request.instrument,
                 ..Representation::new(
                     AnchoredTextFieldsFormat::ApplicationVndXynologAnchoredTextPlusJson.as_str(),
+                    checksum_of(&bytes),
                 )
             },
             bytes,
         );
         let representation = text.representation.clone();
-        let named = had.and_then(|at| self.further[at].representation.checksum.clone());
+        let named = had.map(|at| self.further[at].representation.checksum.clone());
         match had {
             // Sent again, it is the one they have, whatever it is in place of.
             Some(at) if self.further[at].representation == representation => {}
@@ -308,7 +307,7 @@ impl InMemoryContent {
     pub fn seed(&self, resource_id: &ResourceId, content: ResourceRepresentation) {
         let display = Representation {
             rel: Some(RepresentationRel::Display),
-            ..Representation::new(content.content_type)
+            ..Representation::new(content.content_type, checksum_of(&content.data.0))
         };
         locked(&self.inner.stored).insert(
             resource_id.clone(),
@@ -490,7 +489,7 @@ impl ContentTransport for InMemoryContent {
                 storage_uri: Some(request.storage_uri),
                 language: request.language,
                 instrument: request.instrument,
-                ..Representation::new(request.format)
+                ..Representation::new(request.format, checksum_of(&bytes))
             };
             let mut held = Files::of(Held::of(display, bytes));
             let further = request.representations.into_iter().flatten();
@@ -577,7 +576,7 @@ impl ContentTransport for InMemoryContent {
                     let display = Representation {
                         rel: Some(RepresentationRel::Display),
                         instrument: request.instrument.clone(),
-                        ..Representation::new(request.format.clone())
+                        ..Representation::new(request.format.clone(), checksum_of(&bytes))
                     };
                     keep(
                         &mut locked(&inner.stored),
@@ -609,7 +608,10 @@ impl ContentTransport for InMemoryContent {
                 .or_insert_with(|| {
                     let display = Representation {
                         rel: Some(RepresentationRel::Display),
-                        ..Representation::new(given_text_format(request.made_as))
+                        ..Representation::new(
+                            given_text_format(request.made_as),
+                            checksum_of(&bytes),
+                        )
                     };
                     keep(
                         &mut locked(&inner.stored),

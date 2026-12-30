@@ -4,28 +4,33 @@
 #nullable enable
 namespace Xynolog.Tests;
 
-[global::Xynolog.Serialization.WireEnum]
-public enum StewardRuleCasesStewardRulesWord
+[global::Xynolog.Serialization.WireObject]
+public sealed record StewardRuleCasesStewardRulePart
 {
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("resource")] Resource,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("archived")] Archived,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("content")] Content,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("textual")] Textual,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("text")] Text,
+    [global::Xynolog.Serialization.Wire("not")] public bool? Not { get; init; }
+    [global::Xynolog.Serialization.Wire("word")] public required string Word { get; init; }
+    [global::Xynolog.Serialization.Wire("of")] public required global::System.Collections.Generic.IReadOnlyList<string> Of { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]
-public sealed record StewardRuleCasesStewardRulesWhereItem
+public sealed record StewardRuleCasesStewardRulesWaysItem
 {
-    [global::Xynolog.Serialization.Wire("not")] public bool? Not { get; init; }
-    [global::Xynolog.Serialization.Wire("word")] public required global::Xynolog.Tests.StewardRuleCasesStewardRulesWord Word { get; init; }
+    [global::Xynolog.Serialization.Wire("name")] public required string Name { get; init; }
+    [global::Xynolog.Serialization.Wire("where")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.StewardRuleCasesStewardRulePart> Where { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record StewardRuleCasesStewardRulesDefinitionsItem
+{
+    [global::Xynolog.Serialization.Wire("word")] public required string Word { get; init; }
     [global::Xynolog.Serialization.Wire("of")] public required global::System.Collections.Generic.IReadOnlyList<string> Of { get; init; }
+    [global::Xynolog.Serialization.Wire("ways")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.StewardRuleCasesStewardRulesWaysItem> Ways { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]
 public sealed record StewardRuleCasesStewardRulesHolds
 {
-    [global::Xynolog.Serialization.Wire("word")] public required global::Xynolog.Tests.StewardRuleCasesStewardRulesWord Word { get; init; }
+    [global::Xynolog.Serialization.Wire("word")] public required string Word { get; init; }
     [global::Xynolog.Serialization.Wire("of")] public required global::System.Collections.Generic.IReadOnlyList<string> Of { get; init; }
 }
 
@@ -69,7 +74,7 @@ public sealed record StewardRuleCasesStewardRulesRetry
 public sealed record StewardRuleCasesStewardRulesRulesItem
 {
     [global::Xynolog.Serialization.Wire("name")] public required string Name { get; init; }
-    [global::Xynolog.Serialization.Wire("where")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.StewardRuleCasesStewardRulesWhereItem> Where { get; init; }
+    [global::Xynolog.Serialization.Wire("where")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.StewardRuleCasesStewardRulePart> Where { get; init; }
     [global::Xynolog.Serialization.Wire("holds")] public required global::Xynolog.Tests.StewardRuleCasesStewardRulesHolds Holds { get; init; }
     [global::Xynolog.Serialization.Wire("make")] public required global::Xynolog.Tests.StewardRuleCasesStewardRulesMake Make { get; init; }
     [global::Xynolog.Serialization.Wire("for")] public required global::Xynolog.Tests.StewardRuleCasesStewardRulesFor For { get; init; }
@@ -114,6 +119,7 @@ public sealed record StewardRuleCasesCasesItem
 public sealed record StewardRuleCasesTable
 {
     [global::Xynolog.Serialization.Wire("$comment")] public required string Comment { get; init; }
+    [global::Xynolog.Serialization.Wire("definitions")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.StewardRuleCasesStewardRulesDefinitionsItem> Definitions { get; init; }
     [global::Xynolog.Serialization.Wire("rules")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.StewardRuleCasesStewardRulesRulesItem> Rules { get; init; }
     [global::Xynolog.Serialization.Wire("cases")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.StewardRuleCasesCasesItem> Cases { get; init; }
 }

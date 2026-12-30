@@ -21,15 +21,117 @@ type numbered = {
 let rows : row list =
   [
     {
-      function_ = "archivist_layout_stack_inference";
+      function_ = "archivist_derived_files_view_path";
+      table = "archivist/derived.json";
+      json =
+        Xynolog.Service_tables.Archivist_derived.t_json
+          Xynolog.Service_tables.Archivist_derived.table;
+      place = [ "files"; "view"; "path" ];
+      filled =
+        Xynolog.Service_texts.archivist_derived_files_view_path ~shard:"{shard}"
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ = "archivist_derived_files_storage_uri_path";
+      table = "archivist/derived.json";
+      json =
+        Xynolog.Service_tables.Archivist_derived.t_json
+          Xynolog.Service_tables.Archivist_derived.table;
+      place = [ "files"; "storageUri"; "path" ];
+      filled =
+        Xynolog.Service_texts.archivist_derived_files_storage_uri_path
+          ~shard:"{shard}" ~uri_hash:"{uriHash}";
+    };
+    {
+      function_ = "archivist_layout_files_inference_path";
       table = "archivist/layout.json";
       json =
         Xynolog.Service_tables.Archivist_layout.t_json
           Xynolog.Service_tables.Archivist_layout.table;
-      place = [ "stack"; "inference" ];
+      place = [ "files"; "inference"; "path" ];
       filled =
-        Xynolog.Service_texts.archivist_layout_stack_inference
+        Xynolog.Service_texts.archivist_layout_files_inference_path
           ~inference_name:"{inferenceName}";
+    };
+    {
+      function_ = "archivist_layout_files_resource_events_path";
+      table = "archivist/layout.json";
+      json =
+        Xynolog.Service_tables.Archivist_layout.t_json
+          Xynolog.Service_tables.Archivist_layout.table;
+      place = [ "files"; "resourceEvents"; "path" ];
+      filled =
+        Xynolog.Service_texts.archivist_layout_files_resource_events_path
+          ~shard:"{shard}" ~resource_id:"{resourceId}" ~event_file:"{eventFile}";
+    };
+    {
+      function_ = "archivist_layout_files_vocabulary_events_path";
+      table = "archivist/layout.json";
+      json =
+        Xynolog.Service_tables.Archivist_layout.t_json
+          Xynolog.Service_tables.Archivist_layout.table;
+      place = [ "files"; "vocabularyEvents"; "path" ];
+      filled =
+        Xynolog.Service_texts.archivist_layout_files_vocabulary_events_path
+          ~event_file:"{eventFile}";
+    };
+    {
+      function_ = "archivist_layout_files_principal_events_path";
+      table = "archivist/layout.json";
+      json =
+        Xynolog.Service_tables.Archivist_layout.t_json
+          Xynolog.Service_tables.Archivist_layout.table;
+      place = [ "files"; "principalEvents"; "path" ];
+      filled =
+        Xynolog.Service_texts.archivist_layout_files_principal_events_path
+          ~shard:"{shard}" ~did_hash:"{didHash}" ~event_file:"{eventFile}";
+    };
+    {
+      function_ = "archivist_layout_files_conversation_events_path";
+      table = "archivist/layout.json";
+      json =
+        Xynolog.Service_tables.Archivist_layout.t_json
+          Xynolog.Service_tables.Archivist_layout.table;
+      place = [ "files"; "conversationEvents"; "path" ];
+      filled =
+        Xynolog.Service_texts.archivist_layout_files_conversation_events_path
+          ~shard:"{shard}" ~conversation_id:"{conversationId}"
+          ~event_file:"{eventFile}";
+    };
+    {
+      function_ = "archivist_layout_files_message_path";
+      table = "archivist/layout.json";
+      json =
+        Xynolog.Service_tables.Archivist_layout.t_json
+          Xynolog.Service_tables.Archivist_layout.table;
+      place = [ "files"; "message"; "path" ];
+      filled =
+        Xynolog.Service_texts.archivist_layout_files_message_path
+          ~shard:"{shard}" ~conversation_id:"{conversationId}"
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ = "archivist_layout_files_given_text_path";
+      table = "archivist/layout.json";
+      json =
+        Xynolog.Service_tables.Archivist_layout.t_json
+          Xynolog.Service_tables.Archivist_layout.table;
+      place = [ "files"; "givenText"; "path" ];
+      filled =
+        Xynolog.Service_texts.archivist_layout_files_given_text_path
+          ~content_checksum:"{contentChecksum}";
+    };
+    {
+      function_ = "archivist_layout_files_anchored_text_path";
+      table = "archivist/layout.json";
+      json =
+        Xynolog.Service_tables.Archivist_layout.t_json
+          Xynolog.Service_tables.Archivist_layout.table;
+      place = [ "files"; "anchoredText"; "path" ];
+      filled =
+        Xynolog.Service_texts.archivist_layout_files_anchored_text_path
+          ~shard:"{shard}" ~resource_id:"{resourceId}"
+          ~content_checksum:"{contentChecksum}";
     };
     {
       function_ = "archivist_layout_streams_resource_name";
@@ -43,14 +145,14 @@ let rows : row list =
           ~resource_id:"{resourceId}";
     };
     {
-      function_ = "archivist_layout_streams_resource_path";
+      function_ = "archivist_layout_streams_resource_directory";
       table = "archivist/layout.json";
       json =
         Xynolog.Service_tables.Archivist_layout.t_json
           Xynolog.Service_tables.Archivist_layout.table;
-      place = [ "streams"; "resource"; "path" ];
+      place = [ "streams"; "resource"; "directory" ];
       filled =
-        Xynolog.Service_texts.archivist_layout_streams_resource_path
+        Xynolog.Service_texts.archivist_layout_streams_resource_directory
           ~shard:"{shard}" ~resource_id:"{resourceId}";
     };
     {
@@ -65,14 +167,14 @@ let rows : row list =
           ~principal_did:"{principalDid}";
     };
     {
-      function_ = "archivist_layout_streams_principal_path";
+      function_ = "archivist_layout_streams_principal_directory";
       table = "archivist/layout.json";
       json =
         Xynolog.Service_tables.Archivist_layout.t_json
           Xynolog.Service_tables.Archivist_layout.table;
-      place = [ "streams"; "principal"; "path" ];
+      place = [ "streams"; "principal"; "directory" ];
       filled =
-        Xynolog.Service_texts.archivist_layout_streams_principal_path
+        Xynolog.Service_texts.archivist_layout_streams_principal_directory
           ~shard:"{shard}" ~did_hash:"{didHash}";
     };
     {
@@ -87,72 +189,15 @@ let rows : row list =
           ~conversation_id:"{conversationId}";
     };
     {
-      function_ = "archivist_layout_streams_conversation_path";
+      function_ = "archivist_layout_streams_conversation_directory";
       table = "archivist/layout.json";
       json =
         Xynolog.Service_tables.Archivist_layout.t_json
           Xynolog.Service_tables.Archivist_layout.table;
-      place = [ "streams"; "conversation"; "path" ];
+      place = [ "streams"; "conversation"; "directory" ];
       filled =
-        Xynolog.Service_texts.archivist_layout_streams_conversation_path
+        Xynolog.Service_texts.archivist_layout_streams_conversation_directory
           ~shard:"{shard}" ~conversation_id:"{conversationId}";
-    };
-    {
-      function_ = "archivist_layout_chosen_files_message_path";
-      table = "archivist/layout.json";
-      json =
-        Xynolog.Service_tables.Archivist_layout.t_json
-          Xynolog.Service_tables.Archivist_layout.table;
-      place = [ "chosenFiles"; "message"; "path" ];
-      filled =
-        Xynolog.Service_texts.archivist_layout_chosen_files_message_path
-          ~shard:"{shard}" ~conversation_id:"{conversationId}"
-          ~resource_id:"{resourceId}";
-    };
-    {
-      function_ = "archivist_layout_chosen_files_given_text_path";
-      table = "archivist/layout.json";
-      json =
-        Xynolog.Service_tables.Archivist_layout.t_json
-          Xynolog.Service_tables.Archivist_layout.table;
-      place = [ "chosenFiles"; "givenText"; "path" ];
-      filled =
-        Xynolog.Service_texts.archivist_layout_chosen_files_given_text_path
-          ~content_checksum:"{contentChecksum}";
-    };
-    {
-      function_ = "archivist_layout_chosen_files_anchored_text_path";
-      table = "archivist/layout.json";
-      json =
-        Xynolog.Service_tables.Archivist_layout.t_json
-          Xynolog.Service_tables.Archivist_layout.table;
-      place = [ "chosenFiles"; "anchoredText"; "path" ];
-      filled =
-        Xynolog.Service_texts.archivist_layout_chosen_files_anchored_text_path
-          ~shard:"{shard}" ~resource_id:"{resourceId}"
-          ~content_checksum:"{contentChecksum}";
-    };
-    {
-      function_ = "archivist_layout_view_path";
-      table = "archivist/layout.json";
-      json =
-        Xynolog.Service_tables.Archivist_layout.t_json
-          Xynolog.Service_tables.Archivist_layout.table;
-      place = [ "view"; "path" ];
-      filled =
-        Xynolog.Service_texts.archivist_layout_view_path ~shard:"{shard}"
-          ~resource_id:"{resourceId}";
-    };
-    {
-      function_ = "archivist_layout_storage_uri_index_path";
-      table = "archivist/layout.json";
-      json =
-        Xynolog.Service_tables.Archivist_layout.t_json
-          Xynolog.Service_tables.Archivist_layout.table;
-      place = [ "storageUriIndex"; "path" ];
-      filled =
-        Xynolog.Service_texts.archivist_layout_storage_uri_index_path
-          ~shard:"{shard}" ~uri_hash:"{uriHash}";
     };
     {
       function_ = "archivist_messages_boot_no_project_file";

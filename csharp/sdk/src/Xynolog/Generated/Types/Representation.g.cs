@@ -13,7 +13,7 @@ public sealed record Representation
     [global::Xynolog.Serialization.Wire("storageUri")] public string? StorageUri { get; init; }
     [global::Xynolog.Serialization.Wire("filename")] public string? Filename { get; init; }
     [global::Xynolog.Serialization.Wire("byteSize")] public long? ByteSize { get; init; }
-    [global::Xynolog.Serialization.Wire("checksum")] public string? Checksum { get; init; }
+    [global::Xynolog.Serialization.Wire("checksum")] public required string Checksum { get; init; }
     [global::Xynolog.Serialization.Wire("encoding")] public string? Encoding { get; init; }
     [global::Xynolog.Serialization.Wire("language")] public string? Language { get; init; }
     [global::Xynolog.Serialization.Wire("width")] public long? Width { get; init; }

@@ -8,8 +8,8 @@
 
 import { describe, it, expect } from 'vitest';
 import {
+  archivistDerivedFilesViewPath,
   archivistLayoutEventFileName,
-  archivistLayoutViewPath,
   archivistMessagesRefusalsUnassignedJob,
   gatewayMessagesMessagesNotFound,
 } from '../service-texts';
@@ -52,7 +52,7 @@ describe('service texts', () => {
 
   it("fills a path, and writes an event file's number in its digits", () => {
     expect(
-      archivistLayoutViewPath({
+      archivistDerivedFilesViewPath({
         shard: '2b/bb',
         resourceId: 'res-1',
       }),

@@ -1550,8 +1550,8 @@ let gateway_openapi =
    for frame:entity-type-added domain event, in the vocabulary's stream: no \
    resourceId, and its fan-out is global to the \
    KB.\",\"type\":\"object\",\"properties\":{\"entityType\":{\"type\":\"string\"}},\"required\":[\"entityType\"]},\"EntityTypesProjection\":{\"description\":\"The \
-   knowledge base's entity-type vocabulary: the file \
-   `projections/entitytypes.json` under the state directory, the sum of the \
+   knowledge base's entity-type vocabulary: `entityTypes` of \
+   definitions/tables/archivist/derived.ml, the sum of the \
    `frame:entity-type-added` events. Written as JSON indented by two \
    spaces.\",\"type\":\"object\",\"properties\":{\"entityTypes\":{\"description\":\"Every \
    entity type added, each once, \
@@ -3337,10 +3337,10 @@ let gateway_openapi =
    issuer's verified `name` claim said, recorded once per change in that \
    principal's own stream. The event's `userId` is the principal's DID; this \
    payload is the fact about it. Provenance never reads it: every artifact \
-   joins on the DID alone, and this is projected into profiles.json for \
-   readers to resolve against. Two lines for one DID mean the name changed, \
-   and the timestamps say when \226\128\148 which is why no artifact ever had \
-   to freeze a \
+   joins on the DID alone, and this is projected into `profiles` of \
+   definitions/tables/archivist/derived.ml for readers to resolve against. Two \
+   lines for one DID mean the name changed, and the timestamps say when \
+   \226\128\148 which is why no artifact ever had to freeze a \
    copy.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
    display name as of this event: the issuer's verified `name` \
    claim.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"Profile\":{\"description\":\"What \
@@ -3351,8 +3351,8 @@ let gateway_openapi =
    it.\",\"type\":\"string\"},\"since\":{\"description\":\"The timestamp of \
    the event that gave \
    it.\",\"type\":\"string\"}},\"required\":[\"name\",\"since\"],\"additionalProperties\":false},\"ProfilesProjection\":{\"description\":\"What \
-   the principals of a knowledge base are called: the file \
-   `projections/profiles.json` under the state directory, the sum of the \
+   the principals of a knowledge base are called: `profiles` of \
+   definitions/tables/archivist/derived.ml, the sum of the \
    `principal:profiled` events. The Archivist writes it, and reads it to name \
    the principals a reply mentions. Written as JSON indented by two \
    spaces.\",\"type\":\"object\",\"properties\":{\"profiles\":{\"description\":\"Each \
@@ -3422,9 +3422,9 @@ let gateway_openapi =
    bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
    of the payload in \
    bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
-   SHA-256 of the bytes, as 64 lower-case hexadecimal digits with nothing \
-   before them. Whatever compares the checksums of two representations \
-   compares this \
+   SHA-256 of the bytes, as the Archivist computes it: 64 lower-case \
+   hexadecimal digits with nothing before them. Whatever compares the \
+   checksums of two representations compares this \
    text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
    encoding if \
    applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP \
@@ -3459,7 +3459,7 @@ let gateway_openapi =
    display are a new rendition, so the display carries what they were made \
    with, or nothing where nothing was stated. A rendition read from the graph, \
    as a search's may be, does not carry \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\",\"checksum\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
    for yield:representation-added domain \
    event\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/components/schemas/Representation\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
    job an anchored text was added for, as its upload cited it. Absent where it \
@@ -3734,12 +3734,12 @@ let gateway_openapi =
    with.\",\"type\":\"string\"},\"archiveOriginal\":{\"description\":\"With \
    `cloneToken`: 'true' archives the source once the clone \
    exists.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"]},\"ResourceView\":{\"description\":\"A \
-   resource's materialized view: the file the Archivist writes at \
-   `resources/<ab>/<cd>/<resourceId>.json` under the knowledge base's state \
-   directory, and every reader of that file reads. It is what the resource's \
-   events add up to, and is rebuilt from the event log whenever it is missing. \
-   Written as JSON indented by two spaces, by writing a sibling temporary file \
-   and renaming it onto the path, so a reader sees a whole document or \
+   resource's materialized view: `view` of \
+   definitions/tables/archivist/derived.ml, which the Archivist writes and \
+   every reader of that file reads. It is what the resource's events add up \
+   to, and is rebuilt from the event log whenever it is missing. Written as \
+   JSON indented by two spaces, by writing a sibling temporary file and \
+   renaming it onto the path, so a reader sees a whole document or \
    none.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"annotations\":{\"$ref\":\"#/components/schemas/ResourceAnnotations\"},\"lastSequence\":{\"description\":\"The \
    sequence number of the last event applied. A graph read that follows a \
    write waits for the graph projection to reach \
@@ -3854,12 +3854,10 @@ let gateway_openapi =
    whole.\"},\"purpose\":{\"$ref\":\"#/components/schemas/BodyPurpose\",\"description\":\"Why \
    this body is \
    included\"}},\"required\":[\"type\",\"source\"]},\"StatusResponse\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"version\":{\"type\":\"string\"},\"features\":{\"type\":\"object\",\"properties\":{\"semanticContent\":{\"type\":\"string\"},\"collaboration\":{\"type\":\"string\"}},\"required\":[\"semanticContent\",\"collaboration\"]},\"message\":{\"type\":\"string\"},\"authenticatedAs\":{\"type\":\"string\"}},\"required\":[\"status\",\"version\",\"features\",\"message\"]},\"StorageUriEntry\":{\"description\":\"One \
-   entry of the storage-uri index: the file \
-   `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, \
-   where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It \
-   answers which resource holds the file at a place in the working tree, as \
-   its display or as another of its representations. Written as JSON indented \
-   by two spaces, `uri` \
+   entry of the storage-uri index: `storageUri` of \
+   definitions/tables/archivist/derived.ml. It answers which resource holds \
+   the file at a place in the working tree, as its display or as another of \
+   its representations. Written as JSON indented by two spaces, `uri` \
    first.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"The \
    one URI of a path in the working tree: `file://` and the path from the \
    knowledge base's root, with no `/` before it and no empty or `.` part, \
@@ -3908,9 +3906,9 @@ let gateway_openapi =
    for frame:tag-schema-added domain event, in the vocabulary's stream: no \
    resourceId, and its fan-out is global to the \
    KB.\",\"type\":\"object\",\"properties\":{\"schema\":{\"$ref\":\"#/components/schemas/TagSchema\"}},\"required\":[\"schema\"]},\"TagSchemasProjection\":{\"description\":\"The \
-   knowledge base's tag schemas: the file `projections/tagschemas.json` under \
-   the state directory, the sum of the `frame:tag-schema-added` events. \
-   Written as JSON indented by two \
+   knowledge base's tag schemas: `tagSchemas` of \
+   definitions/tables/archivist/derived.ml, the sum of the \
+   `frame:tag-schema-added` events. Written as JSON indented by two \
    spaces.\",\"type\":\"object\",\"properties\":{\"tagSchemas\":{\"description\":\"Every \
    tag schema added, sorted by `id`. A schema added again under an `id` \
    replaces the one \
@@ -5152,9 +5150,9 @@ let archivist_openapi =
    bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
    of the payload in \
    bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
-   SHA-256 of the bytes, as 64 lower-case hexadecimal digits with nothing \
-   before them. Whatever compares the checksums of two representations \
-   compares this \
+   SHA-256 of the bytes, as the Archivist computes it: 64 lower-case \
+   hexadecimal digits with nothing before them. Whatever compares the \
+   checksums of two representations compares this \
    text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
    encoding if \
    applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP \
@@ -5189,7 +5187,7 @@ let archivist_openapi =
    display are a new rendition, so the display carries what they were made \
    with, or nothing where nothing was stated. A rendition read from the graph, \
    as a search's may be, does not carry \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationFields\":{\"description\":\"What \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\",\"checksum\"],\"additionalProperties\":true},\"RepresentationFields\":{\"description\":\"What \
    an upload states of a file it adds to a resource beside its \
    display.\",\"type\":\"object\",\"properties\":{\"format\":{\"description\":\"Media \
    type of the file (e.g. application/pdf, image/png): one the media-type \
@@ -6420,7 +6418,21 @@ let service_schemas =
    file of the service's own disk, never of the knowledge base: a service that \
    finds none starts each log as it starts one with no cursor, so losing it \
    costs time and never \
-   correctness.\",\"type\":\"string\",\"minLength\":1},\"DerivedTextMediaType\":{\"description\":\"A \
+   correctness.\",\"type\":\"string\",\"minLength\":1},\"DerivedFile\":{\"description\":\"One \
+   kind of file the Archivist makes of the record and can make again, as \
+   definitions/tables/archivist/derived.ml lists them. Each is JSON indented \
+   by two \
+   spaces.\",\"type\":\"object\",\"properties\":{\"what\":{\"description\":\"What \
+   a file of the kind is, in \
+   prose.\",\"type\":\"string\",\"pattern\":\"\\\\S\"},\"path\":{\"description\":\"Its \
+   whole path from the state directory, `/`-separated. What fills each part in \
+   braces is in the table's \
+   `holes`.\",\"type\":\"string\",\"minLength\":1},\"shardedBy\":{\"description\":\"The \
+   key whose shard is in the path: a resource's id, or a storage-uri entry's \
+   `uri`. Absent where the path has no \
+   shard.\",\"type\":\"string\",\"enum\":[\"resourceId\",\"uri\"]},\"schema\":{\"$ref\":\"#/definitions/JsonSchema\",\"description\":\"The \
+   schema its value \
+   is.\"}},\"required\":[\"what\",\"path\",\"schema\"],\"additionalProperties\":false},\"DerivedTextMediaType\":{\"description\":\"A \
    media type whose text is derived: not its bytes decoded, but read from them \
    and added to the resource as an anchored text. Each type whose `textSource` \
    in definitions/tables/media_types/registry.ml is `derived`, and no \
@@ -6526,8 +6538,8 @@ let service_schemas =
    for frame:entity-type-added domain event, in the vocabulary's stream: no \
    resourceId, and its fan-out is global to the \
    KB.\",\"type\":\"object\",\"properties\":{\"entityType\":{\"type\":\"string\"}},\"required\":[\"entityType\"]},\"EntityTypesProjection\":{\"description\":\"The \
-   knowledge base's entity-type vocabulary: the file \
-   `projections/entitytypes.json` under the state directory, the sum of the \
+   knowledge base's entity-type vocabulary: `entityTypes` of \
+   definitions/tables/archivist/derived.ml, the sum of the \
    `frame:entity-type-added` events. Written as JSON indented by two \
    spaces.\",\"type\":\"object\",\"properties\":{\"entityTypes\":{\"description\":\"Every \
    entity type added, each once, \
@@ -7855,10 +7867,15 @@ let service_schemas =
    a `yield` job yields. `resource`: a new resource, made from a gathered \
    context. `anchored-text`: the text of a resource that is there, with the \
    place of each word, which is added to \
-   it.\",\"type\":\"string\",\"enum\":[\"resource\",\"anchored-text\"]},\"KbDescription\":{\"description\":\"What \
-   a knowledge base says about itself, answered by the Archivist from its \
-   committed project file and the working tree it holds. The only source \
-   clients use for a knowledge base's name and \
+   it.\",\"type\":\"string\",\"enum\":[\"resource\",\"anchored-text\"]},\"JsonSchema\":{\"$comment\":\"A \
+   JSON Schema, written as Protocol writes its own. A table member that holds \
+   one names this file, and the compiler reads the member as a schema, \
+   resolving the $refs it holds; validating a table admits any value here, and \
+   reading it as a schema refuses what is \
+   none.\"},\"KbDescription\":{\"description\":\"What a knowledge base says \
+   about itself, answered by the Archivist from its committed project file and \
+   the working tree it holds. The only source clients use for a knowledge \
+   base's name and \
    domain.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
    committed project.name, or the knowledge base directory's name when it \
    commits no project \
@@ -7926,7 +7943,36 @@ let service_schemas =
    an entry is looked up by its endpoint, and its did is what an answer is \
    verified against; nothing selects by did. Its `label` and `lastRead` are \
    written only from an answer that carried its \
-   did.\",\"allOf\":[{\"$ref\":\"#/definitions/KbTarget\"},{\"$ref\":\"#/definitions/NewKnowledgeBase\"}]},\"KnowledgeGraph\":{\"description\":\"Knowledge \
+   did.\",\"allOf\":[{\"$ref\":\"#/definitions/KbTarget\"},{\"$ref\":\"#/definitions/NewKnowledgeBase\"}]},\"KnowledgeBaseFile\":{\"description\":\"One \
+   kind of file in a knowledge base's folder, as `files` in \
+   definitions/tables/archivist/layout.ml lists them: where a file of the kind \
+   is, what it holds, who writes it, and whether it may \
+   change.\",\"type\":\"object\",\"properties\":{\"what\":{\"description\":\"What \
+   a file of the kind is, in \
+   prose.\",\"type\":\"string\",\"pattern\":\"\\\\S\"},\"path\":{\"description\":\"Its \
+   whole path from the root of the working tree, `/`-separated. What fills \
+   each part in braces is in the table's \
+   `holes`.\",\"type\":\"string\",\"minLength\":1},\"shardedBy\":{\"description\":\"The \
+   key whose shard is in the path: the id of the resource or of the \
+   conversation it is filed by, or a principal's DID. Absent where the path \
+   has no \
+   shard.\",\"type\":\"string\",\"enum\":[\"resourceId\",\"conversationId\",\"principalDid\"]},\"encoding\":{\"description\":\"How \
+   its bytes are read. `yaml` and `json`: one value. `jsonLines`: one value to \
+   a line, compact JSON, each line ended by a single newline. `text`: UTF-8. \
+   `bytes`: as the event that records the file says, by its media \
+   type.\",\"type\":\"string\",\"enum\":[\"yaml\",\"json\",\"jsonLines\",\"text\",\"bytes\"]},\"schema\":{\"$ref\":\"#/definitions/JsonSchema\",\"description\":\"The \
+   schema its value is, or each line's. Absent where it holds no value: where \
+   it is `text` or `bytes`.\"},\"writtenBy\":{\"description\":\"`archivist`: \
+   the Archivist, and nobody else. `person`: a person, by hand or with a tool \
+   of \
+   theirs.\",\"type\":\"string\",\"enum\":[\"archivist\",\"person\"]},\"change\":{\"description\":\"Whether \
+   a file that is there may change. `appended`: it grows, and what is in it \
+   stays. `writtenOver`: a later one takes its place. `never`: what is \
+   recorded of it is so for good, and other bytes in its place are a crash's \
+   or a \
+   hand's.\",\"type\":\"string\",\"enum\":[\"appended\",\"writtenOver\",\"never\"]},\"required\":{\"description\":\"Whether \
+   a folder without one is no knowledge \
+   base's.\",\"type\":\"boolean\"}},\"required\":[\"what\",\"path\",\"encoding\",\"writtenBy\",\"change\",\"required\"],\"additionalProperties\":false},\"KnowledgeGraph\":{\"description\":\"Knowledge \
    graph gathered for an LLM context \226\128\148 a shared backbone in which \
    resources AND annotations are typed nodes, connected by typed (optionally \
    bidirectional) edges. The flat views the matcher and generation read, \
@@ -8449,7 +8495,15 @@ let service_schemas =
    OCR.\"},\"unreadPages\":{\"description\":\"1-indexed pages this extraction \
    could not read \226\128\148 present only for partially covered documents \
    (class \
-   C).\",\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}},\"required\":[\"text\",\"lines\",\"method\"],\"additionalProperties\":false},\"PdfClass\":{\"description\":\"The \
+   C).\",\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}},\"required\":[\"text\",\"lines\",\"method\"],\"additionalProperties\":false},\"PathHole\":{\"description\":\"A \
+   part of a path that a table writes in braces, by its name, and what fills \
+   it.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Its \
+   name, as it is in the \
+   braces.\",\"type\":\"string\",\"pattern\":\"^[a-z][A-Za-z]*$\"},\"what\":{\"description\":\"What \
+   fills it, in \
+   prose.\",\"type\":\"string\",\"pattern\":\"\\\\S\"},\"schema\":{\"$ref\":\"#/definitions/JsonSchema\",\"description\":\"The \
+   schema of the text that fills \
+   it.\"}},\"required\":[\"name\",\"what\",\"schema\"],\"additionalProperties\":false},\"PdfClass\":{\"description\":\"The \
    class a PDF is sorted into, which decides how its text is read. \
    definitions/tables/worker/extraction_cases.ml states what each class \
    is.\",\"type\":\"string\",\"enum\":[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\"]},\"PdfTextItem\":{\"description\":\"One \
@@ -8497,10 +8551,10 @@ let service_schemas =
    issuer's verified `name` claim said, recorded once per change in that \
    principal's own stream. The event's `userId` is the principal's DID; this \
    payload is the fact about it. Provenance never reads it: every artifact \
-   joins on the DID alone, and this is projected into profiles.json for \
-   readers to resolve against. Two lines for one DID mean the name changed, \
-   and the timestamps say when \226\128\148 which is why no artifact ever had \
-   to freeze a \
+   joins on the DID alone, and this is projected into `profiles` of \
+   definitions/tables/archivist/derived.ml for readers to resolve against. Two \
+   lines for one DID mean the name changed, and the timestamps say when \
+   \226\128\148 which is why no artifact ever had to freeze a \
    copy.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
    display name as of this event: the issuer's verified `name` \
    claim.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"Profile\":{\"description\":\"What \
@@ -8511,8 +8565,8 @@ let service_schemas =
    it.\",\"type\":\"string\"},\"since\":{\"description\":\"The timestamp of \
    the event that gave \
    it.\",\"type\":\"string\"}},\"required\":[\"name\",\"since\"],\"additionalProperties\":false},\"ProfilesProjection\":{\"description\":\"What \
-   the principals of a knowledge base are called: the file \
-   `projections/profiles.json` under the state directory, the sum of the \
+   the principals of a knowledge base are called: `profiles` of \
+   definitions/tables/archivist/derived.ml, the sum of the \
    `principal:profiled` events. The Archivist writes it, and reads it to name \
    the principals a reply mentions. Written as JSON indented by two \
    spaces.\",\"type\":\"object\",\"properties\":{\"profiles\":{\"description\":\"Each \
@@ -8592,9 +8646,9 @@ let service_schemas =
    bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
    of the payload in \
    bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
-   SHA-256 of the bytes, as 64 lower-case hexadecimal digits with nothing \
-   before them. Whatever compares the checksums of two representations \
-   compares this \
+   SHA-256 of the bytes, as the Archivist computes it: 64 lower-case \
+   hexadecimal digits with nothing before them. Whatever compares the \
+   checksums of two representations compares this \
    text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
    encoding if \
    applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP \
@@ -8629,7 +8683,7 @@ let service_schemas =
    display are a new rendition, so the display carries what they were made \
    with, or nothing where nothing was stated. A rendition read from the graph, \
    as a search's may be, does not carry \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\",\"checksum\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
    for yield:representation-added domain \
    event\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/definitions/Representation\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
    job an anchored text was added for, as its upload cited it. Absent where it \
@@ -8904,12 +8958,12 @@ let service_schemas =
    with.\",\"type\":\"string\"},\"archiveOriginal\":{\"description\":\"With \
    `cloneToken`: 'true' archives the source once the clone \
    exists.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"]},\"ResourceView\":{\"description\":\"A \
-   resource's materialized view: the file the Archivist writes at \
-   `resources/<ab>/<cd>/<resourceId>.json` under the knowledge base's state \
-   directory, and every reader of that file reads. It is what the resource's \
-   events add up to, and is rebuilt from the event log whenever it is missing. \
-   Written as JSON indented by two spaces, by writing a sibling temporary file \
-   and renaming it onto the path, so a reader sees a whole document or \
+   resource's materialized view: `view` of \
+   definitions/tables/archivist/derived.ml, which the Archivist writes and \
+   every reader of that file reads. It is what the resource's events add up \
+   to, and is rebuilt from the event log whenever it is missing. Written as \
+   JSON indented by two spaces, by writing a sibling temporary file and \
+   renaming it onto the path, so a reader sees a whole document or \
    none.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/definitions/ResourceDescriptor\"},\"annotations\":{\"$ref\":\"#/definitions/ResourceAnnotations\"},\"lastSequence\":{\"description\":\"The \
    sequence number of the last event applied. A graph read that follows a \
    write waits for the graph projection to reach \
@@ -9112,12 +9166,10 @@ let service_schemas =
    whole.\"},\"purpose\":{\"$ref\":\"#/definitions/BodyPurpose\",\"description\":\"Why \
    this body is \
    included\"}},\"required\":[\"type\",\"source\"]},\"StatusResponse\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"version\":{\"type\":\"string\"},\"features\":{\"type\":\"object\",\"properties\":{\"semanticContent\":{\"type\":\"string\"},\"collaboration\":{\"type\":\"string\"}},\"required\":[\"semanticContent\",\"collaboration\"]},\"message\":{\"type\":\"string\"},\"authenticatedAs\":{\"type\":\"string\"}},\"required\":[\"status\",\"version\",\"features\",\"message\"]},\"StorageUriEntry\":{\"description\":\"One \
-   entry of the storage-uri index: the file \
-   `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, \
-   where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It \
-   answers which resource holds the file at a place in the working tree, as \
-   its display or as another of its representations. Written as JSON indented \
-   by two spaces, `uri` \
+   entry of the storage-uri index: `storageUri` of \
+   definitions/tables/archivist/derived.ml. It answers which resource holds \
+   the file at a place in the working tree, as its display or as another of \
+   its representations. Written as JSON indented by two spaces, `uri` \
    first.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"The \
    one URI of a path in the working tree: `file://` and the path from the \
    knowledge base's root, with no `/` before it and no empty or `.` part, \
@@ -9166,9 +9218,9 @@ let service_schemas =
    for frame:tag-schema-added domain event, in the vocabulary's stream: no \
    resourceId, and its fan-out is global to the \
    KB.\",\"type\":\"object\",\"properties\":{\"schema\":{\"$ref\":\"#/definitions/TagSchema\"}},\"required\":[\"schema\"]},\"TagSchemasProjection\":{\"description\":\"The \
-   knowledge base's tag schemas: the file `projections/tagschemas.json` under \
-   the state directory, the sum of the `frame:tag-schema-added` events. \
-   Written as JSON indented by two \
+   knowledge base's tag schemas: `tagSchemas` of \
+   definitions/tables/archivist/derived.ml, the sum of the \
+   `frame:tag-schema-added` events. Written as JSON indented by two \
    spaces.\",\"type\":\"object\",\"properties\":{\"tagSchemas\":{\"description\":\"Every \
    tag schema added, sorted by `id`. A schema added again under an `id` \
    replaces the one \

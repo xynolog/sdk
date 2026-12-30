@@ -1608,6 +1608,424 @@ extension ProtocolData {
       try c.encode(self.given, as: "given")
     }
   }
+  /// `view` of the model `archivist_event_rule_cases`.
+  public struct ArchivistEventRuleCasesView: Codable, Sendable, Hashable {
+    public let view: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["view"], in: "ProtocolData.ArchivistEventRuleCasesView")
+      self.view = try c.value("view")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.view, as: "view")
+    }
+  }
+  /// `vocabulary` of the model `archivist_event_rule_cases`.
+  public struct ArchivistEventRuleCasesVocabulary: Codable, Sendable, Hashable {
+    public let entityTypes: JSONValue
+    public let tagSchemas: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["entityTypes", "tagSchemas"], in: "ProtocolData.ArchivistEventRuleCasesVocabulary")
+      self.entityTypes = try c.value("entityTypes")
+      self.tagSchemas = try c.value("tagSchemas")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.entityTypes, as: "entityTypes")
+      try c.encode(self.tagSchemas, as: "tagSchemas")
+    }
+  }
+  /// `conversation` of the model `archivist_event_rule_cases`.
+  public struct ArchivistEventRuleCasesConversation: Codable, Sendable, Hashable {
+    public let conversation: JSONValue
+    public let runs: [JSONValue]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["conversation", "runs"], in: "ProtocolData.ArchivistEventRuleCasesConversation")
+      self.conversation = try c.value("conversation")
+      self.runs = try c.value("runs")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.conversation, as: "conversation")
+      try c.encode(self.runs, as: "runs")
+    }
+  }
+  /// `misfit` of the model `archivist_event_rule_cases`.
+  public struct ArchivistEventRuleCasesMisfit: Codable, Sendable, Hashable {
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["doesNotFit"], in: "ProtocolData.ArchivistEventRuleCasesMisfit")
+      try c.fixed("doesNotFit", true)
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(true, as: "doesNotFit")
+    }
+  }
+  /// `comes_to` of the model `archivist_event_rule_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum ArchivistEventRuleCasesComesTo: Codable, Sendable, Hashable {
+    case view(ArchivistEventRuleCasesView)
+    case vocabulary(ArchivistEventRuleCasesVocabulary)
+    case conversation(ArchivistEventRuleCasesConversation)
+    case misfit(ArchivistEventRuleCasesMisfit)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(kind: .object, required: ["view"], allowed: ["view"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["entityTypes", "tagSchemas"],
+          allowed: ["entityTypes", "tagSchemas"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["conversation", "runs"], allowed: ["conversation", "runs"],
+          fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["doesNotFit"], allowed: ["doesNotFit"],
+          fixed: [.init(property: "doesNotFit", values: [.boolean(true)])], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.ArchivistEventRuleCasesComesTo", members: Self.members,
+        variants: [
+          ("view", { decoder in try Self.view(ArchivistEventRuleCasesView(from: decoder)) }),
+          (
+            "vocabulary",
+            { decoder in try Self.vocabulary(ArchivistEventRuleCasesVocabulary(from: decoder)) }
+          ),
+          (
+            "conversation",
+            { decoder in try Self.conversation(ArchivistEventRuleCasesConversation(from: decoder)) }
+          ),
+          ("misfit", { decoder in try Self.misfit(ArchivistEventRuleCasesMisfit(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .view(let value): try value.encode(to: encoder)
+      case .vocabulary(let value): try value.encode(to: encoder)
+      case .conversation(let value): try value.encode(to: encoder)
+      case .misfit(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `cases_item` of the model `archivist_event_rule_cases`.
+  public struct ArchivistEventRuleCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let events: [JSONValue]
+    public let comesTo: ArchivistEventRuleCasesComesTo
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "events", "comesTo"], in: "ProtocolData.ArchivistEventRuleCasesCasesItem")
+      self.why = try c.value("why")
+      self.events = try c.value("events")
+      self.comesTo = try c.value("comesTo")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.events, as: "events")
+      try c.encode(self.comesTo, as: "comesTo")
+    }
+  }
+  /// The table, as its schema's model `archivist_event_rule_cases` states it.
+  public struct ArchivistEventRuleCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [ArchivistEventRuleCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.ArchivistEventRuleCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
+  /// `content_item` of the model `archivist_example_cases`.
+  public struct ArchivistExampleCasesContentItem: Codable, Sendable, Hashable {
+    public let path: String
+    public let text: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["path", "text"], in: "ProtocolData.ArchivistExampleCasesContentItem")
+      self.path = try c.value("path")
+      self.text = try c.value("text")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.path, as: "path")
+      try c.encode(self.text, as: "text")
+    }
+  }
+  /// `files_item` of the model `archivist_example_cases`.
+  public struct ArchivistExampleCasesFilesItem: Codable, Sendable, Hashable {
+    public let path: String
+    public let text: String
+    public let value: JSONValue?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["path", "text", "value"], in: "ProtocolData.ArchivistExampleCasesFilesItem")
+      self.path = try c.value("path")
+      self.text = try c.value("text")
+      self.value = try c.ifPresent("value")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.path, as: "path")
+      try c.encode(self.text, as: "text")
+      try c.encodeIfPresent(self.value, as: "value")
+    }
+  }
+  /// `derived_item` of the model `archivist_example_cases`.
+  public struct ArchivistExampleCasesDerivedItem: Codable, Sendable, Hashable {
+    public let path: String
+    public let value: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["path", "value"], in: "ProtocolData.ArchivistExampleCasesDerivedItem")
+      self.path = try c.value("path")
+      self.value = try c.value("value")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.path, as: "path")
+      try c.encode(self.value, as: "value")
+    }
+  }
+  /// `conversations_item` of the model `archivist_example_cases`.
+  public struct ArchivistExampleCasesConversationsItem: Codable, Sendable, Hashable {
+    public let conversation: JSONValue
+    public let runs: [JSONValue]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["conversation", "runs"], in: "ProtocolData.ArchivistExampleCasesConversationsItem")
+      self.conversation = try c.value("conversation")
+      self.runs = try c.value("runs")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.conversation, as: "conversation")
+      try c.encode(self.runs, as: "runs")
+    }
+  }
+  /// `cases_item` of the model `archivist_example_cases`.
+  public struct ArchivistExampleCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let content: [ArchivistExampleCasesContentItem]
+    public let files: [ArchivistExampleCasesFilesItem]
+    public let derived: [ArchivistExampleCasesDerivedItem]
+    public let conversations: [ArchivistExampleCasesConversationsItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "content", "files", "derived", "conversations"],
+        in: "ProtocolData.ArchivistExampleCasesCasesItem")
+      self.why = try c.value("why")
+      self.content = try c.value("content")
+      self.files = try c.value("files")
+      self.derived = try c.value("derived")
+      self.conversations = try c.value("conversations")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.content, as: "content")
+      try c.encode(self.files, as: "files")
+      try c.encode(self.derived, as: "derived")
+      try c.encode(self.conversations, as: "conversations")
+    }
+  }
+  /// The table, as its schema's model `archivist_example_cases` states it.
+  public struct ArchivistExampleCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [ArchivistExampleCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.ArchivistExampleCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
+  /// `view` of the model `archivist_lean_event_rule_cases`.
+  public struct ArchivistLeanEventRuleCasesView: Codable, Sendable, Hashable {
+    public let view: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["view"], in: "ProtocolData.ArchivistLeanEventRuleCasesView")
+      self.view = try c.value("view")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.view, as: "view")
+    }
+  }
+  /// `vocabulary` of the model `archivist_lean_event_rule_cases`.
+  public struct ArchivistLeanEventRuleCasesVocabulary: Codable, Sendable, Hashable {
+    public let entityTypes: JSONValue
+    public let tagSchemas: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["entityTypes", "tagSchemas"], in: "ProtocolData.ArchivistLeanEventRuleCasesVocabulary")
+      self.entityTypes = try c.value("entityTypes")
+      self.tagSchemas = try c.value("tagSchemas")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.entityTypes, as: "entityTypes")
+      try c.encode(self.tagSchemas, as: "tagSchemas")
+    }
+  }
+  /// `conversation` of the model `archivist_lean_event_rule_cases`.
+  public struct ArchivistLeanEventRuleCasesConversation: Codable, Sendable, Hashable {
+    public let conversation: JSONValue
+    public let runs: [JSONValue]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["conversation", "runs"], in: "ProtocolData.ArchivistLeanEventRuleCasesConversation")
+      self.conversation = try c.value("conversation")
+      self.runs = try c.value("runs")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.conversation, as: "conversation")
+      try c.encode(self.runs, as: "runs")
+    }
+  }
+  /// `misfit` of the model `archivist_lean_event_rule_cases`.
+  public struct ArchivistLeanEventRuleCasesMisfit: Codable, Sendable, Hashable {
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["doesNotFit"], in: "ProtocolData.ArchivistLeanEventRuleCasesMisfit")
+      try c.fixed("doesNotFit", true)
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(true, as: "doesNotFit")
+    }
+  }
+  /// `archivist_event_rule_cases_comes_to` of the model `archivist_lean_event_rule_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo: Codable, Sendable,
+    Hashable
+  {
+    case view(ArchivistLeanEventRuleCasesView)
+    case vocabulary(ArchivistLeanEventRuleCasesVocabulary)
+    case conversation(ArchivistLeanEventRuleCasesConversation)
+    case misfit(ArchivistLeanEventRuleCasesMisfit)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(kind: .object, required: ["view"], allowed: ["view"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["entityTypes", "tagSchemas"],
+          allowed: ["entityTypes", "tagSchemas"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["conversation", "runs"], allowed: ["conversation", "runs"],
+          fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["doesNotFit"], allowed: ["doesNotFit"],
+          fixed: [.init(property: "doesNotFit", values: [.boolean(true)])], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder,
+        union: "ProtocolData.ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo",
+        members: Self.members,
+        variants: [
+          ("view", { decoder in try Self.view(ArchivistLeanEventRuleCasesView(from: decoder)) }),
+          (
+            "vocabulary",
+            { decoder in try Self.vocabulary(ArchivistLeanEventRuleCasesVocabulary(from: decoder)) }
+          ),
+          (
+            "conversation",
+            { decoder in
+              try Self.conversation(ArchivistLeanEventRuleCasesConversation(from: decoder))
+            }
+          ),
+          (
+            "misfit",
+            { decoder in try Self.misfit(ArchivistLeanEventRuleCasesMisfit(from: decoder)) }
+          ),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .view(let value): try value.encode(to: encoder)
+      case .vocabulary(let value): try value.encode(to: encoder)
+      case .conversation(let value): try value.encode(to: encoder)
+      case .misfit(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `cases_item` of the model `archivist_lean_event_rule_cases`.
+  public struct ArchivistLeanEventRuleCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let axioms: [String]
+    public let events: [JSONValue]
+    public let comesTo: ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "axioms", "events", "comesTo"],
+        in: "ProtocolData.ArchivistLeanEventRuleCasesCasesItem")
+      self.why = try c.value("why")
+      self.axioms = try c.value("axioms")
+      self.events = try c.value("events")
+      self.comesTo = try c.value("comesTo")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.axioms, as: "axioms")
+      try c.encode(self.events, as: "events")
+      try c.encode(self.comesTo, as: "comesTo")
+    }
+  }
+  /// The table, as its schema's model `archivist_lean_event_rule_cases` states it.
+  public struct ArchivistLeanEventRuleCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [ArchivistLeanEventRuleCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["$comment", "cases"], in: "ProtocolData.ArchivistLeanEventRuleCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
   /// `cases_item` of the model `archivist_shard_cases`.
   public struct ArchivistShardCasesCasesItem: Codable, Sendable, Hashable {
     public let why: String
@@ -15492,23 +15910,15 @@ extension ProtocolData {
       try c.encode(self.cases, as: "cases")
     }
   }
-  /// `steward_rules_word` of the model `steward_rule_cases`.
-  public enum StewardRuleCasesStewardRulesWord: String, Codable, Sendable, CaseIterable {
-    case resource = "resource"
-    case archived = "archived"
-    case content = "content"
-    case textual = "textual"
-    case text = "text"
-  }
-  /// `steward_rules_where_item` of the model `steward_rule_cases`.
-  public struct StewardRuleCasesStewardRulesWhereItem: Codable, Sendable, Hashable {
+  /// `steward_rule_part` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesStewardRulePart: Codable, Sendable, Hashable {
     public let not: Bool
-    public let word: StewardRuleCasesStewardRulesWord
+    public let word: String
     public let of: [String]
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["not", "word", "of"], in: "ProtocolData.StewardRuleCasesStewardRulesWhereItem")
+        ["not", "word", "of"], in: "ProtocolData.StewardRuleCasesStewardRulePart")
       self.not = try c.statesFixed("not", true)
       self.word = try c.value("word")
       self.of = try c.value("of")
@@ -15520,9 +15930,46 @@ extension ProtocolData {
       try c.encode(self.of, as: "of")
     }
   }
+  /// `steward_rules_ways_item` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesStewardRulesWaysItem: Codable, Sendable, Hashable {
+    public let name: String
+    public let `where`: [StewardRuleCasesStewardRulePart]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["name", "where"], in: "ProtocolData.StewardRuleCasesStewardRulesWaysItem")
+      self.name = try c.value("name")
+      self.`where` = try c.value("where")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.name, as: "name")
+      try c.encode(self.`where`, as: "where")
+    }
+  }
+  /// `steward_rules_definitions_item` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesStewardRulesDefinitionsItem: Codable, Sendable, Hashable {
+    public let word: String
+    public let of: [String]
+    public let ways: [StewardRuleCasesStewardRulesWaysItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["word", "of", "ways"], in: "ProtocolData.StewardRuleCasesStewardRulesDefinitionsItem")
+      self.word = try c.value("word")
+      self.of = try c.value("of")
+      self.ways = try c.value("ways")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.word, as: "word")
+      try c.encode(self.of, as: "of")
+      try c.encode(self.ways, as: "ways")
+    }
+  }
   /// `steward_rules_holds` of the model `steward_rule_cases`.
   public struct StewardRuleCasesStewardRulesHolds: Codable, Sendable, Hashable {
-    public let word: StewardRuleCasesStewardRulesWord
+    public let word: String
     public let of: [String]
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
@@ -15601,7 +16048,7 @@ extension ProtocolData {
   /// `steward_rules_rules_item` of the model `steward_rule_cases`.
   public struct StewardRuleCasesStewardRulesRulesItem: Codable, Sendable, Hashable {
     public let name: String
-    public let `where`: [StewardRuleCasesStewardRulesWhereItem]
+    public let `where`: [StewardRuleCasesStewardRulePart]
     public let holds: StewardRuleCasesStewardRulesHolds
     public let make: StewardRuleCasesStewardRulesMake
     public let `for`: StewardRuleCasesStewardRulesFor
@@ -15717,18 +16164,22 @@ extension ProtocolData {
   /// The table, as its schema's model `steward_rule_cases` states it.
   public struct StewardRuleCasesTable: Codable, Sendable, Hashable {
     public let comment: String
+    public let definitions: [StewardRuleCasesStewardRulesDefinitionsItem]
     public let rules: [StewardRuleCasesStewardRulesRulesItem]
     public let cases: [StewardRuleCasesCasesItem]
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(["$comment", "rules", "cases"], in: "ProtocolData.StewardRuleCasesTable")
+      try c.refuseUnknown(
+        ["$comment", "definitions", "rules", "cases"], in: "ProtocolData.StewardRuleCasesTable")
       self.comment = try c.value("$comment")
+      self.definitions = try c.value("definitions")
       self.rules = try c.value("rules")
       self.cases = try c.value("cases")
     }
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.comment, as: "$comment")
+      try c.encode(self.definitions, as: "definitions")
       try c.encode(self.rules, as: "rules")
       try c.encode(self.cases, as: "cases")
     }

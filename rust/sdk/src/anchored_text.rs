@@ -40,17 +40,13 @@ pub fn anchored_text_checksum(
     let display = primary_representation(resource)
         .filter(|display| derives_text_of(&display.media_type))
         .ok_or(AnchoredTextAbsentKind::NoMap)?;
-    let read_from = display
-        .checksum
-        .as_deref()
-        .ok_or(AnchoredTextAbsentKind::NotYet)?;
     representations(resource)
         .iter()
-        .filter(|held| {
+        .find(|held| {
             held.rel == Some(RepresentationRel::AnchoredText)
-                && held.content_checksum.as_deref() == Some(read_from)
+                && held.content_checksum.as_ref() == Some(&display.checksum)
         })
-        .find_map(|held| held.checksum.as_deref())
+        .map(|text| text.checksum.as_str())
         .ok_or(AnchoredTextAbsentKind::NotYet)
 }
 

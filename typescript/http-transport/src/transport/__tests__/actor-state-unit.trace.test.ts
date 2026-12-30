@@ -415,7 +415,12 @@ describe('the trace a bus log line shows', () => {
         Response.json(
           (input as Request).url.endsWith('/resources')
             ? { resourceId: 'uploaded' }
-            : { representation: { mediaType: representation.format } },
+            : {
+                representation: {
+                  mediaType: representation.format,
+                  checksum: 'a'.repeat(64),
+                },
+              },
           { status: 202 },
         ),
     });

@@ -164,7 +164,7 @@ describe.each(VIEWS)(
       ).toBeDisabled();
     });
 
-    it('stays a disabled button for a file with no checksum, and asks nothing', async () => {
+    it('stays a disabled button for a resource with no display, and asks nothing', async () => {
       const mediaUrl = answered();
       renderView(sessionAsking(mediaUrl), undefined);
       await act(async () => {});

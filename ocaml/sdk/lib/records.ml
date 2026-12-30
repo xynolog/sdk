@@ -1435,6 +1435,19 @@ module Job_worker_id = struct
     fun (Job_worker_id value) -> json_string value
 end
 
+module Lean_axioms = struct
+  type t = Lean_axioms of string list
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json ->
+      Result.map (fun value -> Lean_axioms value) ((list string) "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Lean_axioms value) -> (json_list json_string) value
+end
+
 module Memory_limit = struct
   type t = Memory_limit of string
 
@@ -6765,6 +6778,184 @@ module Archivist_stream = struct
     Models.decode Models.archivist_stream (Yojson.Raw.to_string (to_json value))
 end
 
+module Derived_file = struct
+  module Sharded_by = struct
+    type t = ResourceId | Uri
+
+    let to_string = function ResourceId -> "resourceId" | Uri -> "uri"
+
+    let of_string = function
+      | "resourceId" -> Some ResourceId
+      | "uri" -> Some Uri
+      | _ -> None
+  end
+
+  type t = {
+    what : string;
+    path : string;
+    sharded_by : Sharded_by.t option;
+    schema : Yojson.Raw.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      what = required reader string "what";
+      path = required reader string "path";
+      sharded_by = maybe reader (enum Sharded_by.of_string) "shardedBy";
+      schema = required reader raw "schema";
+    }
+
+  let of_model (model : [ `DerivedFile ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("what", Some (json_string value.what));
+        ("path", Some (json_string value.path));
+        ( "shardedBy",
+          Option.map (json_enum Sharded_by.to_string) value.sharded_by );
+        ("schema", Some (json_raw value.schema));
+      ]
+
+  let to_model value =
+    Models.decode Models.derived_file (Yojson.Raw.to_string (to_json value))
+end
+
+module Knowledge_base_file = struct
+  module Sharded_by = struct
+    type t = ResourceId | ConversationId | PrincipalDid
+
+    let to_string = function
+      | ResourceId -> "resourceId"
+      | ConversationId -> "conversationId"
+      | PrincipalDid -> "principalDid"
+
+    let of_string = function
+      | "resourceId" -> Some ResourceId
+      | "conversationId" -> Some ConversationId
+      | "principalDid" -> Some PrincipalDid
+      | _ -> None
+  end
+
+  module Encoding = struct
+    type t = Yaml | Json | JsonLines | Text | Bytes
+
+    let to_string = function
+      | Yaml -> "yaml"
+      | Json -> "json"
+      | JsonLines -> "jsonLines"
+      | Text -> "text"
+      | Bytes -> "bytes"
+
+    let of_string = function
+      | "yaml" -> Some Yaml
+      | "json" -> Some Json
+      | "jsonLines" -> Some JsonLines
+      | "text" -> Some Text
+      | "bytes" -> Some Bytes
+      | _ -> None
+  end
+
+  module Written_by = struct
+    type t = Archivist | Person
+
+    let to_string = function Archivist -> "archivist" | Person -> "person"
+
+    let of_string = function
+      | "archivist" -> Some Archivist
+      | "person" -> Some Person
+      | _ -> None
+  end
+
+  module Change = struct
+    type t = Appended | WrittenOver | Never
+
+    let to_string = function
+      | Appended -> "appended"
+      | WrittenOver -> "writtenOver"
+      | Never -> "never"
+
+    let of_string = function
+      | "appended" -> Some Appended
+      | "writtenOver" -> Some WrittenOver
+      | "never" -> Some Never
+      | _ -> None
+  end
+
+  type t = {
+    what : string;
+    path : string;
+    sharded_by : Sharded_by.t option;
+    encoding : Encoding.t;
+    schema : Yojson.Raw.t Types.presence;
+    written_by : Written_by.t;
+    change : Change.t;
+    required : bool;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      what = required reader string "what";
+      path = required reader string "path";
+      sharded_by = maybe reader (enum Sharded_by.of_string) "shardedBy";
+      encoding = required reader (enum Encoding.of_string) "encoding";
+      schema = optional reader raw "schema";
+      written_by = required reader (enum Written_by.of_string) "writtenBy";
+      change = required reader (enum Change.of_string) "change";
+      required = required reader bool "required";
+    }
+
+  let of_model (model : [ `KnowledgeBaseFile ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("what", Some (json_string value.what));
+        ("path", Some (json_string value.path));
+        ( "shardedBy",
+          Option.map (json_enum Sharded_by.to_string) value.sharded_by );
+        ("encoding", Some ((json_enum Encoding.to_string) value.encoding));
+        ("schema", present json_raw value.schema);
+        ("writtenBy", Some ((json_enum Written_by.to_string) value.written_by));
+        ("change", Some ((json_enum Change.to_string) value.change));
+        ("required", Some (json_bool value.required));
+      ]
+
+  let to_model value =
+    Models.decode Models.knowledge_base_file
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Path_hole = struct
+  type t = { name : string; what : string; schema : Yojson.Raw.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      name = required reader string "name";
+      what = required reader string "what";
+      schema = required reader raw "schema";
+    }
+
+  let of_model (model : [ `PathHole ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("name", Some (json_string value.name));
+        ("what", Some (json_string value.what));
+        ("schema", Some (json_raw value.schema));
+      ]
+
+  let to_model value =
+    Models.decode Models.path_hole (Yojson.Raw.to_string (to_json value))
+end
+
 module Retry_budget = struct
   type t = { attempts : int; initial_delay_ms : int; max_delay_ms : int }
 
@@ -8691,6 +8882,33 @@ module Secret_ref = struct
 
   let to_model value =
     Models.decode Models.secret_ref (Yojson.Raw.to_string (to_json value))
+end
+
+module Steward_rule_part = struct
+  type t = { not : bool option; word : string; of_ : string list }
+
+  let project fields =
+    let reader = start fields in
+    {
+      not = maybe reader bool "not";
+      word = required reader string "word";
+      of_ = required reader (list string) "of";
+    }
+
+  let of_model (model : [ `StewardRulePart ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("not", Option.map json_bool value.not);
+        ("word", Some (json_string value.word));
+        ("of", Some ((json_list json_string) value.of_));
+      ]
+
+  let to_model value =
+    Models.decode Models.steward_rule_part
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Memory_vectors_config = struct
@@ -18438,7 +18656,7 @@ module Representation = struct
     storage_uri : string option;
     filename : string option;
     byte_size : int option;
-    checksum : string option;
+    checksum : string;
     encoding : string option;
     language : string option;
     width : int option;
@@ -18465,7 +18683,7 @@ module Representation = struct
         storage_uri = maybe reader string "storageUri";
         filename = maybe reader string "filename";
         byte_size = maybe reader int "byteSize";
-        checksum = maybe reader string "checksum";
+        checksum = required reader string "checksum";
         encoding = maybe reader string "encoding";
         language = maybe reader string "language";
         width = maybe reader int "width";
@@ -18497,7 +18715,7 @@ module Representation = struct
         ("storageUri", Option.map json_string value.storage_uri);
         ("filename", Option.map json_string value.filename);
         ("byteSize", Option.map json_int value.byte_size);
-        ("checksum", Option.map json_string value.checksum);
+        ("checksum", Some (json_string value.checksum));
         ("encoding", Option.map json_string value.encoding);
         ("language", Option.map json_string value.language);
         ("width", Option.map json_int value.width);
@@ -22853,7 +23071,7 @@ module Resource_descriptor_representations = struct
       [
         {
           kind = Object_kind;
-          required = [ "mediaType" ];
+          required = [ "mediaType"; "checksum" ];
           allowed = None;
           fixed =
             [

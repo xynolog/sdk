@@ -6,6 +6,38 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.6
 
+### Changed
+
+- **Breaking:** a file of a resource always has its checksum (protocol#350). Of
+  a `Records.Representation.t`, its `checksum` is a `string`, where it was an
+  option.
+- **Breaking:** `Service_tables.Archivist_layout` states every kind of file
+  there is in a knowledge base's folder, as `files`: where it is, how it is
+  written, the schema it keeps to, and who writes it (protocol#343). Its
+  project file and the files that had a table of their own, `chosen_files`, are
+  among them. A log's place is its `directory`, where it was its `path`, and
+  `stack_directory` is where the stack's documents are. What the Archivist
+  makes again from the record is a table of its own,
+  `Service_tables.Archivist_derived`.
+- **Breaking:** of the functions of `Service_texts`,
+  `archivist_layout_files_inference_path` takes the place of
+  `archivist_layout_stack_inference`,
+  `archivist_layout_streams_resource_directory` that of
+  `archivist_layout_streams_resource_path`, and so of a principal's and a
+  conversation's, `archivist_layout_files_anchored_text_path` that of
+  `archivist_layout_chosen_files_anchored_text_path`, and so of a message's and
+  a given text's, `archivist_derived_files_view_path` that of
+  `archivist_layout_view_path`, and `archivist_derived_files_storage_uri_path`
+  that of `archivist_layout_storage_uri_index_path`.
+  `archivist_layout_files_resource_events_path` and three more give the place
+  of a file of events.
+- **Breaking:** what a word of the Steward's rules means is stated with the
+  rules (protocol#351). `Service_tables.Steward_rules` has `definitions`: each
+  word that is defined, and each way for it to be so.
+  `Service_tables.Steward_words` has `facts`, the words that need code of their
+  own, where it had `predicates`. A part of a rule is a
+  `Records.Steward_rule_part.t`, whose word is any there is.
+
 ### Fixed
 
 - A client's listeners are told what a delivery led to after the delivery. What
