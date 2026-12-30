@@ -6,8 +6,10 @@ Build an Eio application, script, or worker that talks to a Xynolog knowledge ba
 
 ## Install
 
+The package is not in opam's repository yet. Each [release](https://github.com/xynolog/sdk/releases) has its source as a file of its own, which opam installs by its address:
+
 ```sh
-opam install xynolog
+opam pin add xynolog https://github.com/xynolog/sdk/releases/download/v<version>/xynolog.<version>.tar.gz
 ```
 
 Add `xynolog` to your application's Dune `libraries` stanza. Below 1.0 the minor is the break, so take releases up to the next minor in your opam file's `depends`:

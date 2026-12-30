@@ -55,7 +55,6 @@ Each says what it does where it is defined, in [src/index.ts](https://github.com
 ## Documentation
 
 - [API reference](https://github.com/xynolog/sdk/blob/v0.8.6/typescript/observability/docs/API.md): the helpers, with an example of each.
-- [Observability](https://github.com/xynolog/docs/blob/main/operator/administration/OBSERVABILITY.md): where a stack sends its telemetry.
 
 ## License
 

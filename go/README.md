@@ -49,16 +49,15 @@ gateway, signing in, the state units (package `state`) and the doubles a test
 is built on (package `xynologtest`). Its dependencies are `google/uuid`,
 OpenTelemetry's API and `golang.org/x/text`.
 
-A client speaks to a running knowledge base. The [Quick Start][quick-start]
-sets one up on your own machine.
+A client speaks to a running knowledge base: it needs the address of its
+gateway, and a way to sign in to it.
 
 ## A first program
 
 From a signed-in client, this ingests a paper, has a model mark the concepts
 it mentions, gathers the context around it, and generates a summary grounded
-in that context. Those are the [Quick Start][quick-start]'s last two steps,
-from code, and the two that come next. [Signing in](#signing-in) is how a
-client comes to be signed in.
+in that context. [Signing in](#signing-in) is how a client comes to be signed
+in.
 
 ```go
 import (
@@ -1415,7 +1414,6 @@ Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk
 [xynolog]: https://github.com/xynolog/sdk
 [pkg-go-dev]: https://pkg.go.dev/github.com/xynolog/sdk/go
 [introduction]: https://github.com/xynolog/docs/blob/main/builder/INTRODUCTION.md
-[quick-start]: https://github.com/xynolog/docs/blob/main/builder/QUICK-START.md
 [developer-guide]: https://github.com/xynolog/docs/blob/main/builder/DEVELOPER-GUIDE.md
 [skills]: https://github.com/xynolog/docs/tree/main/builder/skills
 [flows]: https://github.com/xynolog/protocol/blob/main/contract/flows/README.md

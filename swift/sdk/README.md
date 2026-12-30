@@ -10,17 +10,19 @@ those capabilities fit together.
 
 ## Install
 
-Add the package to your `Package.swift` by its URL. `<version>` is a
-release's. Below 1.0 the minor number is the break, so take releases up to
-the next minor:
+The package has no repository of its own to be added by yet. Take it from a
+[release](https://github.com/xynolog/sdk/releases), where `<version>` is the
+release's: the archive `xynolog-sdk-artifacts-v<version>.tar.gz` has it at
+`swift/sdk-swift-<version>.zip`. Unzip that, and add the folder `sdk-swift` it
+holds to your `Package.swift`:
 
 ```
-.package(url: "https://github.com/xynolog/sdk-swift.git", .upToNextMinor(from: "<version>"))
+.package(path: "/path/to/sdk-swift")
 ```
 
 and add `.product(name: "Xynolog", package: "sdk-swift")` to your target's
-dependencies. In Xcode, add the package by the same URL with the rule Up to
-Next Minor Version, and link the `Xynolog` product to your target. Add the
+dependencies. In Xcode, add that folder as a local package, and link the
+`Xynolog` product to your target. Below 1.0 the minor number is the break. Add the
 `AsyncHTTPClient` product from [AsyncHTTPClient][http-client] to targets
 that create the HTTP client.
 
@@ -28,8 +30,8 @@ See [the pinned Swift toolchain][toolchain]
 for the version used in CI. The SDK supports macOS 15 and iOS 18 or later,
 and CI also runs on Linux.
 
-You need a running knowledge base to connect to. The [Quick Start][quick-start]
-sets one up locally.
+You need a running knowledge base to connect to: the address of its gateway,
+and a way to sign in to it.
 
 ## A first program
 
@@ -625,6 +627,5 @@ Working on the SDK itself? See [CONTRIBUTING.md](https://github.com/xynolog/sdk/
 [guide]: https://github.com/xynolog/docs/blob/main/builder/DEVELOPER-GUIDE.md
 [http-client]: https://github.com/swift-server/async-http-client
 [toolchain]: https://github.com/xynolog/sdk/blob/v0.8.6/swift/sdk/.swift-version
-[quick-start]: https://github.com/xynolog/docs/blob/main/builder/QUICK-START.md
 [flows]: https://github.com/xynolog/protocol/tree/main/contract/flows
 [sign-in]: https://github.com/xynolog/docs/blob/main/builder/SIGN-IN.md

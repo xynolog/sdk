@@ -576,7 +576,7 @@ When making breaking changes:
 - Access tokens are **short-lived**; signing out revokes the refresh token at the issuer (RFC 7009), so no new access token can be obtained, and the one in hand expires within minutes
 - The access + refresh tokens are held in memory and persisted per-KB through the `SessionStorage` adapter; the short TTL plus revocation at the issuer are the XSS mitigation (the token lives in app-controlled storage, not a browser-managed credential)
 - Handle 401/403 globally — the active session's `SessionSignals` surface `SessionEndedModal` / `PermissionDeniedModal`
-- See the canonical [AUTHENTICATION.md](https://github.com/xynolog/docs/blob/main/operator/administration/AUTHENTICATION.md) for the full model
+- See [Signing in](https://github.com/xynolog/docs/blob/main/builder/SIGN-IN.md) for each way to sign in, and what every way has in common
 
 ### XSS Prevention
 
