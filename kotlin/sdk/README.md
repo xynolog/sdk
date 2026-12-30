@@ -6,15 +6,27 @@ The Xynolog SDK for the JVM: one artifact, written in Kotlin, which Java program
 
 ## Install
 
-The SDK is `org.xynolog:xynolog` on Maven Central. With Gradle:
+The SDK is `org.xynolog:xynolog`. It is not on Maven Central yet. Take it from a [release](https://github.com/xynolog/sdk/releases): the archive `xynolog-sdk-artifacts-v<version>.tar.gz` has its files in `kotlin/`. Put them in the folder `org/xynolog/xynolog/<version>` of a folder of your own, and name that one as a repository, beside Maven Central for what the SDK depends on. With Gradle:
 
 ```kts
-implementation("org.xynolog:xynolog:<version>")
+repositories {
+    maven { url = uri("file:///path/to/that/folder") }
+    mavenCentral()
+}
+
+dependencies {
+    implementation("org.xynolog:xynolog:<version>")
+}
 ```
 
 With Maven:
 
 ```xml
+<repository>
+  <id>xynolog</id>
+  <url>file:///path/to/that/folder</url>
+</repository>
+
 <dependency>
   <groupId>org.xynolog</groupId>
   <artifactId>xynolog</artifactId>

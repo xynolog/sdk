@@ -20,15 +20,26 @@ public API.
 
 ## Install
 
-Add `xynolog` to your package's `build-depends`:
+The package is not on Hackage yet. Take it from a [release](https://github.com/xynolog/sdk/releases),
+where `<version>` is the release's: the archive
+`xynolog-sdk-artifacts-v<version>.tar.gz` has it at
+`haskell/xynolog-<version>.tar.gz`. Name that file beside your own package in
+`cabal.project`:
+
+```cabal
+packages: .
+          /path/to/xynolog-<version>.tar.gz
+```
+
+Then add `xynolog` to your package's `build-depends`:
 
 ```cabal
 build-depends: xynolog
 ```
 
 Below 1.0 the minor number is the break, so take releases up to the next
-minor: `xynolog ^>=<version>`, where `<version>` is a release's, takes that
-release and the later ones of its minor.
+minor: `xynolog ^>=<version>` takes that release and the later ones of its
+minor.
 
 ## A first program
 

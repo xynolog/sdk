@@ -36,17 +36,15 @@ takes the releases up to the next minor and no further.
 
 It runs in a browser and in Node. In a browser it needs Chrome 116, Firefox 124 or Safari 17.4,
 or later: its transport joins abort signals with `AbortSignal.any`, which each of those was the
-first version to have. A client speaks to a running knowledge base.
-The [Quick Start](https://github.com/xynolog/docs/blob/main/builder/QUICK-START.md) sets one up on
-your own machine.
+first version to have. A client speaks to a running knowledge base: it needs the address of its
+gateway, and a way to sign in to it.
 
 ## A first program
 
 From a signed-in session, and the paper's bytes as `file`, a `ByteSource`, this ingests the
 paper, has a model mark the concepts it mentions, gathers the context around
-it, and generates a summary grounded in that context. Those are the [Quick Start](https://github.com/xynolog/docs/blob/main/builder/QUICK-START.md)'s
-last two steps, from code, and the two that come next. [Connect](#connect) is
-how a session comes to be signed in.
+it, and generates a summary grounded in that context. [Connect](#connect) is how a session comes to
+be signed in.
 
 A `ByteSource` is opened afresh each time the upload is sent, so one sent
 again after no answer reads it from its first byte. A `Blob` or `File` is one

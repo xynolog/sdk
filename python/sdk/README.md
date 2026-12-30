@@ -37,16 +37,15 @@ One package holds all of it: the client, the transport that carries it over
 HTTP to a knowledge base's gateway, signing in, and the doubles a test is
 built on. Its dependencies are `httpx`, `pydantic` and `opentelemetry-api`.
 
-A client speaks to a running knowledge base. The [Quick Start][quick-start]
-sets one up on your own machine.
+A client speaks to a running knowledge base: it needs the address of its
+gateway, and a way to sign in to it.
 
 ## A first program
 
 From a signed-in client, this ingests a paper, has a model mark the concepts
 it mentions, gathers the context around it, and generates a summary grounded
-in that context. Those are the [Quick Start][quick-start]'s last two steps,
-from code, and the two that come next. [Signing in](#signing-in) is how a
-client comes to be signed in.
+in that context. [Signing in](#signing-in) is how a client comes to be signed
+in.
 
 ```python
 from xynolog.client import XynologClient
@@ -1418,7 +1417,6 @@ Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk
 
 [xynolog]: https://github.com/xynolog/sdk
 [introduction]: https://github.com/xynolog/docs/blob/main/builder/INTRODUCTION.md
-[quick-start]: https://github.com/xynolog/docs/blob/main/builder/QUICK-START.md
 [developer-guide]: https://github.com/xynolog/docs/blob/main/builder/DEVELOPER-GUIDE.md
 [skills]: https://github.com/xynolog/docs/tree/main/builder/skills
 [flows]: https://github.com/xynolog/protocol/blob/main/contract/flows/README.md

@@ -11,8 +11,15 @@ or run a worker.
 
 ## Install
 
+The package is not on NuGet yet. Take it from a [release](https://github.com/xynolog/sdk/releases),
+where `<version>` is the release's: the archive
+`xynolog-sdk-artifacts-v<version>.tar.gz` has it at
+`csharp/Xynolog.<version>.nupkg`. Name the folder you put it in as a package
+source, and add the package to your project:
+
 ```sh
-dotnet add package Xynolog
+dotnet nuget add source /path/to/that/folder --name xynolog
+dotnet add package Xynolog --version <version>
 ```
 
 Below 1.0 the minor number is the break. NuGet restores the lowest version a
@@ -24,7 +31,7 @@ without its patch number:
 <PackageReference Include="Xynolog" Version="<minor>.*" />
 ```
 
-The SDK targets `net11.0`.
+The SDK targets `net10.0` and `net11.0`.
 
 ## A first program
 

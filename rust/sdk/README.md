@@ -44,9 +44,8 @@ Two crates, because the client does no networking of its own:
   README covers TLS and each way to sign in.
 
 A client is built and used inside a [Tokio](https://tokio.rs) runtime, and
-speaks to a running knowledge base. The
-[Quick Start](https://github.com/xynolog/docs/blob/main/builder/QUICK-START.md) sets one up on your own
-machine.
+speaks to a running knowledge base: it needs the address of its gateway, and
+a way to sign in to it.
 
 | Feature | What it adds |
 |---|---|
@@ -59,10 +58,7 @@ Every type and method is documented on [docs.rs](https://docs.rs/xynolog).
 
 From a signed-in client, this ingests a paper, has a model mark the concepts
 it mentions, gathers the context around it, and generates a summary grounded
-in that context. Those are the
-[Quick Start](https://github.com/xynolog/docs/blob/main/builder/QUICK-START.md)'s last two steps, from code,
-and the two that come next. [Connect](#connect) is how a client comes to be
-signed in.
+in that context. [Connect](#connect) is how a client comes to be signed in.
 
 ```rust
 // Ingest: the paper's bytes become a resource.

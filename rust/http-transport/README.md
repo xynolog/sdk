@@ -444,9 +444,8 @@ let signed_in = complete_sign_in(
 
 The issuer sends a person back only to an address its registration of the
 client lists. The realm a Xynolog launcher sets up lists the loopback
-address for the browser client, at any port. What an issuer of your own has
-to provide is in
-[Authentication](https://github.com/xynolog/docs/blob/main/operator/administration/AUTHENTICATION.md).
+address for the browser client, at any port. [Signing in](https://github.com/xynolog/docs/blob/main/builder/SIGN-IN.md#an-application)
+says how an application's own address comes to be listed.
 
 ## What it implements
 

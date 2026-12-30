@@ -36,7 +36,7 @@ await withSpan('handle-request', async (span) => {
 });
 ```
 
-Spans and metrics are exported over OTLP/HTTP. Where to is the exporters' to read, from the standard `OTEL_EXPORTER_OTLP_*` variables; every other `OTEL_*` variable is OpenTelemetry's SDK's, as it is in every Xynolog SDK. Where a stack sends its telemetry is in [Observability](https://github.com/xynolog/docs/blob/main/operator/administration/OBSERVABILITY.md).
+Spans and metrics are exported over OTLP/HTTP. Where to is the exporters' to read, from the standard `OTEL_EXPORTER_OTLP_*` variables; every other `OTEL_*` variable is OpenTelemetry's SDK's, as it is in every Xynolog SDK.
 
 ## In the browser
 
