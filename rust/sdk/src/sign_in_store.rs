@@ -1,4 +1,4 @@
-//! The sign-ins `xynolog login` keeps (protocol/specs/src/sign-in-store):
+//! The sign-ins the launcher keeps (protocol/specs/src/sign-in-store):
 //! one sign-in serves the launcher's verbs and an application built on this
 //! SDK.
 //!
@@ -506,7 +506,7 @@ impl SignInKept for Entry {
         self.off_the_runtime(|file, key| file.held(key))
     }
 
-    /// Kept as `xynolog login` keeps one: the entry states who signed in,
+    /// Kept as the launcher keeps one: the entry states who signed in,
     /// when the access token names an address, and at which issuer, whoever
     /// the entry before it was of. What another client was issued is not
     /// kept, and nor is a sign-in whose token names no issuer: each is the

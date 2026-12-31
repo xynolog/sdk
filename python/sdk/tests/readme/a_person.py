@@ -15,7 +15,7 @@ async def as_me(kb: KbTarget, home: str) -> None:
     directory = state_dir(this_system(), home=home, xdg_state_home=None, local_app_data=None)
     if directory is None:
         return
-    # The sign-in of the stack `xynolog login` keys as the knowledge base's id.
+    # The sign-in of the stack the launcher keys as the knowledge base's id.
     kept = SignInStore(Path(directory) / FILE_NAME).entry(kb.id)
     if await kept.held() is None:
         await sign_in_device(kb, kept, show, timing=TransportTiming())

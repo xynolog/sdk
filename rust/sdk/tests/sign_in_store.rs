@@ -1,4 +1,4 @@
-//! The sign-ins `xynolog login` keeps (protocol/specs/src/sign-in-store):
+//! The sign-ins the launcher keeps (protocol/specs/src/sign-in-store):
 //! where the file is, and each of its entries as a sign-in kept
 //! (`SignInStore::entry`): a launcher's entry held as a sign-in, a sign-in
 //! kept and renewed as the launcher keeps one, and two writers that lose
@@ -135,7 +135,7 @@ fn issued(tag: &str) -> String {
     jwt(json!({ "iss": ISSUER, "email": "bob@example.org", "tag": tag }))
 }
 
-/// An entry as `xynolog login` writes one.
+/// An entry as the launcher writes one.
 fn launchers(token: &str, refresh: &str) -> Value {
     json!({
         "token": token,

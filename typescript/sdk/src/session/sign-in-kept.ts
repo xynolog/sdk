@@ -8,7 +8,7 @@
  *
  * Three hold one: `keptIn`, a registry's storage, under the knowledge base's
  * session key; `MemorySignIn`, the life of the process; and an entry of the
- * `SignInStore`, the sign-in `xynolog login` keeps. Every member runs as one
+ * `SignInStore`, the sign-in the launcher keeps. Every member runs as one
  * step, so a check of what is kept and the write it guards are never apart.
  */
 

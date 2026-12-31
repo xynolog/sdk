@@ -16,14 +16,14 @@ func show(code api.DeviceCode) {
 	fmt.Printf("Open %s and enter %s\n", code.VerificationUri, code.UserCode)
 }
 
-// AsMe is a session as the person signed in to kb, by `xynolog login` or by
-// the device grant here.
+// AsMe is a session as the person signed in to kb, by the launcher or by the
+// device grant here.
 func AsMe(ctx context.Context, kb api.KbTarget, home string) error {
 	directory, ok := xynolog.StateDir(xynolog.ThisSystem(), home, "", "")
 	if !ok {
 		return errors.New("this system keeps no sign-ins")
 	}
-	// The sign-in of the stack `xynolog login` keys as the knowledge base's id.
+	// The sign-in of the stack the launcher keys as the knowledge base's id.
 	kept := xynolog.NewSignInStore(filepath.Join(directory, xynolog.SignInFile)).Entry(kb.Id)
 	timing := xynolog.DefaultTransportTiming()
 	if _, held, err := kept.Held(ctx); err != nil {

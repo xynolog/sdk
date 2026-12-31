@@ -1,7 +1,7 @@
 //! The renewal of a kept sign-in (`renew_kept`), which is the crate's own:
 //! how it rides out an issuer, and every renewal of
 //! protocol/specs/src/sign-in-store/cases.json over each sign-in kept here:
-//! an entry of the file `xynolog login` keeps, one kept in memory, and one a
+//! an entry of the file the launcher keeps, one kept in memory, and one a
 //! registry keeps in its storage.
 
 use super::renew_kept;

@@ -8,7 +8,7 @@
 //! (`cache`, `refresh`), where a client keeps what must outlive it
 //! (`storage`), and the stream's place kept with the caches (`resume`); the flows held as state a consumer reads and watches
 //! (`state`); a session with a knowledge base and the registry of the ones
-//! an application has signed in to (`session`); the sign-ins `xynolog login`
+//! an application has signed in to (`session`); the sign-ins the launcher
 //! keeps, each as a sign-in kept (`sign_in_store`); the media types a knowledge base
 //! admits (`media_types`); the readers of a resource's description, and of
 //! its bytes as text (`resources`); the views of a knowledge graph's main

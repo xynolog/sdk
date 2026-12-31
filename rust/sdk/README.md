@@ -175,7 +175,7 @@ is the transport crate's:
 
 | Who | Signs in with | |
 |---|---|---|
-| A script, after `xynolog login` | `session_from_kept` | The launcher's sign-in, reused. |
+| A script, with the launcher's sign-in | `session_from_kept` | Nothing to approve: the sign-in is reused. |
 | A script on its own | `sign_in_device`, then `session_from_kept` | The person approves a code in any browser. |
 | An application | `begin_sign_in`, `complete_sign_in` | The person is sent to the issuer and back to this machine. |
 | A daemon | `AgentToken::sign_in` | A service account. It needs no `sign-in` feature. |
@@ -647,9 +647,9 @@ built from it, renews through it and forgets it. A registry keeps its
 sign-ins in its storage (`kept_in`), and a script that keeps nothing past
 its process keeps one in memory (`MemorySignIn`).
 `xynolog::sign_in_store` is the sign-ins
-`xynolog login` keeps ([sign-in store](https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/README.md)),
-each an entry kept (`SignInStore::entry`), so one sign-in serves the
-launcher and a script built on this SDK.
+the launcher keeps ([sign-in store](https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/README.md)),
+each an entry kept (`SignInStore::entry`), so one sign-in serves it
+and a script built on this SDK.
 
 ## State units
 
@@ -772,7 +772,7 @@ Each module is documented on [docs.rs](https://docs.rs/xynolog).
 | `annotations` | The readers of an annotation: the resource it is on and the one it links to, the text it quotes, its entity types, its tag, and what kind it is. Its target is an id or an object, its selector one or a list, its body absent, one item or a list, and these read each. [`reader_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/reader_cases.ml) holds every SDK's readers to the same answers. The builders of one, which [a worker](#a-worker) uses: `reconcile`, `annotation_of_span` and `annotation_of_resource`, held by [`reconcile_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/reconcile_cases.ml) and [`builder_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/builder_cases.ml). And a rectangle on a page of a PDF as the `FragmentSelector` that holds it, and back: `pdf_fragment` and `pdf_rectangle` ([`pdf_fragment_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/pdf_fragment_cases.ml)). |
 | `claims`, `job_filter` | A worker's side of the job queue: the `Worker`, its claims, the jobs it holds, and whether a job is one a worker takes. What a worker promises is the [worker contract](https://github.com/xynolog/protocol/blob/main/contract/WORKER-CONTRACT.md) |
 | `session` | `XynologSession`, `XynologBrowser`, `SessionFactory`, `SessionSignals`, and where a session's sign-in is kept: `SignInKept`, `MemorySignIn`, `kept_in` |
-| `storage`, `sign_in_store` | Where a client keeps what must outlive it, and the sign-ins `xynolog login` keeps, each an entry (`SignInStore::entry`) |
+| `storage`, `sign_in_store` | Where a client keeps what must outlive it, and the sign-ins the launcher keeps, each an entry (`SignInStore::entry`) |
 | `state`, `state_unit` | The state units, and what every unit commits to |
 | `cache`, `refresh`, `resume` | The cache queries answer from, what each event does to it, and where a stream resumes after a restart |
 | `transport` | The contract a transport implements: `Transport`, `ContentTransport`, `GatewayOperations`; and `Upload<T>`, an upload in flight |

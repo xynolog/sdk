@@ -2432,9 +2432,9 @@ async fn a_script_signs_in_by_the_device_grant_and_keeps_the_sign_in() {
     );
 }
 
-/// A sign-in by the device grant kept in the file `xynolog login` keeps is
-/// the launcher's: written as the launcher writes one, and held by a store
-/// of its own.
+/// A sign-in by the device grant kept in the launcher's file is the
+/// launcher's: written as the launcher writes one, and held by a store of
+/// its own.
 #[tokio::test(start_paused = true)]
 async fn a_device_sign_in_kept_in_the_launchers_file_is_the_launchers() {
     let world = World::on_its_own_socket().await;
@@ -4499,11 +4499,11 @@ async fn a_script(
     http: reqwest::Client,
 ) -> Result<String, Box<dyn Error + Send + Sync>> {
     // <readme:script>
-    // The sign-in `xynolog login` made for the knowledge base running here. Its key
+    // The sign-in the launcher made for the knowledge base running here. Its key
     // is the knowledge base's id.
     let kept = SignInStore::at(state_home.join(FILE_NAME)).entry("local");
     if kept.held().await?.is_none() {
-        return Err("Not signed in. Run `xynolog login`.".into());
+        return Err("Not signed in. Sign in with the launcher.".into());
     }
     let opened = session_from_kept(SessionFromKept {
         kb: KbTarget::http(
@@ -4847,11 +4847,11 @@ async fn the_script_uses_the_sign_in_the_launcher_kept_and_says_so_when_there_is
     let none = a_script(&home.0, &world.target(), world.http.clone()).await;
     assert_eq!(
         none.err().map(|refused| refused.to_string()),
-        Some("Not signed in. Run `xynolog login`.".to_owned())
+        Some("Not signed in. Sign in with the launcher.".to_owned())
     );
     assert!(world.staged.asked_who.lock().unwrap().is_empty());
 
-    // As `xynolog login` writes it: issued to the script client.
+    // As the launcher writes it: issued to the script client.
     let access = jwt(3600, 1);
     std::fs::write(
         home.0.join(FILE_NAME),

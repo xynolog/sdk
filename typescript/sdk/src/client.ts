@@ -281,7 +281,7 @@ export class XynologClient {
    * doesn't need to drive the token from outside (no manual refresh).
    * For long-running scripts that need refresh, use
    * `XynologSession.fromKept(...)` over a kept sign-in (one
-   * `XynologSession.signInDevice(...)` kept, or `xynolog login`'s) or
+   * `XynologSession.signInDevice(...)` kept, or the launcher's) or
    * `XynologSession.fromHttp(...)` (with a token already on hand) instead —
    * either owns the same transport/client wiring plus the proactive
    * refresh and the kept sign-in.

@@ -240,7 +240,7 @@ async fn revoked(sign_in: &StoredSession, http: &reqwest::Client, timing: &Trans
 /// A script's session of a knowledge base, and where its sign-in is kept.
 pub struct SessionFromKept {
     pub kb: KbTarget,
-    /// Where the sign-in is kept: the file `xynolog login` keeps
+    /// Where the sign-in is kept: the file the launcher keeps
     /// (`xynolog::sign_in_store::SignInStore::entry`), memory
     /// (`xynolog::session::MemorySignIn`), a registry's storage
     /// (`xynolog::session::kept_in`), or anywhere else.

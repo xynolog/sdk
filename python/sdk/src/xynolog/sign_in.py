@@ -3,7 +3,7 @@
 # ruff: noqa: E501, I001, RUF002, RUF022, RUF100
 
 """One entry of the sign-in store (`protocol/specs/src/sign-in-store`): the file where
-`xynolog login` keeps the sign-in to each stack, and where an application
+the launcher keeps the sign-in to each stack, and where an application
 finds it.
 """
 

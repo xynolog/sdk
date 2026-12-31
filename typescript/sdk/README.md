@@ -135,7 +135,7 @@ client's transport failures, each once, until it ends.
 Where the sign-in is kept decides what a restart does. A `MemorySignIn` lives as long as the
 process. `keptIn(storage, kb.id)` keeps it in a `SessionStorage` under `kb.id`, so distinct
 scripts sharing one storage use distinct ids. An entry of the `SignInStore` is the sign-in
-`xynolog login` keeps (below).
+the launcher keeps (below).
 
 Already hold tokens? Keep the access and refresh pair in a `MemorySignIn` and open it with
 `XynologSession.fromKept(...)`. `XynologSession.fromHttp(...)` takes a bare access token and the
@@ -145,9 +145,9 @@ sign-in with `renewKept(kept, holding, transportTiming)`.
 `XynologClient.fromHttp({ baseUrl, token, clientTiming, transportTiming })` takes a bare token and never renews it, which suits
 a one-shot script that finishes inside one token's life.
 
-### The sign-in `xynolog login` keeps
+### The sign-in store
 
-A person who has run `xynolog login` has a sign-in the launcher keeps for each stack, in
+A person who has signed in with the launcher has a sign-in it keeps for each stack, in
 `tokens.json` in the launcher's state home
 ([the sign-in store](https://github.com/xynolog/protocol/tree/main/definitions/schemas/sign_in_store)).
 A `SignInStore` is that file, and `entry(key)` is where the sign-in of the stack `key` is kept.
@@ -519,7 +519,7 @@ is what a worker promises the dispatcher.
 - **Session layer** — `XynologSession` (per-KB auth, proactive token refresh, lifecycle),
   `XynologBrowser` (multi-KB orchestration), `SessionStorage` adapters, `SignInKept` and
   where a sign-in is kept (`MemorySignIn`, `keptIn`), `signOut`, the `httpKb` helper for
-  endpoint shapes, and `SignInStore` and `stateDir` for the sign-in `xynolog login` keeps.
+  endpoint shapes, and `SignInStore` and `stateDir` for the sign-in the launcher keeps.
 - **Flow state machines** — closure-based factories (`createMarkStateUnit`, `…Gather…`,
   `…Match…`, `…Yield…`, `…Beckon…`) holding each long-running flow as observables: what was
   gathered, with its `loading$` and `error$`, or the delegated `job$` as it stands, with its

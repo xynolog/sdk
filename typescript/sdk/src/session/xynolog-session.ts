@@ -850,7 +850,7 @@ export class XynologSession implements StateUnit {
 
   /**
    * A session with the knowledge base `kb`, at the gateway its endpoint
-   * names, over the sign-in `kept` holds: the sign-in `xynolog login` keeps,
+   * names, over the sign-in `kept` holds: the sign-in the launcher keeps,
    * when `kept` is an entry of a `SignInStore`; a script's device grant, kept
    * by `signInDevice`; a test harness's minted pair, in a `MemorySignIn`. It
    * starts with the kept access token, renewed first when it has expired, and

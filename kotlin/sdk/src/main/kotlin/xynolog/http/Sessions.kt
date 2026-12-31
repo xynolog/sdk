@@ -398,7 +398,7 @@ internal suspend fun sessionStarted(
  * over the same storage for them shows what was kept at once, and is sent
  * what was recorded since. A session that does not ask, over a sign-in that
  * names nobody yet, keeps for nobody; so does one where `kept` has no place
- * to record a person (the sign-in store of `xynolog login`). Each write is made only while the
+ * to record a person (the launcher's sign-in store). Each write is made only while the
  * sign-in `kept` holds names the person, read through `kept` before it: once
  * that sign-in is forgotten, or another is kept in its place, nothing more is
  * written. Where `kept` is the knowledge base's sign-in as `keptIn` keeps it

@@ -330,7 +330,7 @@ func TestAPerson(t *testing.T) {
 	if !ok {
 		t.Fatal("this system keeps no sign-ins")
 	}
-	// What `xynolog login` would have kept for the stack.
+	// What the launcher would have kept for the stack.
 	kept := xynolog.NewSignInStore(filepath.Join(directory, xynolog.SignInFile)).Entry("kb-test")
 	if err := kept.Keep(context.Background(), api.StoredSession{Access: api.AccessToken(signedToken(1)), Refresh: "refresh-1", ClientId: xynolog.ScriptClientID, TokenEndpoint: kb.URL + "/token"}); err != nil {
 		t.Fatal(err)
