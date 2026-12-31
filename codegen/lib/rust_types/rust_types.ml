@@ -4,7 +4,7 @@
    them, every service's own schema ([Roots]), every kind of
    id, and the records Protocol states in its tables
    ([Table_records]), with every schema they reach; and an entry of
-   the store [xynolog login] keeps (rust/sdk/src/sign_in_store.rs). *)
+   the store the launcher keeps (rust/sdk/src/sign_in_store.rs). *)
 
 module Generate = Generate
 module R = Rust_syntax

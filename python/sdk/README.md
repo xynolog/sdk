@@ -142,10 +142,10 @@ the issuer checks with the public half registered on the client, and no secret
 is sent. A worker signs in by its key; Xynolog's own services by their secrets.
 
 **A person** is signed in at the issuer the knowledge base trusts, and the
-sign-in is kept. [`xynolog login`][launcher] keeps one for each stack, and a
-session here is built over it; a script on a machine with no launcher makes
-its own by the device grant, which shows a code to approve in any browser. No
-password passes through this process. Both are given the knowledge base's
+sign-in is kept. The launcher keeps one for each stack, and a session here is
+built over it; a script on a machine with no launcher makes its own by the
+device grant, which shows a code to approve in any browser. No password passes
+through this process. Both are given the knowledge base's
 target (`xynolog.types.KbTarget`: its id, its label and its endpoint), as the
 other SDKs' are, and reach the gateway its HTTP endpoint names. An
 application a person uses signs them in by a page redirect instead
@@ -169,7 +169,7 @@ async def as_me(kb: KbTarget, home: str) -> None:
     directory = state_dir(this_system(), home=home, xdg_state_home=None, local_app_data=None)
     if directory is None:
         return
-    # The sign-in of the stack `xynolog login` keys as the knowledge base's id.
+    # The sign-in of the stack the launcher keys as the knowledge base's id.
     kept = SignInStore(Path(directory) / FILE_NAME).entry(kb.id)
     if await kept.held() is None:
         await sign_in_device(kb, kept, show, timing=TransportTiming())
@@ -1379,7 +1379,7 @@ resource is cloned by, `password`, `apiKey` and the rest of the
 | `xynolog.session` | `XynologSession`, and `MemorySignIn` |
 | `xynolog.http` | `HttpTransport`, and signing in: `ServiceToken`, `AgentToken`, `sign_in_device`, `session_from_kept`, `sign_out`; a gateway's origin from its endpoint, `gateway_url`. And in `xynolog.http.oauth`, the redirect sign-in (`begin_authorization`, `complete_authorization`, and `stored_session_of`, what is kept of one); in `xynolog.http.session`, a registry's sessions and sign-in over HTTP (`HttpSessionFactory`, `begin_sign_in`, `complete_sign_in`, `describe_connection`); in `xynolog.http.discovery`, a launcher's document over HTTP; in `xynolog.http.gateway_http`, the gateway's routes, the media types each sends and answers with, and the headers they name; in `xynolog.http.archivist_http`, the Archivist's routes |
 | `xynolog.registry`, `xynolog.stored`, `xynolog.storage_keys` | A registry of knowledge bases, `XynologBrowser`: the ones registered, the active one's session, what is open in each; what it keeps in its storage, and the keys it keeps each under |
-| `xynolog.sign_in_store` | The sign-ins `xynolog login` keeps, and where each system keeps them |
+| `xynolog.sign_in_store` | The sign-ins the launcher keeps, and where each system keeps them |
 | `xynolog.identifiers`, `xynolog.types` | The kinds of id, and every request, response and event: a job as the queue has it (`Job`) and a query's states (`CacheState`) among them |
 | `xynolog.required` | What each schema requires of a value, read as every SDK reads it: a value's first fault (`fault_of`), the value as read and decoded (`as_read`, `read_as`, and `reader_of` for what reads many), and the sizes and bounds a member's schema states (`bounds_of`) |
 | `xynolog.channels`, `xynolog.operations` | The bus's channels and its operations, each a constant that carries its payload's type |
@@ -1432,7 +1432,6 @@ Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk
 [sdk-rust]: https://github.com/xynolog/sdk/blob/v0.8.6/rust/sdk/README.md
 [sdk-go]: https://github.com/xynolog/sdk/blob/v0.8.6/go/README.md
 [sdk-kotlin]: https://github.com/xynolog/sdk/blob/v0.8.6/kotlin/sdk/README.md
-[launcher]: https://github.com/xynolog/cli/blob/main/README.md
 [specs]: https://github.com/xynolog/protocol/blob/main/specs/README.md
 [surface]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/surface.ml
 [refresh]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/refresh.ml

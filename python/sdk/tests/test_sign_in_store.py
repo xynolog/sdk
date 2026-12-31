@@ -1,4 +1,4 @@
-"""The sign-ins `xynolog login` keeps (`protocol/definitions/schemas/sign_in_store/README.md`), as this package reads and writes them.
+"""The sign-ins the launcher keeps (`protocol/definitions/schemas/sign_in_store/README.md`), as this package reads and writes them.
 
 Where the file is, is `test_state_dir.py`'s. Here: what an entry holds, what
 a renewal keeps while other programs renew and sign out (every renewal of

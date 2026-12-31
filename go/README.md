@@ -16,7 +16,7 @@ tell them apart.
 It has the same namespaces, methods, live queries and state units as the
 [TypeScript][sdk-typescript], [Rust][sdk-rust], [Python][sdk-python] and [Kotlin][sdk-kotlin] SDKs,
 and is held to the same [conformance suite][conformance]: its wire, its live
-queries and its worker, case by case. The [`xynolog` launcher][launcher] is
+queries and its worker, case by case. The launcher is
 built on it. New to Xynolog? The [Introduction][introduction] explains the
 domain and the ideas the API falls out of. Its code is TypeScript, and the
 ideas are this module's too.
@@ -221,10 +221,10 @@ func WorkerCredential(issuer, clientID string) (xynolog.KeyCredential, error) {
 ```
 
 **A person** is signed in at the issuer the knowledge base trusts, and the
-sign-in is kept. [`xynolog login`][launcher] keeps one for each stack, and a
-session here is built over it; a program on a machine with no launcher makes
-its own by the device grant, which shows a code to approve in any browser. No
-password passes through this process. A session is given the knowledge base's
+sign-in is kept. The launcher keeps one for each stack, and a session here is
+built over it; a program on a machine with no launcher makes its own by the
+device grant, which shows a code to approve in any browser. No password passes
+through this process. A session is given the knowledge base's
 target (`api.KbTarget`: its id, its label and its endpoint), as the other
 SDKs' are, and reaches the gateway its HTTP endpoint names.
 
@@ -245,14 +245,14 @@ func show(code api.DeviceCode) {
 	fmt.Printf("Open %s and enter %s\n", code.VerificationUri, code.UserCode)
 }
 
-// AsMe is a session as the person signed in to kb, by `xynolog login` or by
-// the device grant here.
+// AsMe is a session as the person signed in to kb, by the launcher or by the
+// device grant here.
 func AsMe(ctx context.Context, kb api.KbTarget, home string) error {
 	directory, ok := xynolog.StateDir(xynolog.ThisSystem(), home, "", "")
 	if !ok {
 		return errors.New("this system keeps no sign-ins")
 	}
-	// The sign-in of the stack `xynolog login` keys as the knowledge base's id.
+	// The sign-in of the stack the launcher keys as the knowledge base's id.
 	kept := xynolog.NewSignInStore(filepath.Join(directory, xynolog.SignInFile)).Entry(kb.Id)
 	timing := xynolog.DefaultTransportTiming()
 	if _, held, err := kept.Held(ctx); err != nil {
@@ -1429,7 +1429,6 @@ Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk
 [sdk-rust]: https://github.com/xynolog/sdk/blob/v0.8.6/rust/sdk/README.md
 [sdk-python]: https://github.com/xynolog/sdk/blob/v0.8.6/python/sdk/README.md
 [sdk-kotlin]: https://github.com/xynolog/sdk/blob/v0.8.6/kotlin/sdk/README.md
-[launcher]: https://github.com/xynolog/cli/blob/main/README.md
 [surface]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/surface.ml
 [refresh]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/refresh.ml
 [codes]: https://github.com/xynolog/protocol/blob/main/definitions/tables/errors/codes.ml

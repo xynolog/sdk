@@ -10,7 +10,7 @@ using Xynolog.Types;
 
 namespace Xynolog.SignIn;
 
-/// <summary>The sign-in store file <c>xynolog login</c> keeps, holding a sign-in for each key, which processes share
+/// <summary>The sign-in store file the launcher keeps, holding a sign-in for each key, which processes share
 /// under a file lock.</summary>
 public sealed partial class SignInStore
 {
@@ -221,7 +221,7 @@ public sealed partial class SignInStore
         public Task<bool> RecordPersonKeyAsync(string access, string personKey, CancellationToken cancellation = default)
         {
             cancellation.ThrowIfCancellationRequested();
-            // What `xynolog login` keeps (protocol/specs/src/sign-in-store/SignIn.json) has no member for a person.
+            // What the launcher keeps (protocol/specs/src/sign-in-store/SignIn.json) has no member for a person.
             return Task.FromResult(false);
         }
     }

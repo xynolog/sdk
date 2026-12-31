@@ -1,4 +1,4 @@
-"""The sign-ins `xynolog login` keeps (`protocol/specs/src/sign-in-store`).
+"""The sign-ins the launcher keeps (`protocol/specs/src/sign-in-store`).
 
 One sign-in serves the launcher's verbs and an application built on this SDK.
 

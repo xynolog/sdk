@@ -374,7 +374,7 @@ export {
 } from './session/storage';
 export { refreshDelayMs, renewalDelayMs } from '@xynolog/core';
 // Where a session's sign-in is kept: a registry's storage (`keptIn`), memory,
-// or an entry of the sign-ins `xynolog login` keeps, over the files a caller
+// or an entry of the sign-ins the launcher keeps, over the files a caller
 // gives; and a script's sign-out of one.
 export { MemorySignIn, signOut, type SignInKept } from './session/sign-in-kept';
 export {

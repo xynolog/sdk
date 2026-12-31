@@ -1,5 +1,5 @@
 /**
- * The sign-ins `xynolog login` keeps (protocol/specs/src/sign-in-store): one
+ * The sign-ins the launcher keeps (protocol/specs/src/sign-in-store): one
  * sign-in serves the launcher's verbs and a program built on this SDK.
  *
  * The launcher keeps one sign-in per stack, under the stack's key. A program

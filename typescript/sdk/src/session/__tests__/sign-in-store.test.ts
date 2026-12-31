@@ -1,5 +1,5 @@
 /**
- * The sign-ins `xynolog login` keeps, as protocol/specs/src/sign-in-store states
+ * The sign-ins the launcher keeps, as protocol/specs/src/sign-in-store states
  * them, over files a caller gives: where the launcher's state home is
  * (sign-in-store/cases.json, `cases`), what a renewal of a kept sign-in writes
  * and gives while other programs renew it and sign it out (`renewals`), run

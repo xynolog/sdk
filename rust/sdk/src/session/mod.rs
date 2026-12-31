@@ -6,7 +6,7 @@
 //!   the client it was built with, ended together, as a script's sign-in
 //!   gives them. It is built from where its sign-in is kept (`SignInKept`),
 //!   which it renews through and forgets: a registry's storage
-//!   (`kept_in`), the file `xynolog login` keeps, or memory
+//!   (`kept_in`), the file the launcher keeps, or memory
 //!   (`MemorySignIn`).
 //! - `XynologBrowser` is what an application holds: the knowledge bases it
 //!   has registered, which of them is active, the active one's session, and

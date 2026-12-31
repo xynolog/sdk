@@ -67,7 +67,7 @@ program, a script, a daemon or an application, as in the SDK's
 
 | Who | Signs in with | Gives |
 |---|---|---|
-| A script, after `xynolog login` | `session_from_kept`, over `SignInStore::entry` | an `OpenedSession` |
+| A script, with the launcher's sign-in | `session_from_kept`, over `SignInStore::entry` | an `OpenedSession` |
 | A script on its own | `sign_in_device`, then `session_from_kept` | an `OpenedSession` |
 | A daemon | `AgentToken::sign_in`, then `client` | a `XynologClient` |
 | An application | `begin_sign_in`, `complete_sign_in` | a session in its `XynologBrowser` |
@@ -95,29 +95,28 @@ In the examples:
   (host, port and protocol), or its origin as text for a daemon.
 - `kb` is a `KbTarget`: a knowledge base's id, its name and its endpoint.
 - `kept` is an `Arc<dyn SignInKept>`: where a script's sign-in is kept. An
-  entry of the file `xynolog login` keeps (`SignInStore::entry`), memory
+  entry of the file the launcher keeps (`SignInStore::entry`), memory
   (`MemorySignIn`), a registry's storage (`kept_in`), or a keeper of the
   script's own.
 - `storage` is an `Arc<dyn SessionStorage>`: where an application's
   registry keeps its knowledge bases, their sign-ins and what its clients
   keep.
 
-### A script, after `xynolog login`
+### A script, with the launcher's sign-in
 
-The [launcher](https://github.com/xynolog/cli/blob/main/README.md)'s `xynolog login` signs a
-person in and keeps the sign-in on disk
+The launcher signs a person in and keeps the sign-in on disk
 ([sign-in store](https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/README.md)). A script reuses
 it. `state_home` is the directory that holds it:
 `xynolog::sign_in_store::state_dir` of what the script read of its own
 environment. The crates read none themselves. The session renews the
-sign-in, and keeps the renewal in the file, as `xynolog login` does.
+sign-in, and keeps the renewal in the file, as the launcher does.
 
 ```rust
-// The sign-in `xynolog login` made for the knowledge base running here. Its key
+// The sign-in the launcher made for the knowledge base running here. Its key
 // is the knowledge base's id.
 let kept = SignInStore::at(state_home.join(FILE_NAME)).entry("local");
 if kept.held().await?.is_none() {
-    return Err("Not signed in. Run `xynolog login`.".into());
+    return Err("Not signed in. Sign in with the launcher.".into());
 }
 let opened = session_from_kept(SessionFromKept {
     kb: KbTarget::http(

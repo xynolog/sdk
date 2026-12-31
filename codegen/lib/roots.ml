@@ -14,7 +14,7 @@
    protocol/specs/src/client/types, and the records of the registry. *)
 let client_types = "client/types/"
 
-(* One entry of the sign-in store [xynolog login] keeps. *)
+(* One entry of the sign-in store the launcher keeps. *)
 let sign_in_entry = "sign-in-store/SignIn.json"
 
 (* The entry's name, its file's stem. *)

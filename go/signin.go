@@ -2,7 +2,7 @@ package xynolog
 
 // A person's sign-in and session with a knowledge base over its gateway.
 // ResumeSession starts a session over a sign-in kept somewhere: the one
-// `xynolog login` made, kept in a SignInStore, or one this program kept
+// the launcher made, kept in a SignInStore, or one this program kept
 // earlier, over a client its caller made. SessionFromKept makes the client
 // too, over HTTP. SignInWithDevice makes a sign-in to keep, from a process
 // with no browser. SignOut ends one.

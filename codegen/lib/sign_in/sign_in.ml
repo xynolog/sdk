@@ -166,7 +166,7 @@ let python_entry (entry : Flat.t) =
             As_is
               "One entry of the sign-in store \
                (`protocol/specs/src/sign-in-store`): the file where\n\
-               `xynolog login` keeps the sign-in to each stack, and where an \
+               the launcher keeps the sign-in to each stack, and where an \
                application\n\
                finds it.\n";
           imports =

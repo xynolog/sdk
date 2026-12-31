@@ -1,7 +1,7 @@
 """A person's session with a knowledge base over its gateway.
 
 `session_from_kept` builds one over a sign-in that is kept somewhere: the one
-`xynolog login` made, when it is kept in a `xynolog.sign_in_store.SignInStore`,
+the launcher made, when it is kept in a `xynolog.sign_in_store.SignInStore`,
 or one this application kept earlier. `sign_in_device` makes a sign-in to
 keep, from a process with no browser. `sign_out` ends one. Each that reaches
 a knowledge base is given its `KbTarget`, and reaches the gateway its HTTP
