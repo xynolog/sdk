@@ -65,7 +65,7 @@ stackStart = ControlMethod {controlMethodName = "stack.start", controlMethodExcl
 stackStop :: ControlMethod StackStopParams StackStopResult
 stackStop = ControlMethod {controlMethodName = "stack.stop", controlMethodExclusive = True, controlMethodSends = ["notifications/progress"], controlMethodParamsSchema = "https://xynolog.org/protocol/StackStopParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/StackStopResult.json"}
 
--- | Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the session in the launcher's store: xynolog login. Exclusive while it finds the stack; the wait for the person is not.
+-- | Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the session in the launcher's store: xynolog login. Exclusive until it has sent the device code; the wait for the person is not.
 authLogin :: ControlMethod AuthLoginParams AuthLoginResult
 authLogin = ControlMethod {controlMethodName = "auth.login", controlMethodExclusive = True, controlMethodSends = ["notifications/progress", "notifications/userAction"], controlMethodParamsSchema = "https://xynolog.org/protocol/AuthLoginParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/AuthLoginResult.json"}
 

@@ -15,6 +15,7 @@ public data class ControlMethodsMethodsItem(
     public val params: String,
     public val result: String,
     public val exclusive: Boolean,
+    public val givesUpTurn: Boolean,
     public val sends: List<String>,
     public val docs: String,
 )

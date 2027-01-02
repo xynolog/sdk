@@ -38,6 +38,10 @@ the coming release's, and gathers its changes as they land.
   its own bus. A transport of a program's own gives the bus each frame it
   delivers, and each refusal, by `EventBus.receive(_:)`, which is now public,
   and a request's reply before it answers the request.
+- The launcher's control API is described as it is now (protocol#356), and no
+  type changed. Of an `ErrorData`, `mayStillRun` is there for every
+  `control.cancelled`, not for a cancelled `stack.start` alone, and tells
+  whether the operation had begun.
 
 ### Fixed
 

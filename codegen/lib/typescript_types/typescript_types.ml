@@ -543,7 +543,7 @@ let held_kinds spec =
 (* The launcher's control API as the TypeScript SDK reads it
    (typescript/core/src/control-methods.ts, from
    protocol/specs/src/control/methods.json): its version, each method with the
-   names of its params' and its result's schemas, whether it runs alone and
+   names of its params' and its result's schemas, whether it is exclusive and
    the notifications it sends, and each notification with who sends it and
    its params' schema, each with the [$id] of every schema it is read against;
    and the [$id] of the schema a failed request's error data is read against.
@@ -643,7 +643,7 @@ let control_text (spec : Spec.t) =
                 Doc
                   "Each method of the control API: the schemas of its params \
                    and its result and the `$id` each is read against, whether \
-                   it runs alone, and the notifications it sends while it \
+                   it is exclusive, and the notifications it sends while it \
                    runs.";
               ]
             ~satisfies:

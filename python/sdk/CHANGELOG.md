@@ -34,6 +34,12 @@ the coming release's, and gathers its changes as they land.
   defined, and each way for it to be so. `STEWARD_WORDS` has `facts`, the words
   that need code of their own, where it had `predicates`. A part of a rule is a
   `StewardRulePart`, whose word is any there is.
+- The launcher's control API is described as it is now (protocol#356), and no
+  type changed. Of an `ErrorData`, `may_still_run` is there for every
+  `control.cancelled`, not for a cancelled `stack.start` alone, and tells
+  whether the operation had begun. A request of an exclusive `ControlMethod`
+  waits for its turn, and holds the other exclusive requests off while it has
+  it. One that has given its turn up goes on beside the next.
 
 ## 0.8.5
 

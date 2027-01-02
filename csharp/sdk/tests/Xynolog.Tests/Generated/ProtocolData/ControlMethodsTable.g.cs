@@ -11,6 +11,7 @@ public sealed record ControlMethodsMethodsItem
     [global::Xynolog.Serialization.Wire("params")] public required string Params { get; init; }
     [global::Xynolog.Serialization.Wire("result")] public required string Result { get; init; }
     [global::Xynolog.Serialization.Wire("exclusive")] public required bool Exclusive { get; init; }
+    [global::Xynolog.Serialization.Wire("givesUpTurn")] public required bool GivesUpTurn { get; init; }
     [global::Xynolog.Serialization.Wire("sends")] public required global::System.Collections.Generic.IReadOnlyList<string> Sends { get; init; }
     [global::Xynolog.Serialization.Wire("docs")] public required string Docs { get; init; }
 }

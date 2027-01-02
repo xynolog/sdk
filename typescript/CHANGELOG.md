@@ -36,6 +36,10 @@ the coming release's, and gathers its changes as they land.
   `StewardRulePart`, whose word is any there is.
 - The comments of `GENERATABLE_MEDIA_TYPES` and of `ResourceViewer`'s toolbar
   props no longer name the Browser, which is gone.
+- The launcher's control API is described as it is now (protocol#356), and no
+  type changed. Of an `ErrorData`, `mayStillRun` is there for every
+  `control.cancelled`, not for a cancelled `stack.start` alone, and tells
+  whether the operation had begun.
 
 ## 0.8.5
 

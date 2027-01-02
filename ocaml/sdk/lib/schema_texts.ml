@@ -9983,9 +9983,10 @@ let control_schemas : (string * string) list =
        one.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/Target.json\"}},\"supported\":{\"description\":\"For \
        control.unsupported-api-version: each version this launcher \
        speaks.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"mayStillRun\":{\"description\":\"For \
-       a cancelled stack.start: whether services the start launched may still \
-       be running. The launcher stops waiting, and stops \
-       nothing.\",\"type\":\"boolean\"}},\"required\":[\"code\",\"retryable\"],\"additionalProperties\":false}"
+       control.cancelled, and always there: whether the operation had begun, \
+       so that it, or what it started, may still be running. false: it never \
+       ran, and never \
+       will.\",\"type\":\"boolean\"}},\"required\":[\"code\",\"retryable\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/FieldFault.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/FieldFault.json\",\"title\":\"FieldFault\",\"description\":\"One \

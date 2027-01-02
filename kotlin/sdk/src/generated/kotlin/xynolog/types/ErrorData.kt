@@ -20,7 +20,7 @@ public data class ErrorData(
     public val choices: kotlin.collections.List<Target>? = null,
     /** For control.unsupported-api-version: each version this launcher speaks. */
     public val supported: kotlin.collections.List<String>? = null,
-    /** For a cancelled stack.start: whether services the start launched may still be running. The launcher stops waiting, and stops nothing. */
+    /** For control.cancelled, and always there: whether the operation had begun, so that it, or what it started, may still be running. false: it never ran, and never will. */
     public val mayStillRun: Boolean? = null,
 ) {
     /** How Java makes a `ErrorData`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

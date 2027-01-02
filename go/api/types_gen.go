@@ -6462,9 +6462,9 @@ type ErrorData struct {
 	// Supported For control.unsupported-api-version: each version this launcher
 	// speaks.
 	Supported *[]string `json:"supported,omitempty"`
-	// MayStillRun For a cancelled stack.start: whether services the start
-	// launched may still be running. The launcher stops waiting, and stops
-	// nothing.
+	// MayStillRun For control.cancelled, and always there: whether the operation
+	// had begun, so that it, or what it started, may still be running. false: it
+	// never ran, and never will.
 	MayStillRun *bool `json:"mayStillRun,omitempty"`
 }
 

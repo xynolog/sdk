@@ -71,7 +71,7 @@ class AnyControlMethod(Protocol):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ControlMethod[Params: WireModel, Result: WireModel]:
     """A method of the control API: the models of its params and its result and the schemas they are read
-    against, whether it runs alone, and what it sends.
+    against, whether it is exclusive, and what it sends.
     """
 
     name: str
@@ -82,6 +82,6 @@ class ControlMethod[Params: WireModel, Result: WireModel]:
     result_schema: str
     """The `$id` of the schema its result is read against."""
     exclusive: bool
-    """Whether a request waits for every other exclusive request to end, and holds the others off until it does."""
+    """Whether a request waits for its turn, and holds every other exclusive request off while it has it."""
     sends: tuple[AnyControlNotification, ...]
     """Every notification a request may send."""

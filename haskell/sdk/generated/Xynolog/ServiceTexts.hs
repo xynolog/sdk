@@ -333,7 +333,7 @@ archivistMessagesRefusalsRunNotFound runId = "Run " <> runId <> " is not in the 
 archivistMessagesRefusalsTurnNotFound :: Text -> Text
 archivistMessagesRefusalsTurnNotFound turnId = "Turn " <> turnId <> " is not in the conversation"
 
--- | A turn whose message is a resource with no view.
+-- | A turn whose message is a resource with no view, or with no display.
 --
 -- protocol\/specs\/src\/archivist\/messages.json, \/refusals\/30\/message.
 archivistMessagesRefusalsMessageNotFound :: Text

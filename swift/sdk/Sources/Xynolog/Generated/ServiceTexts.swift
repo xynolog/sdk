@@ -444,7 +444,7 @@ public func archivistMessagesRefusalsTurnNotFound(turnId: String) -> String {
   return ["Turn ", turnId, " is not in the conversation"].joined()
 }
 
-/// A turn whose message is a resource with no view.
+/// A turn whose message is a resource with no view, or with no display.
 ///
 /// protocol/specs/src/archivist/messages.json, /refusals/30/message.
 public func archivistMessagesRefusalsMessageNotFound() -> String {

@@ -18,6 +18,7 @@ public sealed record ControlRequestCasesData
     [global::Xynolog.Serialization.Wire("retryable")] public required bool Retryable { get; init; }
     [global::Xynolog.Serialization.Wire("fields")] public global::System.Collections.Generic.IReadOnlyList<string>? Fields { get; init; }
     [global::Xynolog.Serialization.Wire("supported")] public global::System.Collections.Generic.IReadOnlyList<string>? Supported { get; init; }
+    [global::Xynolog.Serialization.Wire("mayStillRun")] public bool? MayStillRun { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]

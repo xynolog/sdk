@@ -112,6 +112,14 @@ echo $(printf %q "gitdir: $CHECKOUT_GIT_DIRECTORY") > $COPY/.git
 $SUBMODULE_GIT_DIRECTORIES$script"
 }
 
+# Gradle writes some of its home readable by root alone. After a build ends,
+# Gradle can still be deleting what builds no longer use, until its container
+# exits. So the home is made readable in a container of its own, where no file
+# goes while its mode is set.
+make_gradle_home_readable() {
+  "$RUNTIME" run --rm --volume "$1:/gradle" "$2" find /gradle -mindepth 1 -exec chmod a+rX {} +
+}
+
 # What a run holds until it exits, each set as the run takes it, so runs
 # started together in one checkout share none of it: its coverage reports
 # (measure_coverage, coverage_reports), the build directory it claimed
@@ -296,8 +304,7 @@ case "${1:-}" in
     # Gradle's home (the wrapper's distribution, and the plugins and
     # dependencies it fetches) outlives the container. CI's tests job caches
     # this directory, once the checks pass, as the runner's user, and
-    # CodeQL's Kotlin scan restores it; Gradle writes some of it readable by
-    # root alone.
+    # CodeQL's Kotlin scan restores it.
     gradle_home="$HOME/.cache/xynolog/kotlin-gradle"
     mkdir -p "$gradle_home"
     image="$(ci_image pulled jdk)"
@@ -309,9 +316,9 @@ case "${1:-}" in
       # home this saves holds all they are compiled against and run on: CodeQL
       # compiles them on it, and the suites run after it is saved.
       ./gradlew --no-daemon --console=plain check installConformance
-      cp build/reports/jacoco/test/jacocoTestReport.xml /coverage/kotlin.xml
-      find /gradle -mindepth 1 -exec chmod a+rX {} +' --memory 4g \
+      cp build/reports/jacoco/test/jacocoTestReport.xml /coverage/kotlin.xml' --memory 4g \
       --volume "$gradle_home:/gradle" --env GRADLE_USER_HOME=/gradle --volume "$COVERAGE:/coverage"
+    make_gradle_home_readable "$gradle_home" "$image"
     coverage_reports kotlin jacoco kotlin/sdk/src/main/kotlin kotlin/sdk/src/generated/kotlin
     ;;
   test-swift)
@@ -595,9 +602,9 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
         in_container "$image" '
           cd /tmp/sdk/kotlin/sdk
           ./gradlew --no-daemon --console=plain installConformance
-          tar -C build/conformance -cf /out/drivers.tar .
-          find /gradle -mindepth 1 -exec chmod a+rX {} +' --memory 4g \
+          tar -C build/conformance -cf /out/drivers.tar .' --memory 4g \
           --volume "$gradle_home:/gradle" --env GRADLE_USER_HOME=/gradle --volume "$CONTEXT:/out"
+        make_gradle_home_readable "$gradle_home" "$image"
         ;;
       swift)
         image="$(ci_image pulled swift)"

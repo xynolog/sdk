@@ -822,7 +822,7 @@ let text (spec : Spec.t) =
    (python/sdk/src/xynolog/control_methods.py, from
    protocol/specs/src/control/methods.json): its version, each notification
    with who sends it and its params' model, and each method with its params'
-   and its result's models, whether it runs alone and the notifications it
+   and its result's models, whether it is exclusive and the notifications it
    sends, each with the [$id] of every schema it is read against; and the
    [$id] of the schema a failed request's error data is read against. Each
    model is one of types.py; the rows are xynolog.control's classes. *)

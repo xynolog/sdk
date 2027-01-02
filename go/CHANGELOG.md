@@ -42,6 +42,12 @@ the coming release's, and gathers its changes as they land.
   panic outside a bubble. The test of a cache closed during a save stays on the
   wall clock: `Close` waits for the save on a mutex, which a bubble does not
   count as blocked.
+- The launcher's control API is described as it is now (protocol#356), and no
+  type changed. Of an `api.ErrorData`, `MayStillRun` is there for every
+  `control.cancelled`, not for a cancelled `stack.start` alone, and tells
+  whether the operation had begun. A request of an exclusive `control.Method`
+  waits for its turn, and holds the other exclusive requests off while it has
+  it. One that has given its turn up goes on beside the next.
 
 ## 0.8.5
 

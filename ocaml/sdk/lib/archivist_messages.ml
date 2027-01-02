@@ -877,7 +877,9 @@ let table : t =
             name = "message-not-found";
             operations = [ "yield:add-turn" ];
             code = Some (Not_found : command_error_code);
-            situation = "A turn whose message is a resource with no view.";
+            situation =
+              "A turn whose message is a resource with no view, or with no \
+               display.";
             message = "Resource not found";
           }
            : refusals_item);

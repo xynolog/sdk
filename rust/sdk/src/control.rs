@@ -14,8 +14,8 @@ use crate::types::ControlSender;
 pub trait ControlMethod: 'static {
     /// The method's name on the wire.
     const NAME: &'static str;
-    /// Whether a request waits for every other exclusive request to end, and
-    /// holds the others off until it does.
+    /// Whether a request waits for its turn, and holds every other exclusive
+    /// request off while it has it.
     const EXCLUSIVE: bool;
     /// Every notification a request may send.
     const SENDS: &'static [&'static str];

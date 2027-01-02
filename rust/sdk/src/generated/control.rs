@@ -108,7 +108,7 @@ impl ControlMethod for StackStop {
     type Result = crate::types::StackStopResult;
 }
 
-/// `auth.login`: Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the session in the launcher's store: xynolog login. Exclusive while it finds the stack; the wait for the person is not.
+/// `auth.login`: Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the session in the launcher's store: xynolog login. Exclusive until it has sent the device code; the wait for the person is not.
 pub struct AuthLogin;
 impl ControlMethod for AuthLogin {
     const NAME: &'static str = "auth.login";

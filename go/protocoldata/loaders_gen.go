@@ -30,12 +30,14 @@ var Tables = []Table{
 	{Name: "AnnotationsSvgSizeCases", Load: untyped(LoadAnnotationsSvgSizeCases)},
 	{Name: "AnnotationsTextUnderCases", Load: untyped(LoadAnnotationsTextUnderCases)},
 	{Name: "ArchivistAcceptCases", Load: untyped(LoadArchivistAcceptCases)},
+	{Name: "ArchivistAskCases", Load: untyped(LoadArchivistAskCases)},
 	{Name: "ArchivistConversationFileCases", Load: untyped(LoadArchivistConversationFileCases)},
 	{Name: "ArchivistDefaultEntityTypes", Load: untyped(LoadArchivistDefaultEntityTypes)},
 	{Name: "ArchivistDerived", Load: untyped(LoadArchivistDerived)},
 	{Name: "ArchivistEventRuleCases", Load: untyped(LoadArchivistEventRuleCases)},
 	{Name: "ArchivistExampleCases", Load: untyped(LoadArchivistExampleCases)},
 	{Name: "ArchivistLayout", Load: untyped(LoadArchivistLayout)},
+	{Name: "ArchivistLeanAskCases", Load: untyped(LoadArchivistLeanAskCases)},
 	{Name: "ArchivistLeanEventRuleCases", Load: untyped(LoadArchivistLeanEventRuleCases)},
 	{Name: "ArchivistMessages", Load: untyped(LoadArchivistMessages)},
 	{Name: "ArchivistShardCases", Load: untyped(LoadArchivistShardCases)},
@@ -56,9 +58,11 @@ var Tables = []Table{
 	{Name: "ClientTesting", Load: untyped(LoadClientTesting)},
 	{Name: "ClientTiming", Load: untyped(LoadClientTiming)},
 	{Name: "ControlCli", Load: untyped(LoadControlCli)},
+	{Name: "ControlLeanSequenceCases", Load: untyped(LoadControlLeanSequenceCases)},
 	{Name: "ControlMethods", Load: untyped(LoadControlMethods)},
 	{Name: "ControlRequestCases", Load: untyped(LoadControlRequestCases)},
 	{Name: "ControlRpcCodes", Load: untyped(LoadControlRpcCodes)},
+	{Name: "ControlSequenceCases", Load: untyped(LoadControlSequenceCases)},
 	{Name: "ControlServiceGroups", Load: untyped(LoadControlServiceGroups)},
 	{Name: "DispatcherMessages", Load: untyped(LoadDispatcherMessages)},
 	{Name: "EmbeddingRequests", Load: untyped(LoadEmbeddingRequests)},
@@ -226,6 +230,12 @@ func LoadArchivistAcceptCases(root string) ArchivistAcceptCases {
 	return load[ArchivistAcceptCases](root, "specs/src/archivist/accept-cases.json")
 }
 
+// LoadArchivistAskCases is specs/src/archivist/ask-cases.json of the tree
+// laid at root.
+func LoadArchivistAskCases(root string) ArchivistAskCases {
+	return load[ArchivistAskCases](root, "specs/src/archivist/ask-cases.json")
+}
+
 // LoadArchivistConversationFileCases is
 // specs/src/archivist/conversation-file-cases.json of the tree laid at root.
 func LoadArchivistConversationFileCases(root string) ArchivistConversationFileCases {
@@ -260,6 +270,12 @@ func LoadArchivistExampleCases(root string) ArchivistExampleCases {
 // root.
 func LoadArchivistLayout(root string) api.ArchivistLayout {
 	return load[api.ArchivistLayout](root, "specs/src/archivist/layout.json")
+}
+
+// LoadArchivistLeanAskCases is specs/src/archivist/lean-ask-cases.json of the
+// tree laid at root.
+func LoadArchivistLeanAskCases(root string) ArchivistLeanAskCases {
+	return load[ArchivistLeanAskCases](root, "specs/src/archivist/lean-ask-cases.json")
 }
 
 // LoadArchivistLeanEventRuleCases is
@@ -378,6 +394,12 @@ func LoadControlCli(root string) api.ControlCli {
 	return load[api.ControlCli](root, "specs/src/control/cli.json")
 }
 
+// LoadControlLeanSequenceCases is specs/src/control/lean-sequence-cases.json
+// of the tree laid at root.
+func LoadControlLeanSequenceCases(root string) ControlLeanSequenceCases {
+	return load[ControlLeanSequenceCases](root, "specs/src/control/lean-sequence-cases.json")
+}
+
 // LoadControlMethods is specs/src/control/methods.json of the tree laid at
 // root.
 func LoadControlMethods(root string) ControlMethods {
@@ -394,6 +416,12 @@ func LoadControlRequestCases(root string) ControlRequestCases {
 // root.
 func LoadControlRpcCodes(root string) api.ControlRpcCodes {
 	return load[api.ControlRpcCodes](root, "specs/src/control/rpc-codes.json")
+}
+
+// LoadControlSequenceCases is specs/src/control/sequence-cases.json of the
+// tree laid at root.
+func LoadControlSequenceCases(root string) ControlSequenceCases {
+	return load[ControlSequenceCases](root, "specs/src/control/sequence-cases.json")
 }
 
 // LoadControlServiceGroups is specs/src/control/service-groups.json of the
@@ -993,6 +1021,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
 	"https://xynolog.org/protocol/AnnotationsTextUnderCases.json",
 	"https://xynolog.org/protocol/ArchivistAcceptCases.json",
+	"https://xynolog.org/protocol/ArchivistAskCases.json",
 	"https://xynolog.org/protocol/ArchivistConfig.json",
 	"https://xynolog.org/protocol/ArchivistConversationFileCases.json",
 	"https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
@@ -1002,6 +1031,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/ArchivistExampleCases.json",
 	"https://xynolog.org/protocol/ArchivistHealth.json",
 	"https://xynolog.org/protocol/ArchivistLayout.json",
+	"https://xynolog.org/protocol/ArchivistLeanAskCases.json",
 	"https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json",
 	"https://xynolog.org/protocol/ArchivistMessages.json",
 	"https://xynolog.org/protocol/ArchivistShardCases.json",
@@ -1516,10 +1546,12 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/Cancelled.json",
 	"https://xynolog.org/protocol/CodespaceRoot.json",
 	"https://xynolog.org/protocol/ControlCli.json",
+	"https://xynolog.org/protocol/ControlLeanSequenceCases.json",
 	"https://xynolog.org/protocol/ControlMethods.json",
 	"https://xynolog.org/protocol/ControlRequestCases.json",
 	"https://xynolog.org/protocol/ControlRpcCodes.json",
 	"https://xynolog.org/protocol/ControlSender.json",
+	"https://xynolog.org/protocol/ControlSequenceCases.json",
 	"https://xynolog.org/protocol/ControlServiceGroups.json",
 	"https://xynolog.org/protocol/DiscoveredKB.json",
 	"https://xynolog.org/protocol/ErrorData.json",
@@ -1779,6 +1811,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/AnnotationsSvgSizeCases.json":           "specs/src/annotations/AnnotationsSvgSizeCases.json",
 	"https://xynolog.org/protocol/AnnotationsTextUnderCases.json":         "specs/src/annotations/AnnotationsTextUnderCases.json",
 	"https://xynolog.org/protocol/ArchivistAcceptCases.json":              "specs/src/archivist/ArchivistAcceptCases.json",
+	"https://xynolog.org/protocol/ArchivistAskCases.json":                 "specs/src/archivist/ArchivistAskCases.json",
 	"https://xynolog.org/protocol/ArchivistConfig.json":                   "specs/src/archivist/ArchivistConfig.json",
 	"https://xynolog.org/protocol/ArchivistConversationFileCases.json":    "specs/src/archivist/ArchivistConversationFileCases.json",
 	"https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json":       "specs/src/archivist/ArchivistDefaultEntityTypes.json",
@@ -1788,6 +1821,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/ArchivistExampleCases.json":             "specs/src/archivist/ArchivistExampleCases.json",
 	"https://xynolog.org/protocol/ArchivistHealth.json":                   "specs/src/archivist/ArchivistHealth.json",
 	"https://xynolog.org/protocol/ArchivistLayout.json":                   "specs/src/archivist/ArchivistLayout.json",
+	"https://xynolog.org/protocol/ArchivistLeanAskCases.json":             "specs/src/archivist/ArchivistLeanAskCases.json",
 	"https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json":       "specs/src/archivist/ArchivistLeanEventRuleCases.json",
 	"https://xynolog.org/protocol/ArchivistMessages.json":                 "specs/src/archivist/ArchivistMessages.json",
 	"https://xynolog.org/protocol/ArchivistShardCases.json":               "specs/src/archivist/ArchivistShardCases.json",
@@ -2302,10 +2336,12 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/Cancelled.json":                         "specs/src/control/Cancelled.json",
 	"https://xynolog.org/protocol/CodespaceRoot.json":                     "specs/src/control/CodespaceRoot.json",
 	"https://xynolog.org/protocol/ControlCli.json":                        "specs/src/control/ControlCli.json",
+	"https://xynolog.org/protocol/ControlLeanSequenceCases.json":          "specs/src/control/ControlLeanSequenceCases.json",
 	"https://xynolog.org/protocol/ControlMethods.json":                    "specs/src/control/ControlMethods.json",
 	"https://xynolog.org/protocol/ControlRequestCases.json":               "specs/src/control/ControlRequestCases.json",
 	"https://xynolog.org/protocol/ControlRpcCodes.json":                   "specs/src/control/ControlRpcCodes.json",
 	"https://xynolog.org/protocol/ControlSender.json":                     "specs/src/control/ControlSender.json",
+	"https://xynolog.org/protocol/ControlSequenceCases.json":              "specs/src/control/ControlSequenceCases.json",
 	"https://xynolog.org/protocol/ControlServiceGroups.json":              "specs/src/control/ControlServiceGroups.json",
 	"https://xynolog.org/protocol/DiscoveredKB.json":                      "specs/src/control/DiscoveredKB.json",
 	"https://xynolog.org/protocol/ErrorData.json":                         "specs/src/control/ErrorData.json",

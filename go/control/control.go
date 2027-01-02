@@ -10,13 +10,13 @@ package control
 
 import "github.com/xynolog/sdk/go/api"
 
-// MethodRow is what a method of the control API states besides the types of
-// its params and result: what a side that serves the API reads by name.
+// MethodRow is a method of the control API by its name: whether it is
+// exclusive, what its requests send, and the schemas they are read against.
 type MethodRow struct {
 	// Name is the method as a request names it.
 	Name string
-	// Exclusive is whether a request of it waits for every other exclusive
-	// request to end, and holds the others off until it does.
+	// Exclusive is whether a request of it waits for its turn, and holds every
+	// other exclusive request off while it has it.
 	Exclusive bool
 	// Sends is every notification a request of it may send.
 	Sends []string

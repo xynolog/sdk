@@ -297,8 +297,8 @@ AUTH_LOGIN: Final = ControlMethod[AuthLoginParams, AuthLoginResult](
     sends=(NOTIFICATIONS_PROGRESS, NOTIFICATIONS_USER_ACTION),
 )
 """Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the session
-in the launcher's store: xynolog login. Exclusive while it finds the stack; the wait for the
-person is not.
+in the launcher's store: xynolog login. Exclusive until it has sent the device code; the wait
+for the person is not.
 """
 
 AUTH_LOGOUT: Final = ControlMethod[AuthLogoutParams, AuthLogoutResult](

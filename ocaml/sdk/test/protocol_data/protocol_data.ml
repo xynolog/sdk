@@ -2441,6 +2441,221 @@ module Archivist_accept_cases = struct
     | _ -> malformed ""
 end
 
+module Archivist_ask_cases = struct
+  type asked = { operation : string; user_id : string; payload : Yojson.Safe.t }
+
+  let asked_json (r : asked) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("operation", (fun s -> `String s) r.operation);
+           Option.Some ("userId", (fun s -> `String s) r.user_id);
+           Option.Some ("payload", Fun.id r.payload);
+         ])
+
+  let asked_of_json : Yojson.Safe.t -> (asked, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "operation"; "userId"; "payload" ] members in
+        let* v_operation = required string "operation" members in
+        let* v_user_id = required string "userId" members in
+        let* v_payload = required any "payload" members in
+        Ok
+          ({ operation = v_operation; user_id = v_user_id; payload = v_payload }
+            : asked)
+    | _ -> malformed ""
+
+  type recorded_item = {
+    type_ : string;
+    user_id : string;
+    instrument : Yojson.Safe.t option;
+    payload : Yojson.Safe.t;
+  }
+
+  let recorded_item_json (r : recorded_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("type", (fun s -> `String s) r.type_);
+           Option.Some ("userId", (fun s -> `String s) r.user_id);
+           Option.map (fun v -> ("instrument", Fun.id v)) r.instrument;
+           Option.Some ("payload", Fun.id r.payload);
+         ])
+
+  let recorded_item_of_json :
+      Yojson.Safe.t -> (recorded_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "type"; "userId"; "instrument"; "payload" ] members in
+        let* v_type_ = required string "type" members in
+        let* v_user_id = required string "userId" members in
+        let* v_instrument = optional any "instrument" members in
+        let* v_payload = required any "payload" members in
+        Ok
+          ({
+             type_ = v_type_;
+             user_id = v_user_id;
+             instrument = v_instrument;
+             payload = v_payload;
+           }
+            : recorded_item)
+    | _ -> malformed ""
+
+  type recorded = { recorded : recorded_item list }
+
+  let recorded_json (r : recorded) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some
+             ( "recorded",
+               (fun l -> `List (List.map recorded_item_json l)) r.recorded );
+         ])
+
+  let recorded_of_json : Yojson.Safe.t -> (recorded, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "recorded" ] members in
+        let* v_recorded =
+          required (list (record recorded_item_of_json)) "recorded" members
+        in
+        Ok ({ recorded = v_recorded } : recorded)
+    | _ -> malformed ""
+
+  type refused = { refusal : string; filled : (string * string) list }
+
+  let refused_json (r : refused) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("refusal", (fun s -> `String s) r.refusal);
+           Option.Some
+             ( "filled",
+               (fun l ->
+                 `Assoc (List.map (fun (k, v) -> (k, (fun s -> `String s) v)) l))
+                 r.filled );
+         ])
+
+  let refused_of_json : Yojson.Safe.t -> (refused, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "refusal"; "filled" ] members in
+        let* v_refusal = required string "refusal" members in
+        let* v_filled = required (assoc string) "filled" members in
+        Ok ({ refusal = v_refusal; filled = v_filled } : refused)
+    | _ -> malformed ""
+
+  type comes_to = Recorded of recorded | Refused of refused
+
+  let comes_to_json = function
+    | (Recorded v : comes_to) -> recorded_json v
+    | (Refused v : comes_to) -> refused_json v
+
+  let comes_to_of_json : Yojson.Safe.t -> (comes_to, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "recorded" ];
+            stated = [ "recorded" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Recorded v : comes_to))
+                  ((record recorded_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "refusal"; "filled" ];
+            stated = [ "refusal"; "filled" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Refused v : comes_to))
+                  ((record refused_of_json) "" json));
+          };
+      ]
+      ""
+
+  type cases_item = {
+    why : string;
+    events : Yojson.Safe.t list;
+    asked : asked;
+    comes_to : comes_to;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("events", (fun l -> `List (List.map Fun.id l)) r.events);
+           Option.Some ("asked", asked_json r.asked);
+           Option.Some ("comesTo", comes_to_json r.comes_to);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "events"; "asked"; "comesTo" ] members in
+        let* v_why = required string "why" members in
+        let* v_events = required (list any) "events" members in
+        let* v_asked = required (record asked_of_json) "asked" members in
+        let* v_comes_to =
+          required (record comes_to_of_json) "comesTo" members
+        in
+        Ok
+          ({
+             why = v_why;
+             events = v_events;
+             asked = v_asked;
+             comes_to = v_comes_to;
+           }
+            : cases_item)
+    | _ -> malformed ""
+
+  type t = {
+    comment : string;
+    resources : Yojson.Safe.t list;
+    cases : cases_item list;
+  }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("resources", (fun l -> `List (List.map Fun.id l)) r.resources);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "resources"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_resources = required (list any) "resources" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok
+          ({ comment = v_comment; resources = v_resources; cases = v_cases }
+            : t)
+    | _ -> malformed ""
+end
+
 module Archivist_conversation_file_cases = struct
   type messages_item = {
     why : string;
@@ -2951,6 +3166,238 @@ module Archivist_example_cases = struct
              files = v_files;
              derived = v_derived;
              conversations = v_conversations;
+           }
+            : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
+module Archivist_lean_ask_cases = struct
+  type archivist_ask_cases_asked = {
+    operation : string;
+    user_id : string;
+    payload : Yojson.Safe.t;
+  }
+
+  let archivist_ask_cases_asked_json (r : archivist_ask_cases_asked) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("operation", (fun s -> `String s) r.operation);
+           Option.Some ("userId", (fun s -> `String s) r.user_id);
+           Option.Some ("payload", Fun.id r.payload);
+         ])
+
+  let archivist_ask_cases_asked_of_json :
+      Yojson.Safe.t -> (archivist_ask_cases_asked, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "operation"; "userId"; "payload" ] members in
+        let* v_operation = required string "operation" members in
+        let* v_user_id = required string "userId" members in
+        let* v_payload = required any "payload" members in
+        Ok
+          ({ operation = v_operation; user_id = v_user_id; payload = v_payload }
+            : archivist_ask_cases_asked)
+    | _ -> malformed ""
+
+  type archivist_ask_cases_recorded_item = {
+    type_ : string;
+    user_id : string;
+    instrument : Yojson.Safe.t option;
+    payload : Yojson.Safe.t;
+  }
+
+  let archivist_ask_cases_recorded_item_json
+      (r : archivist_ask_cases_recorded_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("type", (fun s -> `String s) r.type_);
+           Option.Some ("userId", (fun s -> `String s) r.user_id);
+           Option.map (fun v -> ("instrument", Fun.id v)) r.instrument;
+           Option.Some ("payload", Fun.id r.payload);
+         ])
+
+  let archivist_ask_cases_recorded_item_of_json :
+      Yojson.Safe.t ->
+      (archivist_ask_cases_recorded_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "type"; "userId"; "instrument"; "payload" ] members in
+        let* v_type_ = required string "type" members in
+        let* v_user_id = required string "userId" members in
+        let* v_instrument = optional any "instrument" members in
+        let* v_payload = required any "payload" members in
+        Ok
+          ({
+             type_ = v_type_;
+             user_id = v_user_id;
+             instrument = v_instrument;
+             payload = v_payload;
+           }
+            : archivist_ask_cases_recorded_item)
+    | _ -> malformed ""
+
+  type recorded = { recorded : archivist_ask_cases_recorded_item list }
+
+  let recorded_json (r : recorded) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some
+             ( "recorded",
+               (fun l ->
+                 `List (List.map archivist_ask_cases_recorded_item_json l))
+                 r.recorded );
+         ])
+
+  let recorded_of_json : Yojson.Safe.t -> (recorded, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "recorded" ] members in
+        let* v_recorded =
+          required
+            (list (record archivist_ask_cases_recorded_item_of_json))
+            "recorded" members
+        in
+        Ok ({ recorded = v_recorded } : recorded)
+    | _ -> malformed ""
+
+  type refused = { refusal : string; filled : (string * string) list }
+
+  let refused_json (r : refused) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("refusal", (fun s -> `String s) r.refusal);
+           Option.Some
+             ( "filled",
+               (fun l ->
+                 `Assoc (List.map (fun (k, v) -> (k, (fun s -> `String s) v)) l))
+                 r.filled );
+         ])
+
+  let refused_of_json : Yojson.Safe.t -> (refused, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "refusal"; "filled" ] members in
+        let* v_refusal = required string "refusal" members in
+        let* v_filled = required (assoc string) "filled" members in
+        Ok ({ refusal = v_refusal; filled = v_filled } : refused)
+    | _ -> malformed ""
+
+  type archivist_ask_cases_comes_to =
+    | Recorded of recorded
+    | Refused of refused
+
+  let archivist_ask_cases_comes_to_json = function
+    | (Recorded v : archivist_ask_cases_comes_to) -> recorded_json v
+    | (Refused v : archivist_ask_cases_comes_to) -> refused_json v
+
+  let archivist_ask_cases_comes_to_of_json :
+      Yojson.Safe.t -> (archivist_ask_cases_comes_to, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "recorded" ];
+            stated = [ "recorded" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Recorded v : archivist_ask_cases_comes_to))
+                  ((record recorded_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "refusal"; "filled" ];
+            stated = [ "refusal"; "filled" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Refused v : archivist_ask_cases_comes_to))
+                  ((record refused_of_json) "" json));
+          };
+      ]
+      ""
+
+  type cases_item = {
+    why : string;
+    axioms : string list;
+    events : Yojson.Safe.t list;
+    asked : archivist_ask_cases_asked;
+    comes_to : archivist_ask_cases_comes_to;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ( "axioms",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.axioms );
+           Option.Some ("events", (fun l -> `List (List.map Fun.id l)) r.events);
+           Option.Some ("asked", archivist_ask_cases_asked_json r.asked);
+           Option.Some ("comesTo", archivist_ask_cases_comes_to_json r.comes_to);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "why"; "axioms"; "events"; "asked"; "comesTo" ] members
+        in
+        let* v_why = required string "why" members in
+        let* v_axioms = required (list string) "axioms" members in
+        let* v_events = required (list any) "events" members in
+        let* v_asked =
+          required (record archivist_ask_cases_asked_of_json) "asked" members
+        in
+        let* v_comes_to =
+          required
+            (record archivist_ask_cases_comes_to_of_json)
+            "comesTo" members
+        in
+        Ok
+          ({
+             why = v_why;
+             axioms = v_axioms;
+             events = v_events;
+             asked = v_asked;
+             comes_to = v_comes_to;
            }
             : cases_item)
     | _ -> malformed ""
@@ -9524,12 +9971,625 @@ module Client_timing = struct
     | _ -> malformed ""
 end
 
+module Control_lean_sequence_cases = struct
+  type line = { what : string; line : string }
+
+  let line_json (r : line) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("line", (fun s -> `String s) r.line);
+         ])
+
+  let line_of_json : Yojson.Safe.t -> (line, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "line" ] members in
+        let* v_what =
+          required (constant (`String "line") string) "what" members
+        in
+        let* v_line = required string "line" members in
+        Ok ({ what = v_what; line = v_line } : line)
+    | _ -> malformed ""
+
+  type close = { what : string }
+
+  let close_json (r : close) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("what", (fun s -> `String s) r.what) ])
+
+  let close_of_json : Yojson.Safe.t -> (close, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what" ] members in
+        let* v_what =
+          required (constant (`String "close") string) "what" members
+        in
+        Ok ({ what = v_what } : close)
+    | _ -> malformed ""
+
+  type tell = { what : string; operation : int }
+
+  let tell_json (r : tell) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("operation", (fun n -> `Int n) r.operation);
+         ])
+
+  let tell_of_json : Yojson.Safe.t -> (tell, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "operation" ] members in
+        let* v_what =
+          required (constant (`String "tell") string) "what" members
+        in
+        let* v_operation = required int "operation" members in
+        Ok ({ what = v_what; operation = v_operation } : tell)
+    | _ -> malformed ""
+
+  type give_up_turn = { what : string; operation : int }
+
+  let give_up_turn_json (r : give_up_turn) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("operation", (fun n -> `Int n) r.operation);
+         ])
+
+  let give_up_turn_of_json :
+      Yojson.Safe.t -> (give_up_turn, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "operation" ] members in
+        let* v_what =
+          required (constant (`String "give-up-turn") string) "what" members
+        in
+        let* v_operation = required int "operation" members in
+        Ok ({ what = v_what; operation = v_operation } : give_up_turn)
+    | _ -> malformed ""
+
+  type finish = { what : string; operation : int }
+
+  let finish_json (r : finish) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("operation", (fun n -> `Int n) r.operation);
+         ])
+
+  let finish_of_json : Yojson.Safe.t -> (finish, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "operation" ] members in
+        let* v_what =
+          required (constant (`String "finish") string) "what" members
+        in
+        let* v_operation = required int "operation" members in
+        Ok ({ what = v_what; operation = v_operation } : finish)
+    | _ -> malformed ""
+
+  type control_sequence_cases_does =
+    | Line of line
+    | Close of close
+    | Tell of tell
+    | Give_up_turn of give_up_turn
+    | Finish of finish
+
+  let control_sequence_cases_does_json = function
+    | (Line v : control_sequence_cases_does) -> line_json v
+    | (Close v : control_sequence_cases_does) -> close_json v
+    | (Tell v : control_sequence_cases_does) -> tell_json v
+    | (Give_up_turn v : control_sequence_cases_does) -> give_up_turn_json v
+    | (Finish v : control_sequence_cases_does) -> finish_json v
+
+  let control_sequence_cases_does_of_json :
+      Yojson.Safe.t -> (control_sequence_cases_does, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "what"; "line" ];
+            stated = [ "what"; "line" ];
+            fixed = [ ("what", `String "line") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Line v : control_sequence_cases_does))
+                  ((record line_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what" ];
+            stated = [ "what" ];
+            fixed = [ ("what", `String "close") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Close v : control_sequence_cases_does))
+                  ((record close_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what"; "operation" ];
+            stated = [ "what"; "operation" ];
+            fixed = [ ("what", `String "tell") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Tell v : control_sequence_cases_does))
+                  ((record tell_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what"; "operation" ];
+            stated = [ "what"; "operation" ];
+            fixed = [ ("what", `String "give-up-turn") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Give_up_turn v : control_sequence_cases_does))
+                  ((record give_up_turn_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what"; "operation" ];
+            stated = [ "what"; "operation" ];
+            fixed = [ ("what", `String "finish") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Finish v : control_sequence_cases_does))
+                  ((record finish_of_json) "" json));
+          };
+      ]
+      ""
+
+  type begins = { what : string; operation : int }
+
+  let begins_json (r : begins) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("operation", (fun n -> `Int n) r.operation);
+         ])
+
+  let begins_of_json : Yojson.Safe.t -> (begins, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "operation" ] members in
+        let* v_what =
+          required (constant (`String "begins") string) "what" members
+        in
+        let* v_operation = required int "operation" members in
+        Ok ({ what = v_what; operation = v_operation } : begins)
+    | _ -> malformed ""
+
+  type told = { what : string; id : Yojson.Safe.t }
+
+  let told_json (r : told) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("id", Fun.id r.id);
+         ])
+
+  let told_of_json : Yojson.Safe.t -> (told, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "id" ] members in
+        let* v_what =
+          required (constant (`String "told") string) "what" members
+        in
+        let* v_id = required any "id" members in
+        Ok ({ what = v_what; id = v_id } : told)
+    | _ -> malformed ""
+
+  type control_request_cases_answer = { id : Yojson.Safe.t; result : bool }
+
+  let control_request_cases_answer_json (r : control_request_cases_answer) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("id", Fun.id r.id);
+           Option.Some ("result", (fun b -> `Bool b) r.result);
+         ])
+
+  let control_request_cases_answer_of_json :
+      Yojson.Safe.t -> (control_request_cases_answer, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "id"; "result" ] members in
+        let* v_id = required any "id" members in
+        let* v_result =
+          required (constant (`Bool true) bool) "result" members
+        in
+        Ok ({ id = v_id; result = v_result } : control_request_cases_answer)
+    | _ -> malformed ""
+
+  type result = { what : string; answer : control_request_cases_answer }
+
+  let result_json (r : result) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("answer", control_request_cases_answer_json r.answer);
+         ])
+
+  let result_of_json : Yojson.Safe.t -> (result, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "answer" ] members in
+        let* v_what =
+          required (constant (`String "result") string) "what" members
+        in
+        let* v_answer =
+          required
+            (record control_request_cases_answer_of_json)
+            "answer" members
+        in
+        Ok ({ what = v_what; answer = v_answer } : result)
+    | _ -> malformed ""
+
+  type control_request_cases_data = {
+    code : string;
+    retryable : bool;
+    fields : string list option;
+    supported : string list option;
+    may_still_run : bool option;
+  }
+
+  let control_request_cases_data_json (r : control_request_cases_data) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("code", (fun s -> `String s) r.code);
+           Option.Some ("retryable", (fun b -> `Bool b) r.retryable);
+           Option.map
+             (fun v ->
+               ("fields", (fun l -> `List (List.map (fun s -> `String s) l)) v))
+             r.fields;
+           Option.map
+             (fun v ->
+               ( "supported",
+                 (fun l -> `List (List.map (fun s -> `String s) l)) v ))
+             r.supported;
+           Option.map
+             (fun v -> ("mayStillRun", (fun b -> `Bool b) v))
+             r.may_still_run;
+         ])
+
+  let control_request_cases_data_of_json :
+      Yojson.Safe.t -> (control_request_cases_data, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [ "code"; "retryable"; "fields"; "supported"; "mayStillRun" ]
+            members
+        in
+        let* v_code = required string "code" members in
+        let* v_retryable = required bool "retryable" members in
+        let* v_fields = optional (list string) "fields" members in
+        let* v_supported = optional (list string) "supported" members in
+        let* v_may_still_run = optional bool "mayStillRun" members in
+        Ok
+          ({
+             code = v_code;
+             retryable = v_retryable;
+             fields = v_fields;
+             supported = v_supported;
+             may_still_run = v_may_still_run;
+           }
+            : control_request_cases_data)
+    | _ -> malformed ""
+
+  type control_request_cases_error = {
+    code : int;
+    data : control_request_cases_data option;
+  }
+
+  let control_request_cases_error_json (r : control_request_cases_error) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("code", (fun n -> `Int n) r.code);
+           Option.map
+             (fun v -> ("data", control_request_cases_data_json v))
+             r.data;
+         ])
+
+  let control_request_cases_error_of_json :
+      Yojson.Safe.t -> (control_request_cases_error, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "code"; "data" ] members in
+        let* v_code = required int "code" members in
+        let* v_data =
+          optional (record control_request_cases_data_of_json) "data" members
+        in
+        Ok ({ code = v_code; data = v_data } : control_request_cases_error)
+    | _ -> malformed ""
+
+  type control_request_cases_item_answer = {
+    id : Yojson.Safe.t option;
+    error : control_request_cases_error;
+  }
+
+  let control_request_cases_item_answer_json
+      (r : control_request_cases_item_answer) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some
+             ( "id",
+               (function Option.None -> `Null | Option.Some v -> Fun.id v)
+                 r.id );
+           Option.Some ("error", control_request_cases_error_json r.error);
+         ])
+
+  let control_request_cases_item_answer_of_json :
+      Yojson.Safe.t ->
+      (control_request_cases_item_answer, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "id"; "error" ] members in
+        let* v_id = required (nullable any) "id" members in
+        let* v_error =
+          required (record control_request_cases_error_of_json) "error" members
+        in
+        Ok ({ id = v_id; error = v_error } : control_request_cases_item_answer)
+    | _ -> malformed ""
+
+  type error = { what : string; answer : control_request_cases_item_answer }
+
+  let error_json (r : error) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some
+             ("answer", control_request_cases_item_answer_json r.answer);
+         ])
+
+  let error_of_json : Yojson.Safe.t -> (error, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "answer" ] members in
+        let* v_what =
+          required (constant (`String "error") string) "what" members
+        in
+        let* v_answer =
+          required
+            (record control_request_cases_item_answer_of_json)
+            "answer" members
+        in
+        Ok ({ what = v_what; answer = v_answer } : error)
+    | _ -> malformed ""
+
+  type exits = { what : string }
+
+  let exits_json (r : exits) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("what", (fun s -> `String s) r.what) ])
+
+  let exits_of_json : Yojson.Safe.t -> (exits, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what" ] members in
+        let* v_what =
+          required (constant (`String "exits") string) "what" members
+        in
+        Ok ({ what = v_what } : exits)
+    | _ -> malformed ""
+
+  type control_sequence_cases_seen_item =
+    | Begins of begins
+    | Told of told
+    | Result of result
+    | Error of error
+    | Exits of exits
+
+  let control_sequence_cases_seen_item_json = function
+    | (Begins v : control_sequence_cases_seen_item) -> begins_json v
+    | (Told v : control_sequence_cases_seen_item) -> told_json v
+    | (Result v : control_sequence_cases_seen_item) -> result_json v
+    | (Error v : control_sequence_cases_seen_item) -> error_json v
+    | (Exits v : control_sequence_cases_seen_item) -> exits_json v
+
+  let control_sequence_cases_seen_item_of_json :
+      Yojson.Safe.t -> (control_sequence_cases_seen_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "what"; "operation" ];
+            stated = [ "what"; "operation" ];
+            fixed = [ ("what", `String "begins") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Begins v : control_sequence_cases_seen_item))
+                  ((record begins_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what"; "id" ];
+            stated = [ "what"; "id" ];
+            fixed = [ ("what", `String "told") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Told v : control_sequence_cases_seen_item))
+                  ((record told_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what"; "answer" ];
+            stated = [ "what"; "answer" ];
+            fixed = [ ("what", `String "result") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Result v : control_sequence_cases_seen_item))
+                  ((record result_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what"; "answer" ];
+            stated = [ "what"; "answer" ];
+            fixed = [ ("what", `String "error") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Error v : control_sequence_cases_seen_item))
+                  ((record error_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what" ];
+            stated = [ "what" ];
+            fixed = [ ("what", `String "exits") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Exits v : control_sequence_cases_seen_item))
+                  ((record exits_of_json) "" json));
+          };
+      ]
+      ""
+
+  type control_sequence_cases_steps_item = {
+    does : control_sequence_cases_does;
+    seen : control_sequence_cases_seen_item list;
+  }
+
+  let control_sequence_cases_steps_item_json
+      (r : control_sequence_cases_steps_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("does", control_sequence_cases_does_json r.does);
+           Option.Some
+             ( "seen",
+               (fun l ->
+                 `List (List.map control_sequence_cases_seen_item_json l))
+                 r.seen );
+         ])
+
+  let control_sequence_cases_steps_item_of_json :
+      Yojson.Safe.t ->
+      (control_sequence_cases_steps_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "does"; "seen" ] members in
+        let* v_does =
+          required (record control_sequence_cases_does_of_json) "does" members
+        in
+        let* v_seen =
+          required
+            (list (record control_sequence_cases_seen_item_of_json))
+            "seen" members
+        in
+        Ok
+          ({ does = v_does; seen = v_seen } : control_sequence_cases_steps_item)
+    | _ -> malformed ""
+
+  type cases_item = {
+    why : string;
+    axioms : string list;
+    steps : control_sequence_cases_steps_item list;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ( "axioms",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.axioms );
+           Option.Some
+             ( "steps",
+               (fun l ->
+                 `List (List.map control_sequence_cases_steps_item_json l))
+                 r.steps );
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "axioms"; "steps" ] members in
+        let* v_why = required string "why" members in
+        let* v_axioms = required (list string) "axioms" members in
+        let* v_steps =
+          required
+            (list (record control_sequence_cases_steps_item_of_json))
+            "steps" members
+        in
+        Ok ({ why = v_why; axioms = v_axioms; steps = v_steps } : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
 module Control_methods = struct
   type methods_item = {
     name : string;
     params : string;
     result : string;
     exclusive : bool;
+    gives_up_turn : bool;
     sends : string list;
     docs : string;
   }
@@ -9542,6 +10602,7 @@ module Control_methods = struct
            Option.Some ("params", (fun s -> `String s) r.params);
            Option.Some ("result", (fun s -> `String s) r.result);
            Option.Some ("exclusive", (fun b -> `Bool b) r.exclusive);
+           Option.Some ("givesUpTurn", (fun b -> `Bool b) r.gives_up_turn);
            Option.Some
              ( "sends",
                (fun l -> `List (List.map (fun s -> `String s) l)) r.sends );
@@ -9555,13 +10616,22 @@ module Control_methods = struct
     | `Assoc members ->
         let* () =
           only
-            [ "name"; "params"; "result"; "exclusive"; "sends"; "docs" ]
+            [
+              "name";
+              "params";
+              "result";
+              "exclusive";
+              "givesUpTurn";
+              "sends";
+              "docs";
+            ]
             members
         in
         let* v_name = required string "name" members in
         let* v_params = required string "params" members in
         let* v_result = required string "result" members in
         let* v_exclusive = required bool "exclusive" members in
+        let* v_gives_up_turn = required bool "givesUpTurn" members in
         let* v_sends = required (list string) "sends" members in
         let* v_docs = required string "docs" members in
         Ok
@@ -9570,6 +10640,7 @@ module Control_methods = struct
              params = v_params;
              result = v_result;
              exclusive = v_exclusive;
+             gives_up_turn = v_gives_up_turn;
              sends = v_sends;
              docs = v_docs;
            }
@@ -9707,6 +10778,7 @@ module Control_request_cases = struct
     retryable : bool;
     fields : string list option;
     supported : string list option;
+    may_still_run : bool option;
   }
 
   let data_json (r : data) =
@@ -9724,23 +10796,32 @@ module Control_request_cases = struct
                ( "supported",
                  (fun l -> `List (List.map (fun s -> `String s) l)) v ))
              r.supported;
+           Option.map
+             (fun v -> ("mayStillRun", (fun b -> `Bool b) v))
+             r.may_still_run;
          ])
 
   let data_of_json : Yojson.Safe.t -> (data, Fault.t) Stdlib.result =
     let open Table_codec in
     function
     | `Assoc members ->
-        let* () = only [ "code"; "retryable"; "fields"; "supported" ] members in
+        let* () =
+          only
+            [ "code"; "retryable"; "fields"; "supported"; "mayStillRun" ]
+            members
+        in
         let* v_code = required string "code" members in
         let* v_retryable = required bool "retryable" members in
         let* v_fields = optional (list string) "fields" members in
         let* v_supported = optional (list string) "supported" members in
+        let* v_may_still_run = optional bool "mayStillRun" members in
         Ok
           ({
              code = v_code;
              retryable = v_retryable;
              fields = v_fields;
              supported = v_supported;
+             may_still_run = v_may_still_run;
            }
             : data)
     | _ -> malformed ""
@@ -9851,6 +10932,589 @@ module Control_request_cases = struct
           required (nullable (record answer_of_json)) "answer" members
         in
         Ok ({ name = v_name; line = v_line; answer = v_answer } : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
+module Control_sequence_cases = struct
+  type line = { what : string; line : string }
+
+  let line_json (r : line) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("line", (fun s -> `String s) r.line);
+         ])
+
+  let line_of_json : Yojson.Safe.t -> (line, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "line" ] members in
+        let* v_what =
+          required (constant (`String "line") string) "what" members
+        in
+        let* v_line = required string "line" members in
+        Ok ({ what = v_what; line = v_line } : line)
+    | _ -> malformed ""
+
+  type close = { what : string }
+
+  let close_json (r : close) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("what", (fun s -> `String s) r.what) ])
+
+  let close_of_json : Yojson.Safe.t -> (close, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what" ] members in
+        let* v_what =
+          required (constant (`String "close") string) "what" members
+        in
+        Ok ({ what = v_what } : close)
+    | _ -> malformed ""
+
+  type tell = { what : string; operation : int }
+
+  let tell_json (r : tell) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("operation", (fun n -> `Int n) r.operation);
+         ])
+
+  let tell_of_json : Yojson.Safe.t -> (tell, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "operation" ] members in
+        let* v_what =
+          required (constant (`String "tell") string) "what" members
+        in
+        let* v_operation = required int "operation" members in
+        Ok ({ what = v_what; operation = v_operation } : tell)
+    | _ -> malformed ""
+
+  type give_up_turn = { what : string; operation : int }
+
+  let give_up_turn_json (r : give_up_turn) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("operation", (fun n -> `Int n) r.operation);
+         ])
+
+  let give_up_turn_of_json :
+      Yojson.Safe.t -> (give_up_turn, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "operation" ] members in
+        let* v_what =
+          required (constant (`String "give-up-turn") string) "what" members
+        in
+        let* v_operation = required int "operation" members in
+        Ok ({ what = v_what; operation = v_operation } : give_up_turn)
+    | _ -> malformed ""
+
+  type finish = { what : string; operation : int }
+
+  let finish_json (r : finish) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("operation", (fun n -> `Int n) r.operation);
+         ])
+
+  let finish_of_json : Yojson.Safe.t -> (finish, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "operation" ] members in
+        let* v_what =
+          required (constant (`String "finish") string) "what" members
+        in
+        let* v_operation = required int "operation" members in
+        Ok ({ what = v_what; operation = v_operation } : finish)
+    | _ -> malformed ""
+
+  type does =
+    | Line of line
+    | Close of close
+    | Tell of tell
+    | Give_up_turn of give_up_turn
+    | Finish of finish
+
+  let does_json = function
+    | (Line v : does) -> line_json v
+    | (Close v : does) -> close_json v
+    | (Tell v : does) -> tell_json v
+    | (Give_up_turn v : does) -> give_up_turn_json v
+    | (Finish v : does) -> finish_json v
+
+  let does_of_json : Yojson.Safe.t -> (does, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "what"; "line" ];
+            stated = [ "what"; "line" ];
+            fixed = [ ("what", `String "line") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Line v : does))
+                  ((record line_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what" ];
+            stated = [ "what" ];
+            fixed = [ ("what", `String "close") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Close v : does))
+                  ((record close_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what"; "operation" ];
+            stated = [ "what"; "operation" ];
+            fixed = [ ("what", `String "tell") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Tell v : does))
+                  ((record tell_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what"; "operation" ];
+            stated = [ "what"; "operation" ];
+            fixed = [ ("what", `String "give-up-turn") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Give_up_turn v : does))
+                  ((record give_up_turn_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what"; "operation" ];
+            stated = [ "what"; "operation" ];
+            fixed = [ ("what", `String "finish") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Finish v : does))
+                  ((record finish_of_json) "" json));
+          };
+      ]
+      ""
+
+  type begins = { what : string; operation : int }
+
+  let begins_json (r : begins) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("operation", (fun n -> `Int n) r.operation);
+         ])
+
+  let begins_of_json : Yojson.Safe.t -> (begins, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "operation" ] members in
+        let* v_what =
+          required (constant (`String "begins") string) "what" members
+        in
+        let* v_operation = required int "operation" members in
+        Ok ({ what = v_what; operation = v_operation } : begins)
+    | _ -> malformed ""
+
+  type told = { what : string; id : Yojson.Safe.t }
+
+  let told_json (r : told) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("id", Fun.id r.id);
+         ])
+
+  let told_of_json : Yojson.Safe.t -> (told, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "id" ] members in
+        let* v_what =
+          required (constant (`String "told") string) "what" members
+        in
+        let* v_id = required any "id" members in
+        Ok ({ what = v_what; id = v_id } : told)
+    | _ -> malformed ""
+
+  type control_request_cases_answer = { id : Yojson.Safe.t; result : bool }
+
+  let control_request_cases_answer_json (r : control_request_cases_answer) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("id", Fun.id r.id);
+           Option.Some ("result", (fun b -> `Bool b) r.result);
+         ])
+
+  let control_request_cases_answer_of_json :
+      Yojson.Safe.t -> (control_request_cases_answer, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "id"; "result" ] members in
+        let* v_id = required any "id" members in
+        let* v_result =
+          required (constant (`Bool true) bool) "result" members
+        in
+        Ok ({ id = v_id; result = v_result } : control_request_cases_answer)
+    | _ -> malformed ""
+
+  type result = { what : string; answer : control_request_cases_answer }
+
+  let result_json (r : result) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some ("answer", control_request_cases_answer_json r.answer);
+         ])
+
+  let result_of_json : Yojson.Safe.t -> (result, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "answer" ] members in
+        let* v_what =
+          required (constant (`String "result") string) "what" members
+        in
+        let* v_answer =
+          required
+            (record control_request_cases_answer_of_json)
+            "answer" members
+        in
+        Ok ({ what = v_what; answer = v_answer } : result)
+    | _ -> malformed ""
+
+  type control_request_cases_data = {
+    code : string;
+    retryable : bool;
+    fields : string list option;
+    supported : string list option;
+    may_still_run : bool option;
+  }
+
+  let control_request_cases_data_json (r : control_request_cases_data) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("code", (fun s -> `String s) r.code);
+           Option.Some ("retryable", (fun b -> `Bool b) r.retryable);
+           Option.map
+             (fun v ->
+               ("fields", (fun l -> `List (List.map (fun s -> `String s) l)) v))
+             r.fields;
+           Option.map
+             (fun v ->
+               ( "supported",
+                 (fun l -> `List (List.map (fun s -> `String s) l)) v ))
+             r.supported;
+           Option.map
+             (fun v -> ("mayStillRun", (fun b -> `Bool b) v))
+             r.may_still_run;
+         ])
+
+  let control_request_cases_data_of_json :
+      Yojson.Safe.t -> (control_request_cases_data, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [ "code"; "retryable"; "fields"; "supported"; "mayStillRun" ]
+            members
+        in
+        let* v_code = required string "code" members in
+        let* v_retryable = required bool "retryable" members in
+        let* v_fields = optional (list string) "fields" members in
+        let* v_supported = optional (list string) "supported" members in
+        let* v_may_still_run = optional bool "mayStillRun" members in
+        Ok
+          ({
+             code = v_code;
+             retryable = v_retryable;
+             fields = v_fields;
+             supported = v_supported;
+             may_still_run = v_may_still_run;
+           }
+            : control_request_cases_data)
+    | _ -> malformed ""
+
+  type control_request_cases_error = {
+    code : int;
+    data : control_request_cases_data option;
+  }
+
+  let control_request_cases_error_json (r : control_request_cases_error) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("code", (fun n -> `Int n) r.code);
+           Option.map
+             (fun v -> ("data", control_request_cases_data_json v))
+             r.data;
+         ])
+
+  let control_request_cases_error_of_json :
+      Yojson.Safe.t -> (control_request_cases_error, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "code"; "data" ] members in
+        let* v_code = required int "code" members in
+        let* v_data =
+          optional (record control_request_cases_data_of_json) "data" members
+        in
+        Ok ({ code = v_code; data = v_data } : control_request_cases_error)
+    | _ -> malformed ""
+
+  type control_request_cases_item_answer = {
+    id : Yojson.Safe.t option;
+    error : control_request_cases_error;
+  }
+
+  let control_request_cases_item_answer_json
+      (r : control_request_cases_item_answer) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some
+             ( "id",
+               (function Option.None -> `Null | Option.Some v -> Fun.id v)
+                 r.id );
+           Option.Some ("error", control_request_cases_error_json r.error);
+         ])
+
+  let control_request_cases_item_answer_of_json :
+      Yojson.Safe.t ->
+      (control_request_cases_item_answer, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "id"; "error" ] members in
+        let* v_id = required (nullable any) "id" members in
+        let* v_error =
+          required (record control_request_cases_error_of_json) "error" members
+        in
+        Ok ({ id = v_id; error = v_error } : control_request_cases_item_answer)
+    | _ -> malformed ""
+
+  type error = { what : string; answer : control_request_cases_item_answer }
+
+  let error_json (r : error) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("what", (fun s -> `String s) r.what);
+           Option.Some
+             ("answer", control_request_cases_item_answer_json r.answer);
+         ])
+
+  let error_of_json : Yojson.Safe.t -> (error, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what"; "answer" ] members in
+        let* v_what =
+          required (constant (`String "error") string) "what" members
+        in
+        let* v_answer =
+          required
+            (record control_request_cases_item_answer_of_json)
+            "answer" members
+        in
+        Ok ({ what = v_what; answer = v_answer } : error)
+    | _ -> malformed ""
+
+  type exits = { what : string }
+
+  let exits_json (r : exits) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("what", (fun s -> `String s) r.what) ])
+
+  let exits_of_json : Yojson.Safe.t -> (exits, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "what" ] members in
+        let* v_what =
+          required (constant (`String "exits") string) "what" members
+        in
+        Ok ({ what = v_what } : exits)
+    | _ -> malformed ""
+
+  type seen_item =
+    | Begins of begins
+    | Told of told
+    | Result of result
+    | Error of error
+    | Exits of exits
+
+  let seen_item_json = function
+    | (Begins v : seen_item) -> begins_json v
+    | (Told v : seen_item) -> told_json v
+    | (Result v : seen_item) -> result_json v
+    | (Error v : seen_item) -> error_json v
+    | (Exits v : seen_item) -> exits_json v
+
+  let seen_item_of_json : Yojson.Safe.t -> (seen_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "what"; "operation" ];
+            stated = [ "what"; "operation" ];
+            fixed = [ ("what", `String "begins") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Begins v : seen_item))
+                  ((record begins_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what"; "id" ];
+            stated = [ "what"; "id" ];
+            fixed = [ ("what", `String "told") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Told v : seen_item))
+                  ((record told_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what"; "answer" ];
+            stated = [ "what"; "answer" ];
+            fixed = [ ("what", `String "result") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Result v : seen_item))
+                  ((record result_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what"; "answer" ];
+            stated = [ "what"; "answer" ];
+            fixed = [ ("what", `String "error") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Error v : seen_item))
+                  ((record error_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "what" ];
+            stated = [ "what" ];
+            fixed = [ ("what", `String "exits") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Exits v : seen_item))
+                  ((record exits_of_json) "" json));
+          };
+      ]
+      ""
+
+  type steps_item = { does : does; seen : seen_item list }
+
+  let steps_item_json (r : steps_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("does", does_json r.does);
+           Option.Some
+             ("seen", (fun l -> `List (List.map seen_item_json l)) r.seen);
+         ])
+
+  let steps_item_of_json : Yojson.Safe.t -> (steps_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "does"; "seen" ] members in
+        let* v_does = required (record does_of_json) "does" members in
+        let* v_seen =
+          required (list (record seen_item_of_json)) "seen" members
+        in
+        Ok ({ does = v_does; seen = v_seen } : steps_item)
+    | _ -> malformed ""
+
+  type cases_item = { why : string; steps : steps_item list }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ("steps", (fun l -> `List (List.map steps_item_json l)) r.steps);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "steps" ] members in
+        let* v_why = required string "why" members in
+        let* v_steps =
+          required (list (record steps_item_of_json)) "steps" members
+        in
+        Ok ({ why = v_why; steps = v_steps } : cases_item)
     | _ -> malformed ""
 
   type t = { comment : string; cases : cases_item list }
@@ -34788,6 +36452,10 @@ let archivist_accept_cases root =
   Printed_tree.decoded root "specs/src/archivist/accept-cases.json"
     Archivist_accept_cases.t_of_json
 
+let archivist_ask_cases root =
+  Printed_tree.decoded root "specs/src/archivist/ask-cases.json"
+    Archivist_ask_cases.t_of_json
+
 let archivist_conversation_file_cases root =
   Printed_tree.decoded root "specs/src/archivist/conversation-file-cases.json"
     Archivist_conversation_file_cases.t_of_json
@@ -34811,6 +36479,10 @@ let archivist_example_cases root =
 let archivist_layout root =
   Printed_tree.decoded root "specs/src/archivist/layout.json"
     Service_tables.Archivist_layout.t_of_json
+
+let archivist_lean_ask_cases root =
+  Printed_tree.decoded root "specs/src/archivist/lean-ask-cases.json"
+    Archivist_lean_ask_cases.t_of_json
 
 let archivist_lean_event_rule_cases root =
   Printed_tree.decoded root "specs/src/archivist/lean-event-rule-cases.json"
@@ -34895,6 +36567,10 @@ let control_cli root =
   Records.Control_cli.of_model
     (Printed_tree.modelled root "specs/src/control/cli.json" Models.control_cli)
 
+let control_lean_sequence_cases root =
+  Printed_tree.decoded root "specs/src/control/lean-sequence-cases.json"
+    Control_lean_sequence_cases.t_of_json
+
 let control_methods root =
   Printed_tree.decoded root "specs/src/control/methods.json"
     Control_methods.t_of_json
@@ -34907,6 +36583,10 @@ let control_rpc_codes root =
   Records.Control_rpc_codes.of_model
     (Printed_tree.modelled root "specs/src/control/rpc-codes.json"
        Models.control_rpc_codes)
+
+let control_sequence_cases root =
+  Printed_tree.decoded root "specs/src/control/sequence-cases.json"
+    Control_sequence_cases.t_of_json
 
 let control_service_groups root =
   Printed_tree.decoded root "specs/src/control/service-groups.json"
@@ -35421,6 +37101,13 @@ let tables : table list =
           Printed_tree.json root "specs/src/archivist/accept-cases.json");
     };
     {
+      path = "specs/src/archivist/ask-cases.json";
+      read = (fun root -> Archivist_ask_cases.t_json (archivist_ask_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/archivist/ask-cases.json");
+    };
+    {
       path = "specs/src/archivist/conversation-file-cases.json";
       read =
         (fun root ->
@@ -35474,6 +37161,15 @@ let tables : table list =
           Service_tables.Archivist_layout.t_json (archivist_layout root));
       stated =
         (fun root -> Printed_tree.json root "specs/src/archivist/layout.json");
+    };
+    {
+      path = "specs/src/archivist/lean-ask-cases.json";
+      read =
+        (fun root ->
+          Archivist_lean_ask_cases.t_json (archivist_lean_ask_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/archivist/lean-ask-cases.json");
     };
     {
       path = "specs/src/archivist/lean-event-rule-cases.json";
@@ -35629,6 +37325,15 @@ let tables : table list =
       stated = (fun root -> Printed_tree.json root "specs/src/control/cli.json");
     };
     {
+      path = "specs/src/control/lean-sequence-cases.json";
+      read =
+        (fun root ->
+          Control_lean_sequence_cases.t_json (control_lean_sequence_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/control/lean-sequence-cases.json");
+    };
+    {
       path = "specs/src/control/methods.json";
       read = (fun root -> Control_methods.t_json (control_methods root));
       stated =
@@ -35651,6 +37356,15 @@ let tables : table list =
             (control_rpc_codes root));
       stated =
         (fun root -> Printed_tree.json root "specs/src/control/rpc-codes.json");
+    };
+    {
+      path = "specs/src/control/sequence-cases.json";
+      read =
+        (fun root ->
+          Control_sequence_cases.t_json (control_sequence_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/control/sequence-cases.json");
     };
     {
       path = "specs/src/control/service-groups.json";
@@ -36468,6 +38182,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json";
     "https://xynolog.org/protocol/AnnotationsTextUnderCases.json";
     "https://xynolog.org/protocol/ArchivistAcceptCases.json";
+    "https://xynolog.org/protocol/ArchivistAskCases.json";
     "https://xynolog.org/protocol/ArchivistConfig.json";
     "https://xynolog.org/protocol/ArchivistConversationFileCases.json";
     "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json";
@@ -36477,6 +38192,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/ArchivistExampleCases.json";
     "https://xynolog.org/protocol/ArchivistHealth.json";
     "https://xynolog.org/protocol/ArchivistLayout.json";
+    "https://xynolog.org/protocol/ArchivistLeanAskCases.json";
     "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json";
     "https://xynolog.org/protocol/ArchivistMessages.json";
     "https://xynolog.org/protocol/ArchivistShardCases.json";
@@ -36991,10 +38707,12 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/Cancelled.json";
     "https://xynolog.org/protocol/CodespaceRoot.json";
     "https://xynolog.org/protocol/ControlCli.json";
+    "https://xynolog.org/protocol/ControlLeanSequenceCases.json";
     "https://xynolog.org/protocol/ControlMethods.json";
     "https://xynolog.org/protocol/ControlRequestCases.json";
     "https://xynolog.org/protocol/ControlRpcCodes.json";
     "https://xynolog.org/protocol/ControlSender.json";
+    "https://xynolog.org/protocol/ControlSequenceCases.json";
     "https://xynolog.org/protocol/ControlServiceGroups.json";
     "https://xynolog.org/protocol/DiscoveredKB.json";
     "https://xynolog.org/protocol/ErrorData.json";
@@ -37271,6 +38989,8 @@ let schema root id =
         "specs/src/annotations/AnnotationsTextUnderCases.json"
     | "https://xynolog.org/protocol/ArchivistAcceptCases.json" ->
         "specs/src/archivist/ArchivistAcceptCases.json"
+    | "https://xynolog.org/protocol/ArchivistAskCases.json" ->
+        "specs/src/archivist/ArchivistAskCases.json"
     | "https://xynolog.org/protocol/ArchivistConfig.json" ->
         "specs/src/archivist/ArchivistConfig.json"
     | "https://xynolog.org/protocol/ArchivistConversationFileCases.json" ->
@@ -37289,6 +39009,8 @@ let schema root id =
         "specs/src/archivist/ArchivistHealth.json"
     | "https://xynolog.org/protocol/ArchivistLayout.json" ->
         "specs/src/archivist/ArchivistLayout.json"
+    | "https://xynolog.org/protocol/ArchivistLeanAskCases.json" ->
+        "specs/src/archivist/ArchivistLeanAskCases.json"
     | "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json" ->
         "specs/src/archivist/ArchivistLeanEventRuleCases.json"
     | "https://xynolog.org/protocol/ArchivistMessages.json" ->
@@ -38317,6 +40039,8 @@ let schema root id =
         "specs/src/control/CodespaceRoot.json"
     | "https://xynolog.org/protocol/ControlCli.json" ->
         "specs/src/control/ControlCli.json"
+    | "https://xynolog.org/protocol/ControlLeanSequenceCases.json" ->
+        "specs/src/control/ControlLeanSequenceCases.json"
     | "https://xynolog.org/protocol/ControlMethods.json" ->
         "specs/src/control/ControlMethods.json"
     | "https://xynolog.org/protocol/ControlRequestCases.json" ->
@@ -38325,6 +40049,8 @@ let schema root id =
         "specs/src/control/ControlRpcCodes.json"
     | "https://xynolog.org/protocol/ControlSender.json" ->
         "specs/src/control/ControlSender.json"
+    | "https://xynolog.org/protocol/ControlSequenceCases.json" ->
+        "specs/src/control/ControlSequenceCases.json"
     | "https://xynolog.org/protocol/ControlServiceGroups.json" ->
         "specs/src/control/ControlServiceGroups.json"
     | "https://xynolog.org/protocol/DiscoveredKB.json" ->

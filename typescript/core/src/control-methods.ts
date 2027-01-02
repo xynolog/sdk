@@ -56,7 +56,7 @@ export const CONTROL_NOTIFICATIONS = {
 /** A notification of the control API, by its name. */
 export type ControlNotification = keyof typeof CONTROL_NOTIFICATIONS;
 
-/** Each method of the control API: the schemas of its params and its result and the `$id` each is read against, whether it runs alone, and the notifications it sends while it runs. */
+/** Each method of the control API: the schemas of its params and its result and the `$id` each is read against, whether it is exclusive, and the notifications it sends while it runs. */
 export const CONTROL_METHODS = {
   /**
    * What the launcher is: its version and the API versions it speaks. It reads
@@ -166,7 +166,7 @@ export const CONTROL_METHODS = {
   /**
    * Sign in at the issuer a stack's knowledge base trusts, by the device grant,
    * and keep the session in the launcher's store: xynolog login. Exclusive
-   * while it finds the stack; the wait for the person is not.
+   * until it has sent the device code; the wait for the person is not.
    */
   'auth.login': {
     params: 'AuthLoginParams',

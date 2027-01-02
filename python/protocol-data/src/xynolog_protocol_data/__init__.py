@@ -136,6 +136,13 @@ __all__ = [
     "ArchivistAcceptCasesRepresentationRel",
     "ArchivistAcceptCasesRepresentationsItem",
     "ArchivistAcceptCasesTable",
+    "ArchivistAskCasesAsked",
+    "ArchivistAskCasesCasesItem",
+    "ArchivistAskCasesComesTo",
+    "ArchivistAskCasesRecorded",
+    "ArchivistAskCasesRecordedItem",
+    "ArchivistAskCasesRefused",
+    "ArchivistAskCasesTable",
     "ArchivistConversationFileCasesGivenItem",
     "ArchivistConversationFileCasesGivenTextKind",
     "ArchivistConversationFileCasesMessagesItem",
@@ -153,6 +160,13 @@ __all__ = [
     "ArchivistExampleCasesDerivedItem",
     "ArchivistExampleCasesFilesItem",
     "ArchivistExampleCasesTable",
+    "ArchivistLeanAskCasesArchivistAskCasesAsked",
+    "ArchivistLeanAskCasesArchivistAskCasesComesTo",
+    "ArchivistLeanAskCasesArchivistAskCasesRecordedItem",
+    "ArchivistLeanAskCasesCasesItem",
+    "ArchivistLeanAskCasesRecorded",
+    "ArchivistLeanAskCasesRefused",
+    "ArchivistLeanAskCasesTable",
     "ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo",
     "ArchivistLeanEventRuleCasesCasesItem",
     "ArchivistLeanEventRuleCasesConversation",
@@ -333,6 +347,25 @@ __all__ = [
     "ClientTimingRetryBudget",
     "ClientTimingTable",
     "ClientTimingTimingItem",
+    "ControlLeanSequenceCasesBegins",
+    "ControlLeanSequenceCasesCasesItem",
+    "ControlLeanSequenceCasesClose",
+    "ControlLeanSequenceCasesControlRequestCasesAnswer",
+    "ControlLeanSequenceCasesControlRequestCasesData",
+    "ControlLeanSequenceCasesControlRequestCasesError",
+    "ControlLeanSequenceCasesControlRequestCasesItemAnswer",
+    "ControlLeanSequenceCasesControlSequenceCasesDoes",
+    "ControlLeanSequenceCasesControlSequenceCasesSeenItem",
+    "ControlLeanSequenceCasesControlSequenceCasesStepsItem",
+    "ControlLeanSequenceCasesError",
+    "ControlLeanSequenceCasesExits",
+    "ControlLeanSequenceCasesFinish",
+    "ControlLeanSequenceCasesGiveUpTurn",
+    "ControlLeanSequenceCasesLine",
+    "ControlLeanSequenceCasesResult",
+    "ControlLeanSequenceCasesTable",
+    "ControlLeanSequenceCasesTell",
+    "ControlLeanSequenceCasesTold",
     "ControlMethodsControlSender",
     "ControlMethodsMethodsItem",
     "ControlMethodsNotificationsItem",
@@ -344,6 +377,25 @@ __all__ = [
     "ControlRequestCasesErrorError",
     "ControlRequestCasesResult",
     "ControlRequestCasesTable",
+    "ControlSequenceCasesBegins",
+    "ControlSequenceCasesCasesItem",
+    "ControlSequenceCasesClose",
+    "ControlSequenceCasesControlRequestCasesAnswer",
+    "ControlSequenceCasesControlRequestCasesData",
+    "ControlSequenceCasesControlRequestCasesError",
+    "ControlSequenceCasesControlRequestCasesItemAnswer",
+    "ControlSequenceCasesDoes",
+    "ControlSequenceCasesError",
+    "ControlSequenceCasesExits",
+    "ControlSequenceCasesFinish",
+    "ControlSequenceCasesGiveUpTurn",
+    "ControlSequenceCasesLine",
+    "ControlSequenceCasesResult",
+    "ControlSequenceCasesSeenItem",
+    "ControlSequenceCasesStepsItem",
+    "ControlSequenceCasesTable",
+    "ControlSequenceCasesTell",
+    "ControlSequenceCasesTold",
     "FollowerFollowCasesBusRegistryKind",
     "FollowerFollowCasesCasesItem",
     "FollowerFollowCasesDeliver",
@@ -995,12 +1047,14 @@ __all__ = [
     "annotations_svg_size_cases",
     "annotations_text_under_cases",
     "archivist_accept_cases",
+    "archivist_ask_cases",
     "archivist_conversation_file_cases",
     "archivist_default_entity_types",
     "archivist_derived",
     "archivist_event_rule_cases",
     "archivist_example_cases",
     "archivist_layout",
+    "archivist_lean_ask_cases",
     "archivist_lean_event_rule_cases",
     "archivist_messages",
     "archivist_openapi",
@@ -1022,9 +1076,11 @@ __all__ = [
     "client_testing",
     "client_timing",
     "control_cli",
+    "control_lean_sequence_cases",
     "control_methods",
     "control_request_cases",
     "control_rpc_codes",
+    "control_sequence_cases",
     "control_service_groups",
     "dispatcher_messages",
     "embedding_requests",
@@ -1538,6 +1594,44 @@ class ArchivistAcceptCasesTable(WireModel, frozen=True, extra="forbid"):
     cases: list[ArchivistAcceptCasesCasesItem]
 
 
+class ArchivistAskCasesAsked(WireModel, frozen=True, extra="forbid"):
+    operation: str
+    user_id: Annotated[str, Field(alias="userId")]
+    payload: JsonValue
+
+
+class ArchivistAskCasesRecordedItem(WireModel, frozen=True, extra="forbid"):
+    type: str
+    user_id: Annotated[str, Field(alias="userId")]
+    instrument: JsonValue | None = None
+    payload: JsonValue
+
+
+class ArchivistAskCasesRecorded(WireModel, frozen=True, extra="forbid"):
+    recorded: list[ArchivistAskCasesRecordedItem]
+
+
+class ArchivistAskCasesRefused(WireModel, frozen=True, extra="forbid"):
+    refusal: str
+    filled: dict[str, str]
+
+
+type ArchivistAskCasesComesTo = ArchivistAskCasesRecorded | ArchivistAskCasesRefused
+
+
+class ArchivistAskCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    events: list[JsonValue]
+    asked: ArchivistAskCasesAsked
+    comes_to: Annotated[ArchivistAskCasesComesTo, Field(alias="comesTo")]
+
+
+class ArchivistAskCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    resources: list[JsonValue]
+    cases: list[ArchivistAskCasesCasesItem]
+
+
 class ArchivistConversationFileCasesMessagesItem(WireModel, frozen=True, extra="forbid"):
     why: str
     conversation_id: Annotated[str, Field(alias="conversationId")]
@@ -1631,6 +1725,44 @@ class ArchivistExampleCasesCasesItem(WireModel, frozen=True, extra="forbid"):
 class ArchivistExampleCasesTable(WireModel, frozen=True, extra="forbid"):
     comment: Annotated[str, Field(alias="$comment")]
     cases: list[ArchivistExampleCasesCasesItem]
+
+
+class ArchivistLeanAskCasesArchivistAskCasesAsked(WireModel, frozen=True, extra="forbid"):
+    operation: str
+    user_id: Annotated[str, Field(alias="userId")]
+    payload: JsonValue
+
+
+class ArchivistLeanAskCasesArchivistAskCasesRecordedItem(WireModel, frozen=True, extra="forbid"):
+    type: str
+    user_id: Annotated[str, Field(alias="userId")]
+    instrument: JsonValue | None = None
+    payload: JsonValue
+
+
+class ArchivistLeanAskCasesRecorded(WireModel, frozen=True, extra="forbid"):
+    recorded: list[ArchivistLeanAskCasesArchivistAskCasesRecordedItem]
+
+
+class ArchivistLeanAskCasesRefused(WireModel, frozen=True, extra="forbid"):
+    refusal: str
+    filled: dict[str, str]
+
+
+type ArchivistLeanAskCasesArchivistAskCasesComesTo = ArchivistLeanAskCasesRecorded | ArchivistLeanAskCasesRefused
+
+
+class ArchivistLeanAskCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    axioms: list[str]
+    events: list[JsonValue]
+    asked: ArchivistLeanAskCasesArchivistAskCasesAsked
+    comes_to: Annotated[ArchivistLeanAskCasesArchivistAskCasesComesTo, Field(alias="comesTo")]
+
+
+class ArchivistLeanAskCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[ArchivistLeanAskCasesCasesItem]
 
 
 class ArchivistLeanEventRuleCasesView(WireModel, frozen=True, extra="forbid"):
@@ -2705,11 +2837,119 @@ class ClientTimingTable(WireModel, frozen=True, extra="forbid"):
     timing: list[ClientTimingTimingItem]
 
 
+class ControlLeanSequenceCasesLine(WireModel, frozen=True, extra="forbid"):
+    what: Literal["line"]
+    line: str
+
+
+class ControlLeanSequenceCasesClose(WireModel, frozen=True, extra="forbid"):
+    what: Literal["close"]
+
+
+class ControlLeanSequenceCasesTell(WireModel, frozen=True, extra="forbid"):
+    what: Literal["tell"]
+    operation: int
+
+
+class ControlLeanSequenceCasesGiveUpTurn(WireModel, frozen=True, extra="forbid"):
+    what: Literal["give-up-turn"]
+    operation: int
+
+
+class ControlLeanSequenceCasesFinish(WireModel, frozen=True, extra="forbid"):
+    what: Literal["finish"]
+    operation: int
+
+
+type ControlLeanSequenceCasesControlSequenceCasesDoes = Annotated[
+    ControlLeanSequenceCasesLine
+    | ControlLeanSequenceCasesClose
+    | ControlLeanSequenceCasesTell
+    | ControlLeanSequenceCasesGiveUpTurn
+    | ControlLeanSequenceCasesFinish,
+    Field(discriminator="what"),
+]
+
+
+class ControlLeanSequenceCasesBegins(WireModel, frozen=True, extra="forbid"):
+    what: Literal["begins"]
+    operation: int
+
+
+class ControlLeanSequenceCasesTold(WireModel, frozen=True, extra="forbid"):
+    what: Literal["told"]
+    id: JsonValue
+
+
+class ControlLeanSequenceCasesControlRequestCasesAnswer(WireModel, frozen=True, extra="forbid"):
+    id: JsonValue
+    result: Literal[True]
+
+
+class ControlLeanSequenceCasesResult(WireModel, frozen=True, extra="forbid"):
+    what: Literal["result"]
+    answer: ControlLeanSequenceCasesControlRequestCasesAnswer
+
+
+class ControlLeanSequenceCasesControlRequestCasesData(WireModel, frozen=True, extra="forbid"):
+    code: str
+    retryable: bool
+    fields: list[str] | None = None
+    supported: list[str] | None = None
+    may_still_run: Annotated[bool | None, Field(alias="mayStillRun")] = None
+
+
+class ControlLeanSequenceCasesControlRequestCasesError(WireModel, frozen=True, extra="forbid"):
+    code: int
+    data: ControlLeanSequenceCasesControlRequestCasesData | None = None
+
+
+class ControlLeanSequenceCasesControlRequestCasesItemAnswer(WireModel, frozen=True, extra="forbid"):
+    id: JsonValue | None
+    error: ControlLeanSequenceCasesControlRequestCasesError
+
+
+class ControlLeanSequenceCasesError(WireModel, frozen=True, extra="forbid"):
+    what: Literal["error"]
+    answer: ControlLeanSequenceCasesControlRequestCasesItemAnswer
+
+
+class ControlLeanSequenceCasesExits(WireModel, frozen=True, extra="forbid"):
+    what: Literal["exits"]
+
+
+type ControlLeanSequenceCasesControlSequenceCasesSeenItem = Annotated[
+    ControlLeanSequenceCasesBegins
+    | ControlLeanSequenceCasesTold
+    | ControlLeanSequenceCasesResult
+    | ControlLeanSequenceCasesError
+    | ControlLeanSequenceCasesExits,
+    Field(discriminator="what"),
+]
+
+
+class ControlLeanSequenceCasesControlSequenceCasesStepsItem(WireModel, frozen=True, extra="forbid"):
+    does: ControlLeanSequenceCasesControlSequenceCasesDoes
+    seen: list[ControlLeanSequenceCasesControlSequenceCasesSeenItem]
+
+
+class ControlLeanSequenceCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    axioms: list[str]
+    steps: list[ControlLeanSequenceCasesControlSequenceCasesStepsItem]
+
+
+class ControlLeanSequenceCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[ControlLeanSequenceCasesCasesItem]
+
+
 class ControlMethodsMethodsItem(WireModel, frozen=True, extra="forbid"):
     name: str
     params: str
     result: str
     exclusive: bool
+    gives_up_turn: Annotated[bool, Field(alias="givesUpTurn")]
     sends: list[str]
     docs: str
 
@@ -2742,6 +2982,7 @@ class ControlRequestCasesData(WireModel, frozen=True, extra="forbid"):
     retryable: bool
     fields: list[str] | None = None
     supported: list[str] | None = None
+    may_still_run: Annotated[bool | None, Field(alias="mayStillRun")] = None
 
 
 class ControlRequestCasesErrorError(WireModel, frozen=True, extra="forbid"):
@@ -2766,6 +3007,112 @@ class ControlRequestCasesCasesItem(WireModel, frozen=True, extra="forbid"):
 class ControlRequestCasesTable(WireModel, frozen=True, extra="forbid"):
     comment: Annotated[str, Field(alias="$comment")]
     cases: list[ControlRequestCasesCasesItem]
+
+
+class ControlSequenceCasesLine(WireModel, frozen=True, extra="forbid"):
+    what: Literal["line"]
+    line: str
+
+
+class ControlSequenceCasesClose(WireModel, frozen=True, extra="forbid"):
+    what: Literal["close"]
+
+
+class ControlSequenceCasesTell(WireModel, frozen=True, extra="forbid"):
+    what: Literal["tell"]
+    operation: int
+
+
+class ControlSequenceCasesGiveUpTurn(WireModel, frozen=True, extra="forbid"):
+    what: Literal["give-up-turn"]
+    operation: int
+
+
+class ControlSequenceCasesFinish(WireModel, frozen=True, extra="forbid"):
+    what: Literal["finish"]
+    operation: int
+
+
+type ControlSequenceCasesDoes = Annotated[
+    ControlSequenceCasesLine
+    | ControlSequenceCasesClose
+    | ControlSequenceCasesTell
+    | ControlSequenceCasesGiveUpTurn
+    | ControlSequenceCasesFinish,
+    Field(discriminator="what"),
+]
+
+
+class ControlSequenceCasesBegins(WireModel, frozen=True, extra="forbid"):
+    what: Literal["begins"]
+    operation: int
+
+
+class ControlSequenceCasesTold(WireModel, frozen=True, extra="forbid"):
+    what: Literal["told"]
+    id: JsonValue
+
+
+class ControlSequenceCasesControlRequestCasesAnswer(WireModel, frozen=True, extra="forbid"):
+    id: JsonValue
+    result: Literal[True]
+
+
+class ControlSequenceCasesResult(WireModel, frozen=True, extra="forbid"):
+    what: Literal["result"]
+    answer: ControlSequenceCasesControlRequestCasesAnswer
+
+
+class ControlSequenceCasesControlRequestCasesData(WireModel, frozen=True, extra="forbid"):
+    code: str
+    retryable: bool
+    fields: list[str] | None = None
+    supported: list[str] | None = None
+    may_still_run: Annotated[bool | None, Field(alias="mayStillRun")] = None
+
+
+class ControlSequenceCasesControlRequestCasesError(WireModel, frozen=True, extra="forbid"):
+    code: int
+    data: ControlSequenceCasesControlRequestCasesData | None = None
+
+
+class ControlSequenceCasesControlRequestCasesItemAnswer(WireModel, frozen=True, extra="forbid"):
+    id: JsonValue | None
+    error: ControlSequenceCasesControlRequestCasesError
+
+
+class ControlSequenceCasesError(WireModel, frozen=True, extra="forbid"):
+    what: Literal["error"]
+    answer: ControlSequenceCasesControlRequestCasesItemAnswer
+
+
+class ControlSequenceCasesExits(WireModel, frozen=True, extra="forbid"):
+    what: Literal["exits"]
+
+
+type ControlSequenceCasesSeenItem = Annotated[
+    ControlSequenceCasesBegins
+    | ControlSequenceCasesTold
+    | ControlSequenceCasesResult
+    | ControlSequenceCasesError
+    | ControlSequenceCasesExits,
+    Field(discriminator="what"),
+]
+
+
+class ControlSequenceCasesStepsItem(WireModel, frozen=True, extra="forbid"):
+    does: ControlSequenceCasesDoes
+    seen: list[ControlSequenceCasesSeenItem]
+
+
+class ControlSequenceCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    steps: list[ControlSequenceCasesStepsItem]
+
+
+class ControlSequenceCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[ControlSequenceCasesCasesItem]
 
 
 class FollowerFollowCasesRefusesItem(WireModel, frozen=True, extra="forbid"):
@@ -6675,6 +7022,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json": "specs/src/annotations/AnnotationsSvgSizeCases.json",
         "https://xynolog.org/protocol/AnnotationsTextUnderCases.json": "specs/src/annotations/AnnotationsTextUnderCases.json",
         "https://xynolog.org/protocol/ArchivistAcceptCases.json": "specs/src/archivist/ArchivistAcceptCases.json",
+        "https://xynolog.org/protocol/ArchivistAskCases.json": "specs/src/archivist/ArchivistAskCases.json",
         "https://xynolog.org/protocol/ArchivistConfig.json": "specs/src/archivist/ArchivistConfig.json",
         "https://xynolog.org/protocol/ArchivistConversationFileCases.json": "specs/src/archivist/ArchivistConversationFileCases.json",
         "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json": "specs/src/archivist/ArchivistDefaultEntityTypes.json",
@@ -6684,6 +7032,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/ArchivistExampleCases.json": "specs/src/archivist/ArchivistExampleCases.json",
         "https://xynolog.org/protocol/ArchivistHealth.json": "specs/src/archivist/ArchivistHealth.json",
         "https://xynolog.org/protocol/ArchivistLayout.json": "specs/src/archivist/ArchivistLayout.json",
+        "https://xynolog.org/protocol/ArchivistLeanAskCases.json": "specs/src/archivist/ArchivistLeanAskCases.json",
         "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json": "specs/src/archivist/ArchivistLeanEventRuleCases.json",
         "https://xynolog.org/protocol/ArchivistMessages.json": "specs/src/archivist/ArchivistMessages.json",
         "https://xynolog.org/protocol/ArchivistShardCases.json": "specs/src/archivist/ArchivistShardCases.json",
@@ -7198,10 +7547,12 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/Cancelled.json": "specs/src/control/Cancelled.json",
         "https://xynolog.org/protocol/CodespaceRoot.json": "specs/src/control/CodespaceRoot.json",
         "https://xynolog.org/protocol/ControlCli.json": "specs/src/control/ControlCli.json",
+        "https://xynolog.org/protocol/ControlLeanSequenceCases.json": "specs/src/control/ControlLeanSequenceCases.json",
         "https://xynolog.org/protocol/ControlMethods.json": "specs/src/control/ControlMethods.json",
         "https://xynolog.org/protocol/ControlRequestCases.json": "specs/src/control/ControlRequestCases.json",
         "https://xynolog.org/protocol/ControlRpcCodes.json": "specs/src/control/ControlRpcCodes.json",
         "https://xynolog.org/protocol/ControlSender.json": "specs/src/control/ControlSender.json",
+        "https://xynolog.org/protocol/ControlSequenceCases.json": "specs/src/control/ControlSequenceCases.json",
         "https://xynolog.org/protocol/ControlServiceGroups.json": "specs/src/control/ControlServiceGroups.json",
         "https://xynolog.org/protocol/DiscoveredKB.json": "specs/src/control/DiscoveredKB.json",
         "https://xynolog.org/protocol/ErrorData.json": "specs/src/control/ErrorData.json",
@@ -7688,6 +8039,11 @@ def archivist_accept_cases(root: Path) -> ArchivistAcceptCasesTable:
     return read_model(root, "specs/src/archivist/accept-cases.json", ArchivistAcceptCasesTable)
 
 
+def archivist_ask_cases(root: Path) -> ArchivistAskCasesTable:
+    """`archivist/ask-cases.json`, read as `ArchivistAskCasesTable`."""
+    return read_model(root, "specs/src/archivist/ask-cases.json", ArchivistAskCasesTable)
+
+
 def archivist_conversation_file_cases(root: Path) -> ArchivistConversationFileCasesTable:
     """`archivist/conversation-file-cases.json`, read as `ArchivistConversationFileCasesTable`."""
     return read_model(root, "specs/src/archivist/conversation-file-cases.json", ArchivistConversationFileCasesTable)
@@ -7716,6 +8072,11 @@ def archivist_example_cases(root: Path) -> ArchivistExampleCasesTable:
 def archivist_layout(root: Path) -> ArchivistLayout:
     """`archivist/layout.json`, read as `ArchivistLayout`."""
     return read_model(root, "specs/src/archivist/layout.json", ArchivistLayout)
+
+
+def archivist_lean_ask_cases(root: Path) -> ArchivistLeanAskCasesTable:
+    """`archivist/lean-ask-cases.json`, read as `ArchivistLeanAskCasesTable`."""
+    return read_model(root, "specs/src/archivist/lean-ask-cases.json", ArchivistLeanAskCasesTable)
 
 
 def archivist_lean_event_rule_cases(root: Path) -> ArchivistLeanEventRuleCasesTable:
@@ -7818,6 +8179,11 @@ def control_cli(root: Path) -> ControlCli:
     return read_model(root, "specs/src/control/cli.json", ControlCli)
 
 
+def control_lean_sequence_cases(root: Path) -> ControlLeanSequenceCasesTable:
+    """`control/lean-sequence-cases.json`, read as `ControlLeanSequenceCasesTable`."""
+    return read_model(root, "specs/src/control/lean-sequence-cases.json", ControlLeanSequenceCasesTable)
+
+
 def control_methods(root: Path) -> ControlMethodsTable:
     """`control/methods.json`, read as `ControlMethodsTable`."""
     return read_model(root, "specs/src/control/methods.json", ControlMethodsTable)
@@ -7831,6 +8197,11 @@ def control_request_cases(root: Path) -> ControlRequestCasesTable:
 def control_rpc_codes(root: Path) -> ControlRpcCodes:
     """`control/rpc-codes.json`, read as `ControlRpcCodes`."""
     return read_model(root, "specs/src/control/rpc-codes.json", ControlRpcCodes)
+
+
+def control_sequence_cases(root: Path) -> ControlSequenceCasesTable:
+    """`control/sequence-cases.json`, read as `ControlSequenceCasesTable`."""
+    return read_model(root, "specs/src/control/sequence-cases.json", ControlSequenceCasesTable)
 
 
 def control_service_groups(root: Path) -> ControlServiceGroups:
@@ -8366,12 +8737,14 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "annotations_svg_size_cases": annotations_svg_size_cases,
         "annotations_text_under_cases": annotations_text_under_cases,
         "archivist_accept_cases": archivist_accept_cases,
+        "archivist_ask_cases": archivist_ask_cases,
         "archivist_conversation_file_cases": archivist_conversation_file_cases,
         "archivist_default_entity_types": archivist_default_entity_types,
         "archivist_derived": archivist_derived,
         "archivist_event_rule_cases": archivist_event_rule_cases,
         "archivist_example_cases": archivist_example_cases,
         "archivist_layout": archivist_layout,
+        "archivist_lean_ask_cases": archivist_lean_ask_cases,
         "archivist_lean_event_rule_cases": archivist_lean_event_rule_cases,
         "archivist_messages": archivist_messages,
         "archivist_shard_cases": archivist_shard_cases,
@@ -8392,9 +8765,11 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "client_testing": client_testing,
         "client_timing": client_timing,
         "control_cli": control_cli,
+        "control_lean_sequence_cases": control_lean_sequence_cases,
         "control_methods": control_methods,
         "control_request_cases": control_request_cases,
         "control_rpc_codes": control_rpc_codes,
+        "control_sequence_cases": control_sequence_cases,
         "control_service_groups": control_service_groups,
         "dispatcher_messages": dispatcher_messages,
         "embedding_requests": embedding_requests,

@@ -32,7 +32,7 @@ public static class ControlMethods
     /// <summary>Stop a stack, or some of its services: xynolog stop.</summary>
     public static ControlMethod<global::Xynolog.Types.StackStopParams, global::Xynolog.Types.StackStopResult> StackStop { get; } = new("stack.stop", true, ["notifications/progress"], "https://xynolog.org/protocol/StackStopParams.json", "https://xynolog.org/protocol/StackStopResult.json");
 
-    /// <summary>Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the session in the launcher's store: xynolog login. Exclusive while it finds the stack; the wait for the person is not.</summary>
+    /// <summary>Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the session in the launcher's store: xynolog login. Exclusive until it has sent the device code; the wait for the person is not.</summary>
     public static ControlMethod<global::Xynolog.Types.AuthLoginParams, global::Xynolog.Types.AuthLoginResult> AuthLogin { get; } = new("auth.login", true, ["notifications/progress", "notifications/userAction"], "https://xynolog.org/protocol/AuthLoginParams.json", "https://xynolog.org/protocol/AuthLoginResult.json");
 
     /// <summary>End the launcher's session for a stack: xynolog logout.</summary>
