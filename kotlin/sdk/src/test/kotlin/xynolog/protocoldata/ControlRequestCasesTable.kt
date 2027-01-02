@@ -34,6 +34,7 @@ public data class ControlRequestCasesData(
     public val retryable: Boolean,
     public val fields: List<String>? = null,
     public val supported: List<String>? = null,
+    public val mayStillRun: Boolean? = null,
 )
 
 /** `error_error` of the model of ControlRequestCases. */

@@ -34,6 +34,12 @@ the coming release's, and gathers its changes as they land.
   `ServiceTables.StewardWords` has `Facts`, the words that need code of their
   own, where it had `Predicates`. A part of a rule is a `StewardRulePart`,
   whose word is any there is.
+- The launcher's control API is described as it is now (protocol#356), and no
+  type changed. Of an `ErrorData`, `MayStillRun` is there for every
+  `control.cancelled`, not for a cancelled `stack.start` alone, and tells
+  whether the operation had begun. A request of an exclusive `ControlMethod`
+  waits for its turn, and holds the other exclusive requests off while it has
+  it. One that has given its turn up goes on beside the next.
 
 ## 0.8.5
 

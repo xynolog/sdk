@@ -1056,6 +1056,96 @@ pub fn archivist_accept_cases(root: &Path) -> Result<ArchivistAcceptCases, Error
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct ArchivistAskCasesAsked {
+    pub operation: String,
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    pub payload: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAskCasesRecordedItem {
+    pub r#type: String,
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub instrument: Option<Value>,
+    pub payload: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAskCasesRecorded {
+    pub recorded: Vec<ArchivistAskCasesRecordedItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAskCasesRefused {
+    pub refusal: String,
+    pub filled: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum ArchivistAskCasesComesTo {
+    Recorded(ArchivistAskCasesRecorded),
+    Refused(ArchivistAskCasesRefused),
+}
+
+impl ArchivistAskCasesComesTo {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["recorded"],
+            allowed: Some(&["recorded"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["refusal", "filled"],
+            allowed: Some(&["refusal", "filled"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(ArchivistAskCasesComesTo, Recorded, Refused);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAskCasesCasesItem {
+    pub why: String,
+    pub events: Vec<Value>,
+    pub asked: ArchivistAskCasesAsked,
+    #[serde(rename = "comesTo")]
+    pub comes_to: ArchivistAskCasesComesTo,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAskCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub resources: Vec<Value>,
+    pub cases: Vec<ArchivistAskCasesCasesItem>,
+}
+
+/// `specs/src/archivist/ask-cases.json`, read as `ArchivistAskCases`.
+pub fn archivist_ask_cases(root: &Path) -> Result<ArchivistAskCases, Error> {
+    read(root, "specs/src/archivist/ask-cases.json")
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct ArchivistConversationFileCasesMessagesItem {
     pub why: String,
     #[serde(rename = "conversationId")]
@@ -1297,6 +1387,100 @@ pub fn archivist_example_cases(root: &Path) -> Result<ArchivistExampleCases, Err
 /// `specs/src/archivist/layout.json`, read as `types::ArchivistLayout`.
 pub fn archivist_layout(root: &Path) -> Result<types::ArchivistLayout, Error> {
     read(root, "specs/src/archivist/layout.json")
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLeanAskCasesArchivistAskCasesAsked {
+    pub operation: String,
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    pub payload: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLeanAskCasesArchivistAskCasesRecordedItem {
+    pub r#type: String,
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub instrument: Option<Value>,
+    pub payload: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLeanAskCasesRecorded {
+    pub recorded: Vec<ArchivistLeanAskCasesArchivistAskCasesRecordedItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLeanAskCasesRefused {
+    pub refusal: String,
+    pub filled: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum ArchivistLeanAskCasesArchivistAskCasesComesTo {
+    Recorded(ArchivistLeanAskCasesRecorded),
+    Refused(ArchivistLeanAskCasesRefused),
+}
+
+impl ArchivistLeanAskCasesArchivistAskCasesComesTo {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["recorded"],
+            allowed: Some(&["recorded"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["refusal", "filled"],
+            allowed: Some(&["refusal", "filled"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    ArchivistLeanAskCasesArchivistAskCasesComesTo,
+    Recorded,
+    Refused,
+);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLeanAskCasesCasesItem {
+    pub why: String,
+    pub axioms: Vec<String>,
+    pub events: Vec<Value>,
+    pub asked: ArchivistLeanAskCasesArchivistAskCasesAsked,
+    #[serde(rename = "comesTo")]
+    pub comes_to: ArchivistLeanAskCasesArchivistAskCasesComesTo,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLeanAskCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<ArchivistLeanAskCasesCasesItem>,
+}
+
+/// `specs/src/archivist/lean-ask-cases.json`, read as `ArchivistLeanAskCases`.
+pub fn archivist_lean_ask_cases(root: &Path) -> Result<ArchivistLeanAskCases, Error> {
+    read(root, "specs/src/archivist/lean-ask-cases.json")
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -4933,6 +5117,394 @@ pub fn control_cli(root: &Path) -> Result<types::ControlCli, Error> {
     read(root, "specs/src/control/cli.json")
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlLeanSequenceCasesLineWhat {
+    #[serde(rename = "line")]
+    Value,
+}
+
+impl ControlLeanSequenceCasesLineWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "line";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesLine {
+    pub what: ControlLeanSequenceCasesLineWhat,
+    pub line: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlLeanSequenceCasesCloseWhat {
+    #[serde(rename = "close")]
+    Value,
+}
+
+impl ControlLeanSequenceCasesCloseWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "close";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesClose {
+    pub what: ControlLeanSequenceCasesCloseWhat,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlLeanSequenceCasesTellWhat {
+    #[serde(rename = "tell")]
+    Value,
+}
+
+impl ControlLeanSequenceCasesTellWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "tell";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesTell {
+    pub what: ControlLeanSequenceCasesTellWhat,
+    pub operation: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlLeanSequenceCasesGiveUpTurnWhat {
+    #[serde(rename = "give-up-turn")]
+    Value,
+}
+
+impl ControlLeanSequenceCasesGiveUpTurnWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "give-up-turn";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesGiveUpTurn {
+    pub what: ControlLeanSequenceCasesGiveUpTurnWhat,
+    pub operation: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlLeanSequenceCasesFinishWhat {
+    #[serde(rename = "finish")]
+    Value,
+}
+
+impl ControlLeanSequenceCasesFinishWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "finish";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesFinish {
+    pub what: ControlLeanSequenceCasesFinishWhat,
+    pub operation: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum ControlLeanSequenceCasesControlSequenceCasesDoes {
+    Line(ControlLeanSequenceCasesLine),
+    Close(ControlLeanSequenceCasesClose),
+    Tell(ControlLeanSequenceCasesTell),
+    GiveUpTurn(ControlLeanSequenceCasesGiveUpTurn),
+    Finish(ControlLeanSequenceCasesFinish),
+}
+
+impl ControlLeanSequenceCasesControlSequenceCasesDoes {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "line"],
+            allowed: Some(&["what", "line"]),
+            fixed: &[("what", &[Literal::Text("line")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what"],
+            allowed: Some(&["what"]),
+            fixed: &[("what", &[Literal::Text("close")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "operation"],
+            allowed: Some(&["what", "operation"]),
+            fixed: &[("what", &[Literal::Text("tell")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "operation"],
+            allowed: Some(&["what", "operation"]),
+            fixed: &[("what", &[Literal::Text("give-up-turn")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "operation"],
+            allowed: Some(&["what", "operation"]),
+            fixed: &[("what", &[Literal::Text("finish")])],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    ControlLeanSequenceCasesControlSequenceCasesDoes,
+    Line,
+    Close,
+    Tell,
+    GiveUpTurn,
+    Finish,
+);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlLeanSequenceCasesBeginsWhat {
+    #[serde(rename = "begins")]
+    Value,
+}
+
+impl ControlLeanSequenceCasesBeginsWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "begins";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesBegins {
+    pub what: ControlLeanSequenceCasesBeginsWhat,
+    pub operation: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlLeanSequenceCasesToldWhat {
+    #[serde(rename = "told")]
+    Value,
+}
+
+impl ControlLeanSequenceCasesToldWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "told";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesTold {
+    pub what: ControlLeanSequenceCasesToldWhat,
+    pub id: Value,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ControlLeanSequenceCasesControlRequestCasesAnswerResult;
+
+constant!(
+    ControlLeanSequenceCasesControlRequestCasesAnswerResult,
+    bool,
+    true,
+);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesControlRequestCasesAnswer {
+    pub id: Value,
+    pub result: ControlLeanSequenceCasesControlRequestCasesAnswerResult,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlLeanSequenceCasesResultWhat {
+    #[serde(rename = "result")]
+    Value,
+}
+
+impl ControlLeanSequenceCasesResultWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "result";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesResult {
+    pub what: ControlLeanSequenceCasesResultWhat,
+    pub answer: ControlLeanSequenceCasesControlRequestCasesAnswer,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesControlRequestCasesData {
+    pub code: String,
+    pub retryable: bool,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fields: Option<Vec<String>>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub supported: Option<Vec<String>>,
+    #[serde(rename = "mayStillRun")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub may_still_run: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesControlRequestCasesError {
+    pub code: i64,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub data: Option<ControlLeanSequenceCasesControlRequestCasesData>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesControlRequestCasesItemAnswer {
+    #[serde(deserialize_with = "nullable")]
+    pub id: Option<Value>,
+    pub error: ControlLeanSequenceCasesControlRequestCasesError,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlLeanSequenceCasesErrorWhat {
+    #[serde(rename = "error")]
+    Value,
+}
+
+impl ControlLeanSequenceCasesErrorWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "error";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesError {
+    pub what: ControlLeanSequenceCasesErrorWhat,
+    pub answer: ControlLeanSequenceCasesControlRequestCasesItemAnswer,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlLeanSequenceCasesExitsWhat {
+    #[serde(rename = "exits")]
+    Value,
+}
+
+impl ControlLeanSequenceCasesExitsWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "exits";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesExits {
+    pub what: ControlLeanSequenceCasesExitsWhat,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum ControlLeanSequenceCasesControlSequenceCasesSeenItem {
+    Begins(ControlLeanSequenceCasesBegins),
+    Told(ControlLeanSequenceCasesTold),
+    Result(ControlLeanSequenceCasesResult),
+    Error(ControlLeanSequenceCasesError),
+    Exits(ControlLeanSequenceCasesExits),
+}
+
+impl ControlLeanSequenceCasesControlSequenceCasesSeenItem {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "operation"],
+            allowed: Some(&["what", "operation"]),
+            fixed: &[("what", &[Literal::Text("begins")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "id"],
+            allowed: Some(&["what", "id"]),
+            fixed: &[("what", &[Literal::Text("told")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "answer"],
+            allowed: Some(&["what", "answer"]),
+            fixed: &[("what", &[Literal::Text("result")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "answer"],
+            allowed: Some(&["what", "answer"]),
+            fixed: &[("what", &[Literal::Text("error")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what"],
+            allowed: Some(&["what"]),
+            fixed: &[("what", &[Literal::Text("exits")])],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    ControlLeanSequenceCasesControlSequenceCasesSeenItem,
+    Begins,
+    Told,
+    Result,
+    Error,
+    Exits,
+);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesControlSequenceCasesStepsItem {
+    pub does: ControlLeanSequenceCasesControlSequenceCasesDoes,
+    pub seen: Vec<ControlLeanSequenceCasesControlSequenceCasesSeenItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCasesCasesItem {
+    pub why: String,
+    pub axioms: Vec<String>,
+    pub steps: Vec<ControlLeanSequenceCasesControlSequenceCasesStepsItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlLeanSequenceCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<ControlLeanSequenceCasesCasesItem>,
+}
+
+/// `specs/src/control/lean-sequence-cases.json`, read as `ControlLeanSequenceCases`.
+pub fn control_lean_sequence_cases(root: &Path) -> Result<ControlLeanSequenceCases, Error> {
+    read(root, "specs/src/control/lean-sequence-cases.json")
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ControlMethodsMethodsItem {
@@ -4940,6 +5512,8 @@ pub struct ControlMethodsMethodsItem {
     pub params: String,
     pub result: String,
     pub exclusive: bool,
+    #[serde(rename = "givesUpTurn")]
+    pub gives_up_turn: bool,
     pub sends: Vec<String>,
     pub docs: String,
 }
@@ -5020,6 +5594,13 @@ pub struct ControlRequestCasesData {
         skip_serializing_if = "Option::is_none"
     )]
     pub supported: Option<Vec<String>>,
+    #[serde(rename = "mayStillRun")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub may_still_run: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -5096,6 +5677,393 @@ pub fn control_request_cases(root: &Path) -> Result<ControlRequestCases, Error> 
 /// `specs/src/control/rpc-codes.json`, read as `types::ControlRpcCodes`.
 pub fn control_rpc_codes(root: &Path) -> Result<types::ControlRpcCodes, Error> {
     read(root, "specs/src/control/rpc-codes.json")
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlSequenceCasesLineWhat {
+    #[serde(rename = "line")]
+    Value,
+}
+
+impl ControlSequenceCasesLineWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "line";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesLine {
+    pub what: ControlSequenceCasesLineWhat,
+    pub line: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlSequenceCasesCloseWhat {
+    #[serde(rename = "close")]
+    Value,
+}
+
+impl ControlSequenceCasesCloseWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "close";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesClose {
+    pub what: ControlSequenceCasesCloseWhat,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlSequenceCasesTellWhat {
+    #[serde(rename = "tell")]
+    Value,
+}
+
+impl ControlSequenceCasesTellWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "tell";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesTell {
+    pub what: ControlSequenceCasesTellWhat,
+    pub operation: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlSequenceCasesGiveUpTurnWhat {
+    #[serde(rename = "give-up-turn")]
+    Value,
+}
+
+impl ControlSequenceCasesGiveUpTurnWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "give-up-turn";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesGiveUpTurn {
+    pub what: ControlSequenceCasesGiveUpTurnWhat,
+    pub operation: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlSequenceCasesFinishWhat {
+    #[serde(rename = "finish")]
+    Value,
+}
+
+impl ControlSequenceCasesFinishWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "finish";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesFinish {
+    pub what: ControlSequenceCasesFinishWhat,
+    pub operation: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum ControlSequenceCasesDoes {
+    Line(ControlSequenceCasesLine),
+    Close(ControlSequenceCasesClose),
+    Tell(ControlSequenceCasesTell),
+    GiveUpTurn(ControlSequenceCasesGiveUpTurn),
+    Finish(ControlSequenceCasesFinish),
+}
+
+impl ControlSequenceCasesDoes {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "line"],
+            allowed: Some(&["what", "line"]),
+            fixed: &[("what", &[Literal::Text("line")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what"],
+            allowed: Some(&["what"]),
+            fixed: &[("what", &[Literal::Text("close")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "operation"],
+            allowed: Some(&["what", "operation"]),
+            fixed: &[("what", &[Literal::Text("tell")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "operation"],
+            allowed: Some(&["what", "operation"]),
+            fixed: &[("what", &[Literal::Text("give-up-turn")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "operation"],
+            allowed: Some(&["what", "operation"]),
+            fixed: &[("what", &[Literal::Text("finish")])],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    ControlSequenceCasesDoes,
+    Line,
+    Close,
+    Tell,
+    GiveUpTurn,
+    Finish,
+);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlSequenceCasesBeginsWhat {
+    #[serde(rename = "begins")]
+    Value,
+}
+
+impl ControlSequenceCasesBeginsWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "begins";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesBegins {
+    pub what: ControlSequenceCasesBeginsWhat,
+    pub operation: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlSequenceCasesToldWhat {
+    #[serde(rename = "told")]
+    Value,
+}
+
+impl ControlSequenceCasesToldWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "told";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesTold {
+    pub what: ControlSequenceCasesToldWhat,
+    pub id: Value,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ControlSequenceCasesControlRequestCasesAnswerResult;
+
+constant!(
+    ControlSequenceCasesControlRequestCasesAnswerResult,
+    bool,
+    true,
+);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesControlRequestCasesAnswer {
+    pub id: Value,
+    pub result: ControlSequenceCasesControlRequestCasesAnswerResult,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlSequenceCasesResultWhat {
+    #[serde(rename = "result")]
+    Value,
+}
+
+impl ControlSequenceCasesResultWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "result";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesResult {
+    pub what: ControlSequenceCasesResultWhat,
+    pub answer: ControlSequenceCasesControlRequestCasesAnswer,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesControlRequestCasesData {
+    pub code: String,
+    pub retryable: bool,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fields: Option<Vec<String>>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub supported: Option<Vec<String>>,
+    #[serde(rename = "mayStillRun")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub may_still_run: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesControlRequestCasesError {
+    pub code: i64,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub data: Option<ControlSequenceCasesControlRequestCasesData>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesControlRequestCasesItemAnswer {
+    #[serde(deserialize_with = "nullable")]
+    pub id: Option<Value>,
+    pub error: ControlSequenceCasesControlRequestCasesError,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlSequenceCasesErrorWhat {
+    #[serde(rename = "error")]
+    Value,
+}
+
+impl ControlSequenceCasesErrorWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "error";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesError {
+    pub what: ControlSequenceCasesErrorWhat,
+    pub answer: ControlSequenceCasesControlRequestCasesItemAnswer,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum ControlSequenceCasesExitsWhat {
+    #[serde(rename = "exits")]
+    Value,
+}
+
+impl ControlSequenceCasesExitsWhat {
+    /// The one value it is.
+    pub const VALUE: &'static str = "exits";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesExits {
+    pub what: ControlSequenceCasesExitsWhat,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum ControlSequenceCasesSeenItem {
+    Begins(ControlSequenceCasesBegins),
+    Told(ControlSequenceCasesTold),
+    Result(ControlSequenceCasesResult),
+    Error(ControlSequenceCasesError),
+    Exits(ControlSequenceCasesExits),
+}
+
+impl ControlSequenceCasesSeenItem {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "operation"],
+            allowed: Some(&["what", "operation"]),
+            fixed: &[("what", &[Literal::Text("begins")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "id"],
+            allowed: Some(&["what", "id"]),
+            fixed: &[("what", &[Literal::Text("told")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "answer"],
+            allowed: Some(&["what", "answer"]),
+            fixed: &[("what", &[Literal::Text("result")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what", "answer"],
+            allowed: Some(&["what", "answer"]),
+            fixed: &[("what", &[Literal::Text("error")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["what"],
+            allowed: Some(&["what"]),
+            fixed: &[("what", &[Literal::Text("exits")])],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    ControlSequenceCasesSeenItem,
+    Begins,
+    Told,
+    Result,
+    Error,
+    Exits,
+);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesStepsItem {
+    pub does: ControlSequenceCasesDoes,
+    pub seen: Vec<ControlSequenceCasesSeenItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCasesCasesItem {
+    pub why: String,
+    pub steps: Vec<ControlSequenceCasesStepsItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlSequenceCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<ControlSequenceCasesCasesItem>,
+}
+
+/// `specs/src/control/sequence-cases.json`, read as `ControlSequenceCases`.
+pub fn control_sequence_cases(root: &Path) -> Result<ControlSequenceCases, Error> {
+    read(root, "specs/src/control/sequence-cases.json")
 }
 
 /// `specs/src/control/service-groups.json`, read as `types::ControlServiceGroups`.
@@ -17906,6 +18874,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/archivist/ArchivistAcceptCases.json",
     ),
     (
+        "https://xynolog.org/protocol/ArchivistAskCases.json",
+        "specs/src/archivist/ArchivistAskCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/ArchivistConfig.json",
         "specs/src/archivist/ArchivistConfig.json",
     ),
@@ -17940,6 +18912,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ArchivistLayout.json",
         "specs/src/archivist/ArchivistLayout.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ArchivistLeanAskCases.json",
+        "specs/src/archivist/ArchivistLeanAskCases.json",
     ),
     (
         "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json",
@@ -19998,6 +20974,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/control/ControlCli.json",
     ),
     (
+        "https://xynolog.org/protocol/ControlLeanSequenceCases.json",
+        "specs/src/control/ControlLeanSequenceCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/ControlMethods.json",
         "specs/src/control/ControlMethods.json",
     ),
@@ -20012,6 +20992,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ControlSender.json",
         "specs/src/control/ControlSender.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ControlSequenceCases.json",
+        "specs/src/control/ControlSequenceCases.json",
     ),
     (
         "https://xynolog.org/protocol/ControlServiceGroups.json",
@@ -21498,12 +22482,14 @@ pub const TABLES: &[&str] = &[
     "annotations_svg_size_cases",
     "annotations_text_under_cases",
     "archivist_accept_cases",
+    "archivist_ask_cases",
     "archivist_conversation_file_cases",
     "archivist_default_entity_types",
     "archivist_derived",
     "archivist_event_rule_cases",
     "archivist_example_cases",
     "archivist_layout",
+    "archivist_lean_ask_cases",
     "archivist_lean_event_rule_cases",
     "archivist_messages",
     "archivist_shard_cases",
@@ -21524,9 +22510,11 @@ pub const TABLES: &[&str] = &[
     "client_testing",
     "client_timing",
     "control_cli",
+    "control_lean_sequence_cases",
     "control_methods",
     "control_request_cases",
     "control_rpc_codes",
+    "control_sequence_cases",
     "control_service_groups",
     "dispatcher_messages",
     "embedding_requests",
@@ -21645,6 +22633,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "annotations_svg_size_cases" => Some(annotations_svg_size_cases(root).map(drop)),
         "annotations_text_under_cases" => Some(annotations_text_under_cases(root).map(drop)),
         "archivist_accept_cases" => Some(archivist_accept_cases(root).map(drop)),
+        "archivist_ask_cases" => Some(archivist_ask_cases(root).map(drop)),
         "archivist_conversation_file_cases" => {
             Some(archivist_conversation_file_cases(root).map(drop))
         }
@@ -21653,6 +22642,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "archivist_event_rule_cases" => Some(archivist_event_rule_cases(root).map(drop)),
         "archivist_example_cases" => Some(archivist_example_cases(root).map(drop)),
         "archivist_layout" => Some(archivist_layout(root).map(drop)),
+        "archivist_lean_ask_cases" => Some(archivist_lean_ask_cases(root).map(drop)),
         "archivist_lean_event_rule_cases" => Some(archivist_lean_event_rule_cases(root).map(drop)),
         "archivist_messages" => Some(archivist_messages(root).map(drop)),
         "archivist_shard_cases" => Some(archivist_shard_cases(root).map(drop)),
@@ -21673,9 +22663,11 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "client_testing" => Some(client_testing(root).map(drop)),
         "client_timing" => Some(client_timing(root).map(drop)),
         "control_cli" => Some(control_cli(root).map(drop)),
+        "control_lean_sequence_cases" => Some(control_lean_sequence_cases(root).map(drop)),
         "control_methods" => Some(control_methods(root).map(drop)),
         "control_request_cases" => Some(control_request_cases(root).map(drop)),
         "control_rpc_codes" => Some(control_rpc_codes(root).map(drop)),
+        "control_sequence_cases" => Some(control_sequence_cases(root).map(drop)),
         "control_service_groups" => Some(control_service_groups(root).map(drop)),
         "dispatcher_messages" => Some(dispatcher_messages(root).map(drop)),
         "embedding_requests" => Some(embedding_requests(root).map(drop)),

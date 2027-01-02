@@ -9598,7 +9598,7 @@ pub struct ErrorData {
     /// For control.unsupported-api-version: each version this launcher speaks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supported: Option<Vec<String>>,
-    /// For a cancelled stack.start: whether services the start launched may still be running. The launcher stops waiting, and stops nothing.
+    /// For control.cancelled, and always there: whether the operation had begun, so that it, or what it started, may still be running. false: it never ran, and never will.
     #[serde(rename = "mayStillRun")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub may_still_run: Option<bool>,

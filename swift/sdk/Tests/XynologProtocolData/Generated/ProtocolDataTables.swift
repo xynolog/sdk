@@ -1523,6 +1523,152 @@ extension ProtocolData {
       try c.encode(self.cases, as: "cases")
     }
   }
+  /// `asked` of the model `archivist_ask_cases`.
+  public struct ArchivistAskCasesAsked: Codable, Sendable, Hashable {
+    public let operation: String
+    public let userId: String
+    public let payload: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["operation", "userId", "payload"], in: "ProtocolData.ArchivistAskCasesAsked")
+      self.operation = try c.value("operation")
+      self.userId = try c.value("userId")
+      self.payload = try c.value("payload")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.operation, as: "operation")
+      try c.encode(self.userId, as: "userId")
+      try c.encode(self.payload, as: "payload")
+    }
+  }
+  /// `recorded_item` of the model `archivist_ask_cases`.
+  public struct ArchivistAskCasesRecordedItem: Codable, Sendable, Hashable {
+    public let type: String
+    public let userId: String
+    public let instrument: JSONValue?
+    public let payload: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["type", "userId", "instrument", "payload"],
+        in: "ProtocolData.ArchivistAskCasesRecordedItem")
+      self.type = try c.value("type")
+      self.userId = try c.value("userId")
+      self.instrument = try c.ifPresent("instrument")
+      self.payload = try c.value("payload")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.type, as: "type")
+      try c.encode(self.userId, as: "userId")
+      try c.encodeIfPresent(self.instrument, as: "instrument")
+      try c.encode(self.payload, as: "payload")
+    }
+  }
+  /// `recorded` of the model `archivist_ask_cases`.
+  public struct ArchivistAskCasesRecorded: Codable, Sendable, Hashable {
+    public let recorded: [ArchivistAskCasesRecordedItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["recorded"], in: "ProtocolData.ArchivistAskCasesRecorded")
+      self.recorded = try c.value("recorded")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.recorded, as: "recorded")
+    }
+  }
+  /// `refused` of the model `archivist_ask_cases`.
+  public struct ArchivistAskCasesRefused: Codable, Sendable, Hashable {
+    public let refusal: String
+    public let filled: [String: String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["refusal", "filled"], in: "ProtocolData.ArchivistAskCasesRefused")
+      self.refusal = try c.value("refusal")
+      self.filled = try c.value("filled")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.refusal, as: "refusal")
+      try c.encode(self.filled, as: "filled")
+    }
+  }
+  /// `comes_to` of the model `archivist_ask_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum ArchivistAskCasesComesTo: Codable, Sendable, Hashable {
+    case recorded(ArchivistAskCasesRecorded)
+    case refused(ArchivistAskCasesRefused)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["recorded"], allowed: ["recorded"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["refusal", "filled"], allowed: ["refusal", "filled"], fixed: [],
+          values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.ArchivistAskCasesComesTo", members: Self.members,
+        variants: [
+          ("recorded", { decoder in try Self.recorded(ArchivistAskCasesRecorded(from: decoder)) }),
+          ("refused", { decoder in try Self.refused(ArchivistAskCasesRefused(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .recorded(let value): try value.encode(to: encoder)
+      case .refused(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `cases_item` of the model `archivist_ask_cases`.
+  public struct ArchivistAskCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let events: [JSONValue]
+    public let asked: ArchivistAskCasesAsked
+    public let comesTo: ArchivistAskCasesComesTo
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "events", "asked", "comesTo"], in: "ProtocolData.ArchivistAskCasesCasesItem")
+      self.why = try c.value("why")
+      self.events = try c.value("events")
+      self.asked = try c.value("asked")
+      self.comesTo = try c.value("comesTo")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.events, as: "events")
+      try c.encode(self.asked, as: "asked")
+      try c.encode(self.comesTo, as: "comesTo")
+    }
+  }
+  /// The table, as its schema's model `archivist_ask_cases` states it.
+  public struct ArchivistAskCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let resources: [JSONValue]
+    public let cases: [ArchivistAskCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["$comment", "resources", "cases"], in: "ProtocolData.ArchivistAskCasesTable")
+      self.comment = try c.value("$comment")
+      self.resources = try c.value("resources")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.resources, as: "resources")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
   /// `messages_item` of the model `archivist_conversation_file_cases`.
   public struct ArchivistConversationFileCasesMessagesItem: Codable, Sendable, Hashable {
     public let why: String
@@ -1857,6 +2003,157 @@ extension ProtocolData {
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.ArchivistExampleCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
+  /// `archivist_ask_cases_asked` of the model `archivist_lean_ask_cases`.
+  public struct ArchivistLeanAskCasesArchivistAskCasesAsked: Codable, Sendable, Hashable {
+    public let operation: String
+    public let userId: String
+    public let payload: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["operation", "userId", "payload"],
+        in: "ProtocolData.ArchivistLeanAskCasesArchivistAskCasesAsked")
+      self.operation = try c.value("operation")
+      self.userId = try c.value("userId")
+      self.payload = try c.value("payload")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.operation, as: "operation")
+      try c.encode(self.userId, as: "userId")
+      try c.encode(self.payload, as: "payload")
+    }
+  }
+  /// `archivist_ask_cases_recorded_item` of the model `archivist_lean_ask_cases`.
+  public struct ArchivistLeanAskCasesArchivistAskCasesRecordedItem: Codable, Sendable, Hashable {
+    public let type: String
+    public let userId: String
+    public let instrument: JSONValue?
+    public let payload: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["type", "userId", "instrument", "payload"],
+        in: "ProtocolData.ArchivistLeanAskCasesArchivistAskCasesRecordedItem")
+      self.type = try c.value("type")
+      self.userId = try c.value("userId")
+      self.instrument = try c.ifPresent("instrument")
+      self.payload = try c.value("payload")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.type, as: "type")
+      try c.encode(self.userId, as: "userId")
+      try c.encodeIfPresent(self.instrument, as: "instrument")
+      try c.encode(self.payload, as: "payload")
+    }
+  }
+  /// `recorded` of the model `archivist_lean_ask_cases`.
+  public struct ArchivistLeanAskCasesRecorded: Codable, Sendable, Hashable {
+    public let recorded: [ArchivistLeanAskCasesArchivistAskCasesRecordedItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["recorded"], in: "ProtocolData.ArchivistLeanAskCasesRecorded")
+      self.recorded = try c.value("recorded")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.recorded, as: "recorded")
+    }
+  }
+  /// `refused` of the model `archivist_lean_ask_cases`.
+  public struct ArchivistLeanAskCasesRefused: Codable, Sendable, Hashable {
+    public let refusal: String
+    public let filled: [String: String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["refusal", "filled"], in: "ProtocolData.ArchivistLeanAskCasesRefused")
+      self.refusal = try c.value("refusal")
+      self.filled = try c.value("filled")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.refusal, as: "refusal")
+      try c.encode(self.filled, as: "filled")
+    }
+  }
+  /// `archivist_ask_cases_comes_to` of the model `archivist_lean_ask_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum ArchivistLeanAskCasesArchivistAskCasesComesTo: Codable, Sendable, Hashable {
+    case recorded(ArchivistLeanAskCasesRecorded)
+    case refused(ArchivistLeanAskCasesRefused)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["recorded"], allowed: ["recorded"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["refusal", "filled"], allowed: ["refusal", "filled"], fixed: [],
+          values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.ArchivistLeanAskCasesArchivistAskCasesComesTo",
+        members: Self.members,
+        variants: [
+          (
+            "recorded",
+            { decoder in try Self.recorded(ArchivistLeanAskCasesRecorded(from: decoder)) }
+          ),
+          ("refused", { decoder in try Self.refused(ArchivistLeanAskCasesRefused(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .recorded(let value): try value.encode(to: encoder)
+      case .refused(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `cases_item` of the model `archivist_lean_ask_cases`.
+  public struct ArchivistLeanAskCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let axioms: [String]
+    public let events: [JSONValue]
+    public let asked: ArchivistLeanAskCasesArchivistAskCasesAsked
+    public let comesTo: ArchivistLeanAskCasesArchivistAskCasesComesTo
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "axioms", "events", "asked", "comesTo"],
+        in: "ProtocolData.ArchivistLeanAskCasesCasesItem")
+      self.why = try c.value("why")
+      self.axioms = try c.value("axioms")
+      self.events = try c.value("events")
+      self.asked = try c.value("asked")
+      self.comesTo = try c.value("comesTo")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.axioms, as: "axioms")
+      try c.encode(self.events, as: "events")
+      try c.encode(self.asked, as: "asked")
+      try c.encode(self.comesTo, as: "comesTo")
+    }
+  }
+  /// The table, as its schema's model `archivist_lean_ask_cases` states it.
+  public struct ArchivistLeanAskCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [ArchivistLeanAskCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.ArchivistLeanAskCasesTable")
       self.comment = try c.value("$comment")
       self.cases = try c.value("cases")
     }
@@ -5893,23 +6190,418 @@ extension ProtocolData {
       try c.encode(self.timing, as: "timing")
     }
   }
+  /// `line` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesLine: Codable, Sendable, Hashable {
+    public let line: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "line"], in: "ProtocolData.ControlLeanSequenceCasesLine")
+      try c.fixed("what", "line")
+      self.line = try c.value("line")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("line", as: "what")
+      try c.encode(self.line, as: "line")
+    }
+  }
+  /// `close` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesClose: Codable, Sendable, Hashable {
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what"], in: "ProtocolData.ControlLeanSequenceCasesClose")
+      try c.fixed("what", "close")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("close", as: "what")
+    }
+  }
+  /// `tell` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesTell: Codable, Sendable, Hashable {
+    public let operation: Int
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "operation"], in: "ProtocolData.ControlLeanSequenceCasesTell")
+      try c.fixed("what", "tell")
+      self.operation = try c.value("operation")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("tell", as: "what")
+      try c.encode(self.operation, as: "operation")
+    }
+  }
+  /// `give_up_turn` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesGiveUpTurn: Codable, Sendable, Hashable {
+    public let operation: Int
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["what", "operation"], in: "ProtocolData.ControlLeanSequenceCasesGiveUpTurn")
+      try c.fixed("what", "give-up-turn")
+      self.operation = try c.value("operation")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("give-up-turn", as: "what")
+      try c.encode(self.operation, as: "operation")
+    }
+  }
+  /// `finish` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesFinish: Codable, Sendable, Hashable {
+    public let operation: Int
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "operation"], in: "ProtocolData.ControlLeanSequenceCasesFinish")
+      try c.fixed("what", "finish")
+      self.operation = try c.value("operation")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("finish", as: "what")
+      try c.encode(self.operation, as: "operation")
+    }
+  }
+  /// `control_sequence_cases_does` of the model `control_lean_sequence_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum ControlLeanSequenceCasesControlSequenceCasesDoes: Codable, Sendable, Hashable
+  {
+    case line(ControlLeanSequenceCasesLine)
+    case close(ControlLeanSequenceCasesClose)
+    case tell(ControlLeanSequenceCasesTell)
+    case giveUpTurn(ControlLeanSequenceCasesGiveUpTurn)
+    case finish(ControlLeanSequenceCasesFinish)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "line"], allowed: ["what", "line"],
+          fixed: [.init(property: "what", values: [.text("line")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what"], allowed: ["what"],
+          fixed: [.init(property: "what", values: [.text("close")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "operation"], allowed: ["what", "operation"],
+          fixed: [.init(property: "what", values: [.text("tell")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "operation"], allowed: ["what", "operation"],
+          fixed: [.init(property: "what", values: [.text("give-up-turn")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "operation"], allowed: ["what", "operation"],
+          fixed: [.init(property: "what", values: [.text("finish")])], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.ControlLeanSequenceCasesControlSequenceCasesDoes",
+        members: Self.members,
+        variants: [
+          ("line", { decoder in try Self.line(ControlLeanSequenceCasesLine(from: decoder)) }),
+          ("close", { decoder in try Self.close(ControlLeanSequenceCasesClose(from: decoder)) }),
+          ("tell", { decoder in try Self.tell(ControlLeanSequenceCasesTell(from: decoder)) }),
+          (
+            "giveUpTurn",
+            { decoder in try Self.giveUpTurn(ControlLeanSequenceCasesGiveUpTurn(from: decoder)) }
+          ),
+          ("finish", { decoder in try Self.finish(ControlLeanSequenceCasesFinish(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .line(let value): try value.encode(to: encoder)
+      case .close(let value): try value.encode(to: encoder)
+      case .tell(let value): try value.encode(to: encoder)
+      case .giveUpTurn(let value): try value.encode(to: encoder)
+      case .finish(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `begins` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesBegins: Codable, Sendable, Hashable {
+    public let operation: Int
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "operation"], in: "ProtocolData.ControlLeanSequenceCasesBegins")
+      try c.fixed("what", "begins")
+      self.operation = try c.value("operation")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("begins", as: "what")
+      try c.encode(self.operation, as: "operation")
+    }
+  }
+  /// `told` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesTold: Codable, Sendable, Hashable {
+    public let id: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "id"], in: "ProtocolData.ControlLeanSequenceCasesTold")
+      try c.fixed("what", "told")
+      self.id = try c.value("id")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("told", as: "what")
+      try c.encode(self.id, as: "id")
+    }
+  }
+  /// `control_request_cases_answer` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesControlRequestCasesAnswer: Codable, Sendable, Hashable {
+    public let id: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["id", "result"], in: "ProtocolData.ControlLeanSequenceCasesControlRequestCasesAnswer")
+      self.id = try c.value("id")
+      try c.fixed("result", true)
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.id, as: "id")
+      try c.encode(true, as: "result")
+    }
+  }
+  /// `result` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesResult: Codable, Sendable, Hashable {
+    public let answer: ControlLeanSequenceCasesControlRequestCasesAnswer
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "answer"], in: "ProtocolData.ControlLeanSequenceCasesResult")
+      try c.fixed("what", "result")
+      self.answer = try c.value("answer")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("result", as: "what")
+      try c.encode(self.answer, as: "answer")
+    }
+  }
+  /// `control_request_cases_data` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesControlRequestCasesData: Codable, Sendable, Hashable {
+    public let code: String
+    public let retryable: Bool
+    public let fields: [String]?
+    public let supported: [String]?
+    public let mayStillRun: Bool?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["code", "retryable", "fields", "supported", "mayStillRun"],
+        in: "ProtocolData.ControlLeanSequenceCasesControlRequestCasesData")
+      self.code = try c.value("code")
+      self.retryable = try c.value("retryable")
+      self.fields = try c.ifPresent("fields")
+      self.supported = try c.ifPresent("supported")
+      self.mayStillRun = try c.ifPresent("mayStillRun")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.code, as: "code")
+      try c.encode(self.retryable, as: "retryable")
+      try c.encodeIfPresent(self.fields, as: "fields")
+      try c.encodeIfPresent(self.supported, as: "supported")
+      try c.encodeIfPresent(self.mayStillRun, as: "mayStillRun")
+    }
+  }
+  /// `control_request_cases_error` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesControlRequestCasesError: Codable, Sendable, Hashable {
+    public let code: Int
+    public let data: ControlLeanSequenceCasesControlRequestCasesData?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["code", "data"], in: "ProtocolData.ControlLeanSequenceCasesControlRequestCasesError")
+      self.code = try c.value("code")
+      self.data = try c.ifPresent("data")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.code, as: "code")
+      try c.encodeIfPresent(self.data, as: "data")
+    }
+  }
+  /// `control_request_cases_item_answer` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesControlRequestCasesItemAnswer: Codable, Sendable, Hashable {
+    public let id: JSONValue
+    public let error: ControlLeanSequenceCasesControlRequestCasesError
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["id", "error"], in: "ProtocolData.ControlLeanSequenceCasesControlRequestCasesItemAnswer")
+      self.id = try c.value("id")
+      self.error = try c.value("error")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.id, as: "id")
+      try c.encode(self.error, as: "error")
+    }
+  }
+  /// `error` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesError: Codable, Sendable, Hashable {
+    public let answer: ControlLeanSequenceCasesControlRequestCasesItemAnswer
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "answer"], in: "ProtocolData.ControlLeanSequenceCasesError")
+      try c.fixed("what", "error")
+      self.answer = try c.value("answer")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("error", as: "what")
+      try c.encode(self.answer, as: "answer")
+    }
+  }
+  /// `exits` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesExits: Codable, Sendable, Hashable {
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what"], in: "ProtocolData.ControlLeanSequenceCasesExits")
+      try c.fixed("what", "exits")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("exits", as: "what")
+    }
+  }
+  /// `control_sequence_cases_seen_item` of the model `control_lean_sequence_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum ControlLeanSequenceCasesControlSequenceCasesSeenItem: Codable, Sendable,
+    Hashable
+  {
+    case begins(ControlLeanSequenceCasesBegins)
+    case told(ControlLeanSequenceCasesTold)
+    case result(ControlLeanSequenceCasesResult)
+    case error(ControlLeanSequenceCasesError)
+    case exits(ControlLeanSequenceCasesExits)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "operation"], allowed: ["what", "operation"],
+          fixed: [.init(property: "what", values: [.text("begins")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "id"], allowed: ["what", "id"],
+          fixed: [.init(property: "what", values: [.text("told")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "answer"], allowed: ["what", "answer"],
+          fixed: [.init(property: "what", values: [.text("result")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "answer"], allowed: ["what", "answer"],
+          fixed: [.init(property: "what", values: [.text("error")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what"], allowed: ["what"],
+          fixed: [.init(property: "what", values: [.text("exits")])], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.ControlLeanSequenceCasesControlSequenceCasesSeenItem",
+        members: Self.members,
+        variants: [
+          ("begins", { decoder in try Self.begins(ControlLeanSequenceCasesBegins(from: decoder)) }),
+          ("told", { decoder in try Self.told(ControlLeanSequenceCasesTold(from: decoder)) }),
+          ("result", { decoder in try Self.result(ControlLeanSequenceCasesResult(from: decoder)) }),
+          ("error", { decoder in try Self.error(ControlLeanSequenceCasesError(from: decoder)) }),
+          ("exits", { decoder in try Self.exits(ControlLeanSequenceCasesExits(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .begins(let value): try value.encode(to: encoder)
+      case .told(let value): try value.encode(to: encoder)
+      case .result(let value): try value.encode(to: encoder)
+      case .error(let value): try value.encode(to: encoder)
+      case .exits(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `control_sequence_cases_steps_item` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesControlSequenceCasesStepsItem: Codable, Sendable, Hashable {
+    public let does: ControlLeanSequenceCasesControlSequenceCasesDoes
+    public let seen: [ControlLeanSequenceCasesControlSequenceCasesSeenItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["does", "seen"], in: "ProtocolData.ControlLeanSequenceCasesControlSequenceCasesStepsItem")
+      self.does = try c.value("does")
+      self.seen = try c.value("seen")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.does, as: "does")
+      try c.encode(self.seen, as: "seen")
+    }
+  }
+  /// `cases_item` of the model `control_lean_sequence_cases`.
+  public struct ControlLeanSequenceCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let axioms: [String]
+    public let steps: [ControlLeanSequenceCasesControlSequenceCasesStepsItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "axioms", "steps"], in: "ProtocolData.ControlLeanSequenceCasesCasesItem")
+      self.why = try c.value("why")
+      self.axioms = try c.value("axioms")
+      self.steps = try c.value("steps")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.axioms, as: "axioms")
+      try c.encode(self.steps, as: "steps")
+    }
+  }
+  /// The table, as its schema's model `control_lean_sequence_cases` states it.
+  public struct ControlLeanSequenceCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [ControlLeanSequenceCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.ControlLeanSequenceCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
   /// `methods_item` of the model `control_methods`.
   public struct ControlMethodsMethodsItem: Codable, Sendable, Hashable {
     public let name: String
     public let params: String
     public let result: String
     public let exclusive: Bool
+    public let givesUpTurn: Bool
     public let sends: [String]
     public let docs: String
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["name", "params", "result", "exclusive", "sends", "docs"],
+        ["name", "params", "result", "exclusive", "givesUpTurn", "sends", "docs"],
         in: "ProtocolData.ControlMethodsMethodsItem")
       self.name = try c.value("name")
       self.params = try c.value("params")
       self.result = try c.value("result")
       self.exclusive = try c.value("exclusive")
+      self.givesUpTurn = try c.value("givesUpTurn")
       self.sends = try c.value("sends")
       self.docs = try c.value("docs")
     }
@@ -5919,6 +6611,7 @@ extension ProtocolData {
       try c.encode(self.params, as: "params")
       try c.encode(self.result, as: "result")
       try c.encode(self.exclusive, as: "exclusive")
+      try c.encode(self.givesUpTurn, as: "givesUpTurn")
       try c.encode(self.sends, as: "sends")
       try c.encode(self.docs, as: "docs")
     }
@@ -5999,14 +6692,17 @@ extension ProtocolData {
     public let retryable: Bool
     public let fields: [String]?
     public let supported: [String]?
+    public let mayStillRun: Bool?
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["code", "retryable", "fields", "supported"], in: "ProtocolData.ControlRequestCasesData")
+        ["code", "retryable", "fields", "supported", "mayStillRun"],
+        in: "ProtocolData.ControlRequestCasesData")
       self.code = try c.value("code")
       self.retryable = try c.value("retryable")
       self.fields = try c.ifPresent("fields")
       self.supported = try c.ifPresent("supported")
+      self.mayStillRun = try c.ifPresent("mayStillRun")
     }
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
@@ -6014,6 +6710,7 @@ extension ProtocolData {
       try c.encode(self.retryable, as: "retryable")
       try c.encodeIfPresent(self.fields, as: "fields")
       try c.encodeIfPresent(self.supported, as: "supported")
+      try c.encodeIfPresent(self.mayStillRun, as: "mayStillRun")
     }
   }
   /// `error_error` of the model `control_request_cases`.
@@ -6106,6 +6803,388 @@ extension ProtocolData {
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.ControlRequestCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
+  /// `line` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesLine: Codable, Sendable, Hashable {
+    public let line: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "line"], in: "ProtocolData.ControlSequenceCasesLine")
+      try c.fixed("what", "line")
+      self.line = try c.value("line")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("line", as: "what")
+      try c.encode(self.line, as: "line")
+    }
+  }
+  /// `close` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesClose: Codable, Sendable, Hashable {
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what"], in: "ProtocolData.ControlSequenceCasesClose")
+      try c.fixed("what", "close")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("close", as: "what")
+    }
+  }
+  /// `tell` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesTell: Codable, Sendable, Hashable {
+    public let operation: Int
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "operation"], in: "ProtocolData.ControlSequenceCasesTell")
+      try c.fixed("what", "tell")
+      self.operation = try c.value("operation")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("tell", as: "what")
+      try c.encode(self.operation, as: "operation")
+    }
+  }
+  /// `give_up_turn` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesGiveUpTurn: Codable, Sendable, Hashable {
+    public let operation: Int
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "operation"], in: "ProtocolData.ControlSequenceCasesGiveUpTurn")
+      try c.fixed("what", "give-up-turn")
+      self.operation = try c.value("operation")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("give-up-turn", as: "what")
+      try c.encode(self.operation, as: "operation")
+    }
+  }
+  /// `finish` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesFinish: Codable, Sendable, Hashable {
+    public let operation: Int
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "operation"], in: "ProtocolData.ControlSequenceCasesFinish")
+      try c.fixed("what", "finish")
+      self.operation = try c.value("operation")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("finish", as: "what")
+      try c.encode(self.operation, as: "operation")
+    }
+  }
+  /// `does` of the model `control_sequence_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum ControlSequenceCasesDoes: Codable, Sendable, Hashable {
+    case line(ControlSequenceCasesLine)
+    case close(ControlSequenceCasesClose)
+    case tell(ControlSequenceCasesTell)
+    case giveUpTurn(ControlSequenceCasesGiveUpTurn)
+    case finish(ControlSequenceCasesFinish)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "line"], allowed: ["what", "line"],
+          fixed: [.init(property: "what", values: [.text("line")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what"], allowed: ["what"],
+          fixed: [.init(property: "what", values: [.text("close")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "operation"], allowed: ["what", "operation"],
+          fixed: [.init(property: "what", values: [.text("tell")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "operation"], allowed: ["what", "operation"],
+          fixed: [.init(property: "what", values: [.text("give-up-turn")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "operation"], allowed: ["what", "operation"],
+          fixed: [.init(property: "what", values: [.text("finish")])], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.ControlSequenceCasesDoes", members: Self.members,
+        variants: [
+          ("line", { decoder in try Self.line(ControlSequenceCasesLine(from: decoder)) }),
+          ("close", { decoder in try Self.close(ControlSequenceCasesClose(from: decoder)) }),
+          ("tell", { decoder in try Self.tell(ControlSequenceCasesTell(from: decoder)) }),
+          (
+            "giveUpTurn",
+            { decoder in try Self.giveUpTurn(ControlSequenceCasesGiveUpTurn(from: decoder)) }
+          ),
+          ("finish", { decoder in try Self.finish(ControlSequenceCasesFinish(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .line(let value): try value.encode(to: encoder)
+      case .close(let value): try value.encode(to: encoder)
+      case .tell(let value): try value.encode(to: encoder)
+      case .giveUpTurn(let value): try value.encode(to: encoder)
+      case .finish(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `begins` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesBegins: Codable, Sendable, Hashable {
+    public let operation: Int
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "operation"], in: "ProtocolData.ControlSequenceCasesBegins")
+      try c.fixed("what", "begins")
+      self.operation = try c.value("operation")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("begins", as: "what")
+      try c.encode(self.operation, as: "operation")
+    }
+  }
+  /// `told` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesTold: Codable, Sendable, Hashable {
+    public let id: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "id"], in: "ProtocolData.ControlSequenceCasesTold")
+      try c.fixed("what", "told")
+      self.id = try c.value("id")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("told", as: "what")
+      try c.encode(self.id, as: "id")
+    }
+  }
+  /// `control_request_cases_answer` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesControlRequestCasesAnswer: Codable, Sendable, Hashable {
+    public let id: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["id", "result"], in: "ProtocolData.ControlSequenceCasesControlRequestCasesAnswer")
+      self.id = try c.value("id")
+      try c.fixed("result", true)
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.id, as: "id")
+      try c.encode(true, as: "result")
+    }
+  }
+  /// `result` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesResult: Codable, Sendable, Hashable {
+    public let answer: ControlSequenceCasesControlRequestCasesAnswer
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "answer"], in: "ProtocolData.ControlSequenceCasesResult")
+      try c.fixed("what", "result")
+      self.answer = try c.value("answer")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("result", as: "what")
+      try c.encode(self.answer, as: "answer")
+    }
+  }
+  /// `control_request_cases_data` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesControlRequestCasesData: Codable, Sendable, Hashable {
+    public let code: String
+    public let retryable: Bool
+    public let fields: [String]?
+    public let supported: [String]?
+    public let mayStillRun: Bool?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["code", "retryable", "fields", "supported", "mayStillRun"],
+        in: "ProtocolData.ControlSequenceCasesControlRequestCasesData")
+      self.code = try c.value("code")
+      self.retryable = try c.value("retryable")
+      self.fields = try c.ifPresent("fields")
+      self.supported = try c.ifPresent("supported")
+      self.mayStillRun = try c.ifPresent("mayStillRun")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.code, as: "code")
+      try c.encode(self.retryable, as: "retryable")
+      try c.encodeIfPresent(self.fields, as: "fields")
+      try c.encodeIfPresent(self.supported, as: "supported")
+      try c.encodeIfPresent(self.mayStillRun, as: "mayStillRun")
+    }
+  }
+  /// `control_request_cases_error` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesControlRequestCasesError: Codable, Sendable, Hashable {
+    public let code: Int
+    public let data: ControlSequenceCasesControlRequestCasesData?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["code", "data"], in: "ProtocolData.ControlSequenceCasesControlRequestCasesError")
+      self.code = try c.value("code")
+      self.data = try c.ifPresent("data")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.code, as: "code")
+      try c.encodeIfPresent(self.data, as: "data")
+    }
+  }
+  /// `control_request_cases_item_answer` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesControlRequestCasesItemAnswer: Codable, Sendable, Hashable {
+    public let id: JSONValue
+    public let error: ControlSequenceCasesControlRequestCasesError
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["id", "error"], in: "ProtocolData.ControlSequenceCasesControlRequestCasesItemAnswer")
+      self.id = try c.value("id")
+      self.error = try c.value("error")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.id, as: "id")
+      try c.encode(self.error, as: "error")
+    }
+  }
+  /// `error` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesError: Codable, Sendable, Hashable {
+    public let answer: ControlSequenceCasesControlRequestCasesItemAnswer
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what", "answer"], in: "ProtocolData.ControlSequenceCasesError")
+      try c.fixed("what", "error")
+      self.answer = try c.value("answer")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("error", as: "what")
+      try c.encode(self.answer, as: "answer")
+    }
+  }
+  /// `exits` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesExits: Codable, Sendable, Hashable {
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["what"], in: "ProtocolData.ControlSequenceCasesExits")
+      try c.fixed("what", "exits")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("exits", as: "what")
+    }
+  }
+  /// `seen_item` of the model `control_sequence_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum ControlSequenceCasesSeenItem: Codable, Sendable, Hashable {
+    case begins(ControlSequenceCasesBegins)
+    case told(ControlSequenceCasesTold)
+    case result(ControlSequenceCasesResult)
+    case error(ControlSequenceCasesError)
+    case exits(ControlSequenceCasesExits)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "operation"], allowed: ["what", "operation"],
+          fixed: [.init(property: "what", values: [.text("begins")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "id"], allowed: ["what", "id"],
+          fixed: [.init(property: "what", values: [.text("told")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "answer"], allowed: ["what", "answer"],
+          fixed: [.init(property: "what", values: [.text("result")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what", "answer"], allowed: ["what", "answer"],
+          fixed: [.init(property: "what", values: [.text("error")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["what"], allowed: ["what"],
+          fixed: [.init(property: "what", values: [.text("exits")])], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.ControlSequenceCasesSeenItem", members: Self.members,
+        variants: [
+          ("begins", { decoder in try Self.begins(ControlSequenceCasesBegins(from: decoder)) }),
+          ("told", { decoder in try Self.told(ControlSequenceCasesTold(from: decoder)) }),
+          ("result", { decoder in try Self.result(ControlSequenceCasesResult(from: decoder)) }),
+          ("error", { decoder in try Self.error(ControlSequenceCasesError(from: decoder)) }),
+          ("exits", { decoder in try Self.exits(ControlSequenceCasesExits(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .begins(let value): try value.encode(to: encoder)
+      case .told(let value): try value.encode(to: encoder)
+      case .result(let value): try value.encode(to: encoder)
+      case .error(let value): try value.encode(to: encoder)
+      case .exits(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `steps_item` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesStepsItem: Codable, Sendable, Hashable {
+    public let does: ControlSequenceCasesDoes
+    public let seen: [ControlSequenceCasesSeenItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["does", "seen"], in: "ProtocolData.ControlSequenceCasesStepsItem")
+      self.does = try c.value("does")
+      self.seen = try c.value("seen")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.does, as: "does")
+      try c.encode(self.seen, as: "seen")
+    }
+  }
+  /// `cases_item` of the model `control_sequence_cases`.
+  public struct ControlSequenceCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let steps: [ControlSequenceCasesStepsItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["why", "steps"], in: "ProtocolData.ControlSequenceCasesCasesItem")
+      self.why = try c.value("why")
+      self.steps = try c.value("steps")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.steps, as: "steps")
+    }
+  }
+  /// The table, as its schema's model `control_sequence_cases` states it.
+  public struct ControlSequenceCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [ControlSequenceCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.ControlSequenceCasesTable")
       self.comment = try c.value("$comment")
       self.cases = try c.value("cases")
     }

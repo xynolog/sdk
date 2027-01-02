@@ -46643,8 +46643,8 @@ public enum Control {
     paramsSchema: "https://xynolog.org/protocol/StackStopParams.json",
     resultSchema: "https://xynolog.org/protocol/StackStopResult.json")
   /// Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the
-  /// session in the launcher's store: xynolog login. Exclusive while it finds the stack; the wait
-  /// for the person is not.
+  /// session in the launcher's store: xynolog login. Exclusive until it has sent the device code;
+  /// the wait for the person is not.
   public static let authLogin: ControlMethod<AuthLoginParams, AuthLoginResult> = .init(
     name: "auth.login", exclusive: true,
     sends: ["notifications/progress", "notifications/userAction"],

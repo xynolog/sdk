@@ -37,6 +37,10 @@ the coming release's, and gathers its changes as they land.
   `Service_tables.Steward_words` has `facts`, the words that need code of their
   own, where it had `predicates`. A part of a rule is a
   `Records.Steward_rule_part.t`, whose word is any there is.
+- The launcher's control API is described as it is now (protocol#356), and no
+  type changed. Of a `Records.Error_data.t`, `may_still_run` is there for every
+  `control.cancelled`, not for a cancelled `stack.start` alone, and tells
+  whether the operation had begun.
 
 ### Fixed
 

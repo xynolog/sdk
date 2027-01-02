@@ -498,7 +498,7 @@ func ArchivistMessagesRefusalsTurnNotFound(turnId string) string {
 
 // ArchivistMessagesRefusalsMessageNotFound fills
 // protocol/specs/src/archivist/messages.json, /refusals/30/message. A turn
-// whose message is a resource with no view.
+// whose message is a resource with no view, or with no display.
 func ArchivistMessagesRefusalsMessageNotFound() string {
 	return "Resource not found"
 }

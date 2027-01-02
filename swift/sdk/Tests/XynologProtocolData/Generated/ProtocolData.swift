@@ -69,6 +69,10 @@ public enum ProtocolData: Sendable {
   public static func archivistAcceptCases(_ root: URL) throws -> ArchivistAcceptCasesTable {
     return try readPrinted(root, "specs/src/archivist/accept-cases.json")
   }
+  /// specs/src/archivist/ask-cases.json of the tree laid at `root`.
+  public static func archivistAskCases(_ root: URL) throws -> ArchivistAskCasesTable {
+    return try readPrinted(root, "specs/src/archivist/ask-cases.json")
+  }
   /// specs/src/archivist/conversation-file-cases.json of the tree laid at `root`.
   public static func archivistConversationFileCases(_ root: URL) throws
     -> ArchivistConversationFileCasesTable
@@ -95,6 +99,10 @@ public enum ProtocolData: Sendable {
   /// specs/src/archivist/layout.json of the tree laid at `root`.
   public static func archivistLayout(_ root: URL) throws -> ArchivistLayout {
     return try readPrinted(root, "specs/src/archivist/layout.json")
+  }
+  /// specs/src/archivist/lean-ask-cases.json of the tree laid at `root`.
+  public static func archivistLeanAskCases(_ root: URL) throws -> ArchivistLeanAskCasesTable {
+    return try readPrinted(root, "specs/src/archivist/lean-ask-cases.json")
   }
   /// specs/src/archivist/lean-event-rule-cases.json of the tree laid at `root`.
   public static func archivistLeanEventRuleCases(_ root: URL) throws
@@ -178,6 +186,10 @@ public enum ProtocolData: Sendable {
   public static func controlCli(_ root: URL) throws -> ControlCli {
     return try readPrinted(root, "specs/src/control/cli.json")
   }
+  /// specs/src/control/lean-sequence-cases.json of the tree laid at `root`.
+  public static func controlLeanSequenceCases(_ root: URL) throws -> ControlLeanSequenceCasesTable {
+    return try readPrinted(root, "specs/src/control/lean-sequence-cases.json")
+  }
   /// specs/src/control/methods.json of the tree laid at `root`.
   public static func controlMethods(_ root: URL) throws -> ControlMethodsTable {
     return try readPrinted(root, "specs/src/control/methods.json")
@@ -189,6 +201,10 @@ public enum ProtocolData: Sendable {
   /// specs/src/control/rpc-codes.json of the tree laid at `root`.
   public static func controlRpcCodes(_ root: URL) throws -> ControlRpcCodes {
     return try readPrinted(root, "specs/src/control/rpc-codes.json")
+  }
+  /// specs/src/control/sequence-cases.json of the tree laid at `root`.
+  public static func controlSequenceCases(_ root: URL) throws -> ControlSequenceCasesTable {
+    return try readPrinted(root, "specs/src/control/sequence-cases.json")
   }
   /// specs/src/control/service-groups.json of the tree laid at `root`.
   public static func controlServiceGroups(_ root: URL) throws -> ControlServiceGroups {
@@ -623,6 +639,7 @@ public enum ProtocolData: Sendable {
       file: "specs/src/annotations/text-under-cases.json",
       load: ProtocolData.annotationsTextUnderCases),
     Table(file: "specs/src/archivist/accept-cases.json", load: ProtocolData.archivistAcceptCases),
+    Table(file: "specs/src/archivist/ask-cases.json", load: ProtocolData.archivistAskCases),
     Table(
       file: "specs/src/archivist/conversation-file-cases.json",
       load: ProtocolData.archivistConversationFileCases),
@@ -634,6 +651,8 @@ public enum ProtocolData: Sendable {
       file: "specs/src/archivist/event-rule-cases.json", load: ProtocolData.archivistEventRuleCases),
     Table(file: "specs/src/archivist/example-cases.json", load: ProtocolData.archivistExampleCases),
     Table(file: "specs/src/archivist/layout.json", load: ProtocolData.archivistLayout),
+    Table(
+      file: "specs/src/archivist/lean-ask-cases.json", load: ProtocolData.archivistLeanAskCases),
     Table(
       file: "specs/src/archivist/lean-event-rule-cases.json",
       load: ProtocolData.archivistLeanEventRuleCases),
@@ -657,9 +676,13 @@ public enum ProtocolData: Sendable {
     Table(file: "specs/src/client/testing.json", load: ProtocolData.clientTesting),
     Table(file: "specs/src/client/timing.json", load: ProtocolData.clientTiming),
     Table(file: "specs/src/control/cli.json", load: ProtocolData.controlCli),
+    Table(
+      file: "specs/src/control/lean-sequence-cases.json",
+      load: ProtocolData.controlLeanSequenceCases),
     Table(file: "specs/src/control/methods.json", load: ProtocolData.controlMethods),
     Table(file: "specs/src/control/request-cases.json", load: ProtocolData.controlRequestCases),
     Table(file: "specs/src/control/rpc-codes.json", load: ProtocolData.controlRpcCodes),
+    Table(file: "specs/src/control/sequence-cases.json", load: ProtocolData.controlSequenceCases),
     Table(file: "specs/src/control/service-groups.json", load: ProtocolData.controlServiceGroups),
     Table(file: "specs/src/dispatcher/messages.json", load: ProtocolData.dispatcherMessages),
     Table(file: "specs/src/embedding/requests.json", load: ProtocolData.embeddingRequests),
@@ -803,6 +826,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
     "https://xynolog.org/protocol/AnnotationsTextUnderCases.json",
     "https://xynolog.org/protocol/ArchivistAcceptCases.json",
+    "https://xynolog.org/protocol/ArchivistAskCases.json",
     "https://xynolog.org/protocol/ArchivistConfig.json",
     "https://xynolog.org/protocol/ArchivistConversationFileCases.json",
     "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
@@ -812,6 +836,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/ArchivistExampleCases.json",
     "https://xynolog.org/protocol/ArchivistHealth.json",
     "https://xynolog.org/protocol/ArchivistLayout.json",
+    "https://xynolog.org/protocol/ArchivistLeanAskCases.json",
     "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json",
     "https://xynolog.org/protocol/ArchivistMessages.json",
     "https://xynolog.org/protocol/ArchivistShardCases.json",
@@ -1326,10 +1351,12 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Cancelled.json",
     "https://xynolog.org/protocol/CodespaceRoot.json",
     "https://xynolog.org/protocol/ControlCli.json",
+    "https://xynolog.org/protocol/ControlLeanSequenceCases.json",
     "https://xynolog.org/protocol/ControlMethods.json",
     "https://xynolog.org/protocol/ControlRequestCases.json",
     "https://xynolog.org/protocol/ControlRpcCodes.json",
     "https://xynolog.org/protocol/ControlSender.json",
+    "https://xynolog.org/protocol/ControlSequenceCases.json",
     "https://xynolog.org/protocol/ControlServiceGroups.json",
     "https://xynolog.org/protocol/DiscoveredKB.json",
     "https://xynolog.org/protocol/ErrorData.json",
@@ -1599,6 +1626,8 @@ public enum ProtocolData: Sendable {
       "specs/src/annotations/AnnotationsTextUnderCases.json",
     "https://xynolog.org/protocol/ArchivistAcceptCases.json":
       "specs/src/archivist/ArchivistAcceptCases.json",
+    "https://xynolog.org/protocol/ArchivistAskCases.json":
+      "specs/src/archivist/ArchivistAskCases.json",
     "https://xynolog.org/protocol/ArchivistConfig.json": "specs/src/archivist/ArchivistConfig.json",
     "https://xynolog.org/protocol/ArchivistConversationFileCases.json":
       "specs/src/archivist/ArchivistConversationFileCases.json",
@@ -1614,6 +1643,8 @@ public enum ProtocolData: Sendable {
       "specs/src/archivist/ArchivistExampleCases.json",
     "https://xynolog.org/protocol/ArchivistHealth.json": "specs/src/archivist/ArchivistHealth.json",
     "https://xynolog.org/protocol/ArchivistLayout.json": "specs/src/archivist/ArchivistLayout.json",
+    "https://xynolog.org/protocol/ArchivistLeanAskCases.json":
+      "specs/src/archivist/ArchivistLeanAskCases.json",
     "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json":
       "specs/src/archivist/ArchivistLeanEventRuleCases.json",
     "https://xynolog.org/protocol/ArchivistMessages.json":
@@ -2529,11 +2560,15 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Cancelled.json": "specs/src/control/Cancelled.json",
     "https://xynolog.org/protocol/CodespaceRoot.json": "specs/src/control/CodespaceRoot.json",
     "https://xynolog.org/protocol/ControlCli.json": "specs/src/control/ControlCli.json",
+    "https://xynolog.org/protocol/ControlLeanSequenceCases.json":
+      "specs/src/control/ControlLeanSequenceCases.json",
     "https://xynolog.org/protocol/ControlMethods.json": "specs/src/control/ControlMethods.json",
     "https://xynolog.org/protocol/ControlRequestCases.json":
       "specs/src/control/ControlRequestCases.json",
     "https://xynolog.org/protocol/ControlRpcCodes.json": "specs/src/control/ControlRpcCodes.json",
     "https://xynolog.org/protocol/ControlSender.json": "specs/src/control/ControlSender.json",
+    "https://xynolog.org/protocol/ControlSequenceCases.json":
+      "specs/src/control/ControlSequenceCases.json",
     "https://xynolog.org/protocol/ControlServiceGroups.json":
       "specs/src/control/ControlServiceGroups.json",
     "https://xynolog.org/protocol/DiscoveredKB.json": "specs/src/control/DiscoveredKB.json",

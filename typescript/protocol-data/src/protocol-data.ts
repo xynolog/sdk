@@ -1361,6 +1361,122 @@ export function archivistAcceptCases(root: string): ArchivistAcceptCasesTable {
   );
 }
 
+export type ArchivistAskCasesAsked = {
+  operation: string;
+  userId: string;
+  payload: Json;
+};
+
+export type ArchivistAskCasesRecordedItem = {
+  type: string;
+  userId: string;
+  instrument?: Json;
+  payload: Json;
+};
+
+export type ArchivistAskCasesRecorded = {
+  recorded: ArchivistAskCasesRecordedItem[];
+};
+
+export type ArchivistAskCasesRefused = {
+  refusal: string;
+  filled: { [key: string]: string };
+};
+
+export type ArchivistAskCasesComesTo =
+  ArchivistAskCasesRecorded | ArchivistAskCasesRefused;
+
+export type ArchivistAskCasesCasesItem = {
+  why: string;
+  events: Json[];
+  asked: ArchivistAskCasesAsked;
+  comesTo: ArchivistAskCasesComesTo;
+};
+
+export type ArchivistAskCasesTable = {
+  $comment: string;
+  resources: Json[];
+  cases: ArchivistAskCasesCasesItem[];
+};
+
+const archivistAskCasesAskedShape: Shape = {
+  kinds: ['object'],
+  required: ['operation', 'userId', 'payload'],
+  members: {
+    operation: { kinds: ['string'] },
+    userId: { kinds: ['string'] },
+    payload: {},
+  },
+  closed: ['operation', 'userId', 'payload'],
+};
+
+const archivistAskCasesRecordedItemShape: Shape = {
+  kinds: ['object'],
+  required: ['type', 'userId', 'payload'],
+  members: {
+    type: { kinds: ['string'] },
+    userId: { kinds: ['string'] },
+    instrument: {},
+    payload: {},
+  },
+  closed: ['type', 'userId', 'instrument', 'payload'],
+};
+
+const archivistAskCasesRecordedShape: Shape = {
+  kinds: ['object'],
+  required: ['recorded'],
+  members: {
+    recorded: { kinds: ['array'], items: archivistAskCasesRecordedItemShape },
+  },
+  closed: ['recorded'],
+};
+
+const archivistAskCasesRefusedShape: Shape = {
+  kinds: ['object'],
+  required: ['refusal', 'filled'],
+  members: {
+    refusal: { kinds: ['string'] },
+    filled: { kinds: ['object'], values: { kinds: ['string'] } },
+  },
+  closed: ['refusal', 'filled'],
+};
+
+const archivistAskCasesComesToShape: Shape = {
+  oneOf: [archivistAskCasesRecordedShape, archivistAskCasesRefusedShape],
+};
+
+const archivistAskCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'events', 'asked', 'comesTo'],
+  members: {
+    why: { kinds: ['string'] },
+    events: { kinds: ['array'], items: {} },
+    asked: archivistAskCasesAskedShape,
+    comesTo: archivistAskCasesComesToShape,
+  },
+  closed: ['why', 'events', 'asked', 'comesTo'],
+};
+
+const archivistAskCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'resources', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    resources: { kinds: ['array'], items: {} },
+    cases: { kinds: ['array'], items: archivistAskCasesCasesItemShape },
+  },
+  closed: ['$comment', 'resources', 'cases'],
+};
+
+/** protocol/specs/src/archivist/ask-cases.json, read as its table's model. */
+export function archivistAskCases(root: string): ArchivistAskCasesTable {
+  return printed<ArchivistAskCasesTable>(
+    root,
+    'specs/src/archivist/ask-cases.json',
+    archivistAskCasesTableShape,
+  );
+}
+
 export type ArchivistConversationFileCasesMessagesItem = {
   why: string;
   conversationId: string;
@@ -1975,6 +2091,130 @@ export function archivistLayout(root: string): tables['ArchivistLayout'] {
     root,
     'specs/src/archivist/layout.json',
     archivistLayoutTableShape,
+  );
+}
+
+export type ArchivistLeanAskCasesArchivistAskCasesAsked = {
+  operation: string;
+  userId: string;
+  payload: Json;
+};
+
+export type ArchivistLeanAskCasesArchivistAskCasesRecordedItem = {
+  type: string;
+  userId: string;
+  instrument?: Json;
+  payload: Json;
+};
+
+export type ArchivistLeanAskCasesRecorded = {
+  recorded: ArchivistLeanAskCasesArchivistAskCasesRecordedItem[];
+};
+
+export type ArchivistLeanAskCasesRefused = {
+  refusal: string;
+  filled: { [key: string]: string };
+};
+
+export type ArchivistLeanAskCasesArchivistAskCasesComesTo =
+  ArchivistLeanAskCasesRecorded | ArchivistLeanAskCasesRefused;
+
+export type ArchivistLeanAskCasesCasesItem = {
+  why: string;
+  axioms: string[];
+  events: Json[];
+  asked: ArchivistLeanAskCasesArchivistAskCasesAsked;
+  comesTo: ArchivistLeanAskCasesArchivistAskCasesComesTo;
+};
+
+export type ArchivistLeanAskCasesTable = {
+  $comment: string;
+  cases: ArchivistLeanAskCasesCasesItem[];
+};
+
+const archivistLeanAskCasesArchivistAskCasesAskedShape: Shape = {
+  kinds: ['object'],
+  required: ['operation', 'userId', 'payload'],
+  members: {
+    operation: { kinds: ['string'] },
+    userId: { kinds: ['string'] },
+    payload: {},
+  },
+  closed: ['operation', 'userId', 'payload'],
+};
+
+const archivistLeanAskCasesArchivistAskCasesRecordedItemShape: Shape = {
+  kinds: ['object'],
+  required: ['type', 'userId', 'payload'],
+  members: {
+    type: { kinds: ['string'] },
+    userId: { kinds: ['string'] },
+    instrument: {},
+    payload: {},
+  },
+  closed: ['type', 'userId', 'instrument', 'payload'],
+};
+
+const archivistLeanAskCasesRecordedShape: Shape = {
+  kinds: ['object'],
+  required: ['recorded'],
+  members: {
+    recorded: {
+      kinds: ['array'],
+      items: archivistLeanAskCasesArchivistAskCasesRecordedItemShape,
+    },
+  },
+  closed: ['recorded'],
+};
+
+const archivistLeanAskCasesRefusedShape: Shape = {
+  kinds: ['object'],
+  required: ['refusal', 'filled'],
+  members: {
+    refusal: { kinds: ['string'] },
+    filled: { kinds: ['object'], values: { kinds: ['string'] } },
+  },
+  closed: ['refusal', 'filled'],
+};
+
+const archivistLeanAskCasesArchivistAskCasesComesToShape: Shape = {
+  oneOf: [
+    archivistLeanAskCasesRecordedShape,
+    archivistLeanAskCasesRefusedShape,
+  ],
+};
+
+const archivistLeanAskCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'axioms', 'events', 'asked', 'comesTo'],
+  members: {
+    why: { kinds: ['string'] },
+    axioms: { kinds: ['array'], items: { kinds: ['string'] } },
+    events: { kinds: ['array'], items: {} },
+    asked: archivistLeanAskCasesArchivistAskCasesAskedShape,
+    comesTo: archivistLeanAskCasesArchivistAskCasesComesToShape,
+  },
+  closed: ['why', 'axioms', 'events', 'asked', 'comesTo'],
+};
+
+const archivistLeanAskCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: archivistLeanAskCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/archivist/lean-ask-cases.json, read as its table's model. */
+export function archivistLeanAskCases(
+  root: string,
+): ArchivistLeanAskCasesTable {
+  return printed<ArchivistLeanAskCasesTable>(
+    root,
+    'specs/src/archivist/lean-ask-cases.json',
+    archivistLeanAskCasesTableShape,
   );
 }
 
@@ -5463,11 +5703,322 @@ export function controlCli(root: string): components['schemas']['ControlCli'] {
   );
 }
 
+export type ControlLeanSequenceCasesLine = {
+  what: 'line';
+  line: string;
+};
+
+export type ControlLeanSequenceCasesClose = {
+  what: 'close';
+};
+
+export type ControlLeanSequenceCasesTell = {
+  what: 'tell';
+  operation: number;
+};
+
+export type ControlLeanSequenceCasesGiveUpTurn = {
+  what: 'give-up-turn';
+  operation: number;
+};
+
+export type ControlLeanSequenceCasesFinish = {
+  what: 'finish';
+  operation: number;
+};
+
+export type ControlLeanSequenceCasesControlSequenceCasesDoes =
+  | ControlLeanSequenceCasesLine
+  | ControlLeanSequenceCasesClose
+  | ControlLeanSequenceCasesTell
+  | ControlLeanSequenceCasesGiveUpTurn
+  | ControlLeanSequenceCasesFinish;
+
+export type ControlLeanSequenceCasesBegins = {
+  what: 'begins';
+  operation: number;
+};
+
+export type ControlLeanSequenceCasesTold = {
+  what: 'told';
+  id: Json;
+};
+
+export type ControlLeanSequenceCasesControlRequestCasesAnswer = {
+  id: Json;
+  result: true;
+};
+
+export type ControlLeanSequenceCasesResult = {
+  what: 'result';
+  answer: ControlLeanSequenceCasesControlRequestCasesAnswer;
+};
+
+export type ControlLeanSequenceCasesControlRequestCasesData = {
+  code: string;
+  retryable: boolean;
+  fields?: string[];
+  supported?: string[];
+  mayStillRun?: boolean;
+};
+
+export type ControlLeanSequenceCasesControlRequestCasesError = {
+  code: number;
+  data?: ControlLeanSequenceCasesControlRequestCasesData;
+};
+
+export type ControlLeanSequenceCasesControlRequestCasesItemAnswer = {
+  id: Json | null;
+  error: ControlLeanSequenceCasesControlRequestCasesError;
+};
+
+export type ControlLeanSequenceCasesError = {
+  what: 'error';
+  answer: ControlLeanSequenceCasesControlRequestCasesItemAnswer;
+};
+
+export type ControlLeanSequenceCasesExits = {
+  what: 'exits';
+};
+
+export type ControlLeanSequenceCasesControlSequenceCasesSeenItem =
+  | ControlLeanSequenceCasesBegins
+  | ControlLeanSequenceCasesTold
+  | ControlLeanSequenceCasesResult
+  | ControlLeanSequenceCasesError
+  | ControlLeanSequenceCasesExits;
+
+export type ControlLeanSequenceCasesControlSequenceCasesStepsItem = {
+  does: ControlLeanSequenceCasesControlSequenceCasesDoes;
+  seen: ControlLeanSequenceCasesControlSequenceCasesSeenItem[];
+};
+
+export type ControlLeanSequenceCasesCasesItem = {
+  why: string;
+  axioms: string[];
+  steps: ControlLeanSequenceCasesControlSequenceCasesStepsItem[];
+};
+
+export type ControlLeanSequenceCasesTable = {
+  $comment: string;
+  cases: ControlLeanSequenceCasesCasesItem[];
+};
+
+const controlLeanSequenceCasesLineShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'line'],
+  members: {
+    what: { enum: ['line'] },
+    line: { kinds: ['string'] },
+  },
+  closed: ['what', 'line'],
+};
+
+const controlLeanSequenceCasesCloseShape: Shape = {
+  kinds: ['object'],
+  required: ['what'],
+  members: {
+    what: { enum: ['close'] },
+  },
+  closed: ['what'],
+};
+
+const controlLeanSequenceCasesTellShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'operation'],
+  members: {
+    what: { enum: ['tell'] },
+    operation: { kinds: ['integer'] },
+  },
+  closed: ['what', 'operation'],
+};
+
+const controlLeanSequenceCasesGiveUpTurnShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'operation'],
+  members: {
+    what: { enum: ['give-up-turn'] },
+    operation: { kinds: ['integer'] },
+  },
+  closed: ['what', 'operation'],
+};
+
+const controlLeanSequenceCasesFinishShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'operation'],
+  members: {
+    what: { enum: ['finish'] },
+    operation: { kinds: ['integer'] },
+  },
+  closed: ['what', 'operation'],
+};
+
+const controlLeanSequenceCasesControlSequenceCasesDoesShape: Shape = {
+  oneOf: [
+    controlLeanSequenceCasesLineShape,
+    controlLeanSequenceCasesCloseShape,
+    controlLeanSequenceCasesTellShape,
+    controlLeanSequenceCasesGiveUpTurnShape,
+    controlLeanSequenceCasesFinishShape,
+  ],
+};
+
+const controlLeanSequenceCasesBeginsShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'operation'],
+  members: {
+    what: { enum: ['begins'] },
+    operation: { kinds: ['integer'] },
+  },
+  closed: ['what', 'operation'],
+};
+
+const controlLeanSequenceCasesToldShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'id'],
+  members: {
+    what: { enum: ['told'] },
+    id: {},
+  },
+  closed: ['what', 'id'],
+};
+
+const controlLeanSequenceCasesControlRequestCasesAnswerShape: Shape = {
+  kinds: ['object'],
+  required: ['id', 'result'],
+  members: {
+    id: {},
+    result: { enum: [true] },
+  },
+  closed: ['id', 'result'],
+};
+
+const controlLeanSequenceCasesResultShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'answer'],
+  members: {
+    what: { enum: ['result'] },
+    answer: controlLeanSequenceCasesControlRequestCasesAnswerShape,
+  },
+  closed: ['what', 'answer'],
+};
+
+const controlLeanSequenceCasesControlRequestCasesDataShape: Shape = {
+  kinds: ['object'],
+  required: ['code', 'retryable'],
+  members: {
+    code: { kinds: ['string'] },
+    retryable: { kinds: ['boolean'] },
+    fields: { kinds: ['array'], items: { kinds: ['string'] } },
+    supported: { kinds: ['array'], items: { kinds: ['string'] } },
+    mayStillRun: { kinds: ['boolean'] },
+  },
+  closed: ['code', 'retryable', 'fields', 'supported', 'mayStillRun'],
+};
+
+const controlLeanSequenceCasesControlRequestCasesErrorShape: Shape = {
+  kinds: ['object'],
+  required: ['code'],
+  members: {
+    code: { kinds: ['integer'] },
+    data: controlLeanSequenceCasesControlRequestCasesDataShape,
+  },
+  closed: ['code', 'data'],
+};
+
+const controlLeanSequenceCasesControlRequestCasesItemAnswerShape: Shape = {
+  kinds: ['object'],
+  required: ['id', 'error'],
+  members: {
+    id: { oneOf: [{}, { kinds: ['null'] }] },
+    error: controlLeanSequenceCasesControlRequestCasesErrorShape,
+  },
+  closed: ['id', 'error'],
+};
+
+const controlLeanSequenceCasesErrorShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'answer'],
+  members: {
+    what: { enum: ['error'] },
+    answer: controlLeanSequenceCasesControlRequestCasesItemAnswerShape,
+  },
+  closed: ['what', 'answer'],
+};
+
+const controlLeanSequenceCasesExitsShape: Shape = {
+  kinds: ['object'],
+  required: ['what'],
+  members: {
+    what: { enum: ['exits'] },
+  },
+  closed: ['what'],
+};
+
+const controlLeanSequenceCasesControlSequenceCasesSeenItemShape: Shape = {
+  oneOf: [
+    controlLeanSequenceCasesBeginsShape,
+    controlLeanSequenceCasesToldShape,
+    controlLeanSequenceCasesResultShape,
+    controlLeanSequenceCasesErrorShape,
+    controlLeanSequenceCasesExitsShape,
+  ],
+};
+
+const controlLeanSequenceCasesControlSequenceCasesStepsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['does', 'seen'],
+  members: {
+    does: controlLeanSequenceCasesControlSequenceCasesDoesShape,
+    seen: {
+      kinds: ['array'],
+      items: controlLeanSequenceCasesControlSequenceCasesSeenItemShape,
+    },
+  },
+  closed: ['does', 'seen'],
+};
+
+const controlLeanSequenceCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'axioms', 'steps'],
+  members: {
+    why: { kinds: ['string'] },
+    axioms: { kinds: ['array'], items: { kinds: ['string'] } },
+    steps: {
+      kinds: ['array'],
+      items: controlLeanSequenceCasesControlSequenceCasesStepsItemShape,
+    },
+  },
+  closed: ['why', 'axioms', 'steps'],
+};
+
+const controlLeanSequenceCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: controlLeanSequenceCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/control/lean-sequence-cases.json, read as its table's model. */
+export function controlLeanSequenceCases(
+  root: string,
+): ControlLeanSequenceCasesTable {
+  return printed<ControlLeanSequenceCasesTable>(
+    root,
+    'specs/src/control/lean-sequence-cases.json',
+    controlLeanSequenceCasesTableShape,
+  );
+}
+
 export type ControlMethodsMethodsItem = {
   name: string;
   params: string;
   result: string;
   exclusive: boolean;
+  givesUpTurn: boolean;
   sends: string[];
   docs: string;
 };
@@ -5491,16 +6042,33 @@ export type ControlMethodsTable = {
 
 const controlMethodsMethodsItemShape: Shape = {
   kinds: ['object'],
-  required: ['name', 'params', 'result', 'exclusive', 'sends', 'docs'],
+  required: [
+    'name',
+    'params',
+    'result',
+    'exclusive',
+    'givesUpTurn',
+    'sends',
+    'docs',
+  ],
   members: {
     name: { kinds: ['string'] },
     params: { kinds: ['string'] },
     result: { kinds: ['string'] },
     exclusive: { kinds: ['boolean'] },
+    givesUpTurn: { kinds: ['boolean'] },
     sends: { kinds: ['array'], items: { kinds: ['string'] } },
     docs: { kinds: ['string'] },
   },
-  closed: ['name', 'params', 'result', 'exclusive', 'sends', 'docs'],
+  closed: [
+    'name',
+    'params',
+    'result',
+    'exclusive',
+    'givesUpTurn',
+    'sends',
+    'docs',
+  ],
 };
 
 const controlMethodsControlSenderShape: Shape = {
@@ -5555,6 +6123,7 @@ export type ControlRequestCasesData = {
   retryable: boolean;
   fields?: string[];
   supported?: string[];
+  mayStillRun?: boolean;
 };
 
 export type ControlRequestCasesErrorError = {
@@ -5599,8 +6168,9 @@ const controlRequestCasesDataShape: Shape = {
     retryable: { kinds: ['boolean'] },
     fields: { kinds: ['array'], items: { kinds: ['string'] } },
     supported: { kinds: ['array'], items: { kinds: ['string'] } },
+    mayStillRun: { kinds: ['boolean'] },
   },
-  closed: ['code', 'retryable', 'fields', 'supported'],
+  closed: ['code', 'retryable', 'fields', 'supported', 'mayStillRun'],
 };
 
 const controlRequestCasesErrorErrorShape: Shape = {
@@ -5665,6 +6235,306 @@ export function controlRpcCodes(
     root,
     'specs/src/control/rpc-codes.json',
     { ref: 'ControlRpcCodes' },
+  );
+}
+
+export type ControlSequenceCasesLine = {
+  what: 'line';
+  line: string;
+};
+
+export type ControlSequenceCasesClose = {
+  what: 'close';
+};
+
+export type ControlSequenceCasesTell = {
+  what: 'tell';
+  operation: number;
+};
+
+export type ControlSequenceCasesGiveUpTurn = {
+  what: 'give-up-turn';
+  operation: number;
+};
+
+export type ControlSequenceCasesFinish = {
+  what: 'finish';
+  operation: number;
+};
+
+export type ControlSequenceCasesDoes =
+  | ControlSequenceCasesLine
+  | ControlSequenceCasesClose
+  | ControlSequenceCasesTell
+  | ControlSequenceCasesGiveUpTurn
+  | ControlSequenceCasesFinish;
+
+export type ControlSequenceCasesBegins = {
+  what: 'begins';
+  operation: number;
+};
+
+export type ControlSequenceCasesTold = {
+  what: 'told';
+  id: Json;
+};
+
+export type ControlSequenceCasesControlRequestCasesAnswer = {
+  id: Json;
+  result: true;
+};
+
+export type ControlSequenceCasesResult = {
+  what: 'result';
+  answer: ControlSequenceCasesControlRequestCasesAnswer;
+};
+
+export type ControlSequenceCasesControlRequestCasesData = {
+  code: string;
+  retryable: boolean;
+  fields?: string[];
+  supported?: string[];
+  mayStillRun?: boolean;
+};
+
+export type ControlSequenceCasesControlRequestCasesError = {
+  code: number;
+  data?: ControlSequenceCasesControlRequestCasesData;
+};
+
+export type ControlSequenceCasesControlRequestCasesItemAnswer = {
+  id: Json | null;
+  error: ControlSequenceCasesControlRequestCasesError;
+};
+
+export type ControlSequenceCasesError = {
+  what: 'error';
+  answer: ControlSequenceCasesControlRequestCasesItemAnswer;
+};
+
+export type ControlSequenceCasesExits = {
+  what: 'exits';
+};
+
+export type ControlSequenceCasesSeenItem =
+  | ControlSequenceCasesBegins
+  | ControlSequenceCasesTold
+  | ControlSequenceCasesResult
+  | ControlSequenceCasesError
+  | ControlSequenceCasesExits;
+
+export type ControlSequenceCasesStepsItem = {
+  does: ControlSequenceCasesDoes;
+  seen: ControlSequenceCasesSeenItem[];
+};
+
+export type ControlSequenceCasesCasesItem = {
+  why: string;
+  steps: ControlSequenceCasesStepsItem[];
+};
+
+export type ControlSequenceCasesTable = {
+  $comment: string;
+  cases: ControlSequenceCasesCasesItem[];
+};
+
+const controlSequenceCasesLineShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'line'],
+  members: {
+    what: { enum: ['line'] },
+    line: { kinds: ['string'] },
+  },
+  closed: ['what', 'line'],
+};
+
+const controlSequenceCasesCloseShape: Shape = {
+  kinds: ['object'],
+  required: ['what'],
+  members: {
+    what: { enum: ['close'] },
+  },
+  closed: ['what'],
+};
+
+const controlSequenceCasesTellShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'operation'],
+  members: {
+    what: { enum: ['tell'] },
+    operation: { kinds: ['integer'] },
+  },
+  closed: ['what', 'operation'],
+};
+
+const controlSequenceCasesGiveUpTurnShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'operation'],
+  members: {
+    what: { enum: ['give-up-turn'] },
+    operation: { kinds: ['integer'] },
+  },
+  closed: ['what', 'operation'],
+};
+
+const controlSequenceCasesFinishShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'operation'],
+  members: {
+    what: { enum: ['finish'] },
+    operation: { kinds: ['integer'] },
+  },
+  closed: ['what', 'operation'],
+};
+
+const controlSequenceCasesDoesShape: Shape = {
+  oneOf: [
+    controlSequenceCasesLineShape,
+    controlSequenceCasesCloseShape,
+    controlSequenceCasesTellShape,
+    controlSequenceCasesGiveUpTurnShape,
+    controlSequenceCasesFinishShape,
+  ],
+};
+
+const controlSequenceCasesBeginsShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'operation'],
+  members: {
+    what: { enum: ['begins'] },
+    operation: { kinds: ['integer'] },
+  },
+  closed: ['what', 'operation'],
+};
+
+const controlSequenceCasesToldShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'id'],
+  members: {
+    what: { enum: ['told'] },
+    id: {},
+  },
+  closed: ['what', 'id'],
+};
+
+const controlSequenceCasesControlRequestCasesAnswerShape: Shape = {
+  kinds: ['object'],
+  required: ['id', 'result'],
+  members: {
+    id: {},
+    result: { enum: [true] },
+  },
+  closed: ['id', 'result'],
+};
+
+const controlSequenceCasesResultShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'answer'],
+  members: {
+    what: { enum: ['result'] },
+    answer: controlSequenceCasesControlRequestCasesAnswerShape,
+  },
+  closed: ['what', 'answer'],
+};
+
+const controlSequenceCasesControlRequestCasesDataShape: Shape = {
+  kinds: ['object'],
+  required: ['code', 'retryable'],
+  members: {
+    code: { kinds: ['string'] },
+    retryable: { kinds: ['boolean'] },
+    fields: { kinds: ['array'], items: { kinds: ['string'] } },
+    supported: { kinds: ['array'], items: { kinds: ['string'] } },
+    mayStillRun: { kinds: ['boolean'] },
+  },
+  closed: ['code', 'retryable', 'fields', 'supported', 'mayStillRun'],
+};
+
+const controlSequenceCasesControlRequestCasesErrorShape: Shape = {
+  kinds: ['object'],
+  required: ['code'],
+  members: {
+    code: { kinds: ['integer'] },
+    data: controlSequenceCasesControlRequestCasesDataShape,
+  },
+  closed: ['code', 'data'],
+};
+
+const controlSequenceCasesControlRequestCasesItemAnswerShape: Shape = {
+  kinds: ['object'],
+  required: ['id', 'error'],
+  members: {
+    id: { oneOf: [{}, { kinds: ['null'] }] },
+    error: controlSequenceCasesControlRequestCasesErrorShape,
+  },
+  closed: ['id', 'error'],
+};
+
+const controlSequenceCasesErrorShape: Shape = {
+  kinds: ['object'],
+  required: ['what', 'answer'],
+  members: {
+    what: { enum: ['error'] },
+    answer: controlSequenceCasesControlRequestCasesItemAnswerShape,
+  },
+  closed: ['what', 'answer'],
+};
+
+const controlSequenceCasesExitsShape: Shape = {
+  kinds: ['object'],
+  required: ['what'],
+  members: {
+    what: { enum: ['exits'] },
+  },
+  closed: ['what'],
+};
+
+const controlSequenceCasesSeenItemShape: Shape = {
+  oneOf: [
+    controlSequenceCasesBeginsShape,
+    controlSequenceCasesToldShape,
+    controlSequenceCasesResultShape,
+    controlSequenceCasesErrorShape,
+    controlSequenceCasesExitsShape,
+  ],
+};
+
+const controlSequenceCasesStepsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['does', 'seen'],
+  members: {
+    does: controlSequenceCasesDoesShape,
+    seen: { kinds: ['array'], items: controlSequenceCasesSeenItemShape },
+  },
+  closed: ['does', 'seen'],
+};
+
+const controlSequenceCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'steps'],
+  members: {
+    why: { kinds: ['string'] },
+    steps: { kinds: ['array'], items: controlSequenceCasesStepsItemShape },
+  },
+  closed: ['why', 'steps'],
+};
+
+const controlSequenceCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: controlSequenceCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/control/sequence-cases.json, read as its table's model. */
+export function controlSequenceCases(root: string): ControlSequenceCasesTable {
+  return printed<ControlSequenceCasesTable>(
+    root,
+    'specs/src/control/sequence-cases.json',
+    controlSequenceCasesTableShape,
   );
 }
 
@@ -20105,12 +20975,14 @@ export const TABLES = {
   annotationsSvgSizeCases: annotationsSvgSizeCases,
   annotationsTextUnderCases: annotationsTextUnderCases,
   archivistAcceptCases: archivistAcceptCases,
+  archivistAskCases: archivistAskCases,
   archivistConversationFileCases: archivistConversationFileCases,
   archivistDefaultEntityTypes: archivistDefaultEntityTypes,
   archivistDerived: archivistDerived,
   archivistEventRuleCases: archivistEventRuleCases,
   archivistExampleCases: archivistExampleCases,
   archivistLayout: archivistLayout,
+  archivistLeanAskCases: archivistLeanAskCases,
   archivistLeanEventRuleCases: archivistLeanEventRuleCases,
   archivistMessages: archivistMessages,
   archivistShardCases: archivistShardCases,
@@ -20131,9 +21003,11 @@ export const TABLES = {
   clientTesting: clientTesting,
   clientTiming: clientTiming,
   controlCli: controlCli,
+  controlLeanSequenceCases: controlLeanSequenceCases,
   controlMethods: controlMethods,
   controlRequestCases: controlRequestCases,
   controlRpcCodes: controlRpcCodes,
+  controlSequenceCases: controlSequenceCases,
   controlServiceGroups: controlServiceGroups,
   dispatcherMessages: dispatcherMessages,
   embeddingRequests: embeddingRequests,
@@ -20252,6 +21126,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnnotationsSvgSizeCases.json',
   'https://xynolog.org/protocol/AnnotationsTextUnderCases.json',
   'https://xynolog.org/protocol/ArchivistAcceptCases.json',
+  'https://xynolog.org/protocol/ArchivistAskCases.json',
   'https://xynolog.org/protocol/ArchivistConfig.json',
   'https://xynolog.org/protocol/ArchivistConversationFileCases.json',
   'https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json',
@@ -20261,6 +21136,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ArchivistExampleCases.json',
   'https://xynolog.org/protocol/ArchivistHealth.json',
   'https://xynolog.org/protocol/ArchivistLayout.json',
+  'https://xynolog.org/protocol/ArchivistLeanAskCases.json',
   'https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json',
   'https://xynolog.org/protocol/ArchivistMessages.json',
   'https://xynolog.org/protocol/ArchivistShardCases.json',
@@ -20775,10 +21651,12 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/Cancelled.json',
   'https://xynolog.org/protocol/CodespaceRoot.json',
   'https://xynolog.org/protocol/ControlCli.json',
+  'https://xynolog.org/protocol/ControlLeanSequenceCases.json',
   'https://xynolog.org/protocol/ControlMethods.json',
   'https://xynolog.org/protocol/ControlRequestCases.json',
   'https://xynolog.org/protocol/ControlRpcCodes.json',
   'https://xynolog.org/protocol/ControlSender.json',
+  'https://xynolog.org/protocol/ControlSequenceCases.json',
   'https://xynolog.org/protocol/ControlServiceGroups.json',
   'https://xynolog.org/protocol/DiscoveredKB.json',
   'https://xynolog.org/protocol/ErrorData.json',
@@ -21050,6 +21928,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/annotations/AnnotationsTextUnderCases.json',
   'https://xynolog.org/protocol/ArchivistAcceptCases.json':
     'specs/src/archivist/ArchivistAcceptCases.json',
+  'https://xynolog.org/protocol/ArchivistAskCases.json':
+    'specs/src/archivist/ArchivistAskCases.json',
   'https://xynolog.org/protocol/ArchivistConfig.json':
     'specs/src/archivist/ArchivistConfig.json',
   'https://xynolog.org/protocol/ArchivistConversationFileCases.json':
@@ -21068,6 +21948,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/archivist/ArchivistHealth.json',
   'https://xynolog.org/protocol/ArchivistLayout.json':
     'specs/src/archivist/ArchivistLayout.json',
+  'https://xynolog.org/protocol/ArchivistLeanAskCases.json':
+    'specs/src/archivist/ArchivistLeanAskCases.json',
   'https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json':
     'specs/src/archivist/ArchivistLeanEventRuleCases.json',
   'https://xynolog.org/protocol/ArchivistMessages.json':
@@ -22096,6 +22978,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/control/CodespaceRoot.json',
   'https://xynolog.org/protocol/ControlCli.json':
     'specs/src/control/ControlCli.json',
+  'https://xynolog.org/protocol/ControlLeanSequenceCases.json':
+    'specs/src/control/ControlLeanSequenceCases.json',
   'https://xynolog.org/protocol/ControlMethods.json':
     'specs/src/control/ControlMethods.json',
   'https://xynolog.org/protocol/ControlRequestCases.json':
@@ -22104,6 +22988,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/control/ControlRpcCodes.json',
   'https://xynolog.org/protocol/ControlSender.json':
     'specs/src/control/ControlSender.json',
+  'https://xynolog.org/protocol/ControlSequenceCases.json':
+    'specs/src/control/ControlSequenceCases.json',
   'https://xynolog.org/protocol/ControlServiceGroups.json':
     'specs/src/control/ControlServiceGroups.json',
   'https://xynolog.org/protocol/DiscoveredKB.json':

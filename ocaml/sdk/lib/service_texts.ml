@@ -564,7 +564,7 @@ let archivist_messages_refusals_turn_not_found ~turn_id =
 
 let archivist_messages_refusals_message_not_found () = "Resource not found"
 [@@ocaml.doc
-  "A turn whose message is a resource with no view. \
+  "A turn whose message is a resource with no view, or with no display. \
    protocol/specs/src/archivist/messages.json, /refusals/30/message."]
 
 let archivist_messages_refusals_id_taken ~kind ~id =

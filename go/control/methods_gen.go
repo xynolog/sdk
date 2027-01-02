@@ -50,7 +50,8 @@ var (
 
 	// AuthLogin: Sign in at the issuer a stack's knowledge base trusts, by the
 	// device grant, and keep the session in the launcher's store: xynolog login.
-	// Exclusive while it finds the stack; the wait for the person is not.
+	// Exclusive until it has sent the device code; the wait for the person is
+	// not.
 	AuthLogin = Method[api.AuthLoginParams, api.AuthLoginResult]{MethodRow: MethodRow{Name: "auth.login", Exclusive: true, Sends: []string{"notifications/progress", "notifications/userAction"}, ParamsSchema: "https://xynolog.org/protocol/AuthLoginParams.json", ResultSchema: "https://xynolog.org/protocol/AuthLoginResult.json"}}
 
 	// AuthLogout: End the launcher's session for a stack: xynolog logout.

@@ -167,7 +167,7 @@ public static class ServiceTexts
     /// <summary>A turn to come after, to answer or to show from that the conversation does not have: `{turnId}` is the turn. A conversation that has no turn yet has none to come after. protocol/specs/src/archivist/messages.json, /refusals/29/message.</summary>
     public static string ArchivistMessagesRefusalsTurnNotFound(string turnId) => global::System.String.Concat("Turn ", turnId, " is not in the conversation");
 
-    /// <summary>A turn whose message is a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/30/message.</summary>
+    /// <summary>A turn whose message is a resource with no view, or with no display. protocol/specs/src/archivist/messages.json, /refusals/30/message.</summary>
     public static string ArchivistMessagesRefusalsMessageNotFound() => "Resource not found";
 
     /// <summary>An id the conversation has for something else, or for what another principal sent: `{kind}` is `turn`, `run` or `call`, and `{id}` the id. For `conversation:return-tool` it is a call that has another result. For `conversation:call-tools` it is the first call, in the command's order, whose id its run has, where the command is not the very one recorded; or whose id the command has twice. protocol/specs/src/archivist/messages.json, /refusals/31/message.</summary>

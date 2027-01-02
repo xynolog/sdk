@@ -3,7 +3,7 @@
    protocol/specs/src/control/methods.json): which side sends each
    notification ([ControlSender]), and [ControlMethods], each notification
    with who sends it and its params' serializer, and each method with its
-   params' and its result's serializers, whether it runs alone and the
+   params' and its result's serializers, whether it is exclusive and the
    notifications it sends, each with the [$id] of every schema it is read
    against; every one by its name; and the [$id] of the schema a failed
    request's error data is read against. Each serializer is a type of

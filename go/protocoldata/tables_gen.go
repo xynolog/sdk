@@ -666,6 +666,63 @@ type ArchivistAcceptCases struct {
 	Cases   []ArchivistAcceptCasesCasesItem `json:"cases"`
 }
 
+// ArchivistAskCasesAsked is asked of ArchivistAskCases's model.
+type ArchivistAskCasesAsked struct {
+	Operation string          `json:"operation"`
+	UserId    string          `json:"userId"`
+	Payload   json.RawMessage `json:"payload"`
+}
+
+// ArchivistAskCasesRecordedItem is recorded_item of ArchivistAskCases's
+// model.
+type ArchivistAskCasesRecordedItem struct {
+	Type       string          `json:"type"`
+	UserId     string          `json:"userId"`
+	Instrument json.RawMessage `json:"instrument,omitempty"`
+	Payload    json.RawMessage `json:"payload"`
+}
+
+// ArchivistAskCasesRecorded is recorded of ArchivistAskCases's model.
+type ArchivistAskCasesRecorded struct {
+	Recorded []ArchivistAskCasesRecordedItem `json:"recorded"`
+}
+
+// ArchivistAskCasesRefused is refused of ArchivistAskCases's model.
+type ArchivistAskCasesRefused struct {
+	Refusal string            `json:"refusal"`
+	Filled  map[string]string `json:"filled"`
+}
+
+// ArchivistAskCasesComesTo is comes_to of ArchivistAskCases's model: one of
+// its members, the field of the one it is set.
+type ArchivistAskCasesComesTo struct {
+	Recorded *ArchivistAskCasesRecorded
+	Refused  *ArchivistAskCasesRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ArchivistAskCasesComesTo) UnmarshalJSON(raw []byte) error {
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"recorded"}, stated: []string{"recorded"}, into: &v.Recorded},
+		{kind: kindObject, required: []string{"refusal", "filled"}, stated: []string{"refusal", "filled"}, into: &v.Refused},
+	})
+}
+
+// ArchivistAskCasesCasesItem is cases_item of ArchivistAskCases's model.
+type ArchivistAskCasesCasesItem struct {
+	Why     string                   `json:"why"`
+	Events  []json.RawMessage        `json:"events"`
+	Asked   ArchivistAskCasesAsked   `json:"asked"`
+	ComesTo ArchivistAskCasesComesTo `json:"comesTo"`
+}
+
+// ArchivistAskCases is the table, as its schema's model states it.
+type ArchivistAskCases struct {
+	Comment   string                       `json:"$comment"`
+	Resources []json.RawMessage            `json:"resources"`
+	Cases     []ArchivistAskCasesCasesItem `json:"cases"`
+}
+
 // ArchivistConversationFileCasesMessagesItem is messages_item of
 // ArchivistConversationFileCases's model.
 type ArchivistConversationFileCasesMessagesItem struct {
@@ -816,6 +873,66 @@ type ArchivistExampleCasesCasesItem struct {
 type ArchivistExampleCases struct {
 	Comment string                           `json:"$comment"`
 	Cases   []ArchivistExampleCasesCasesItem `json:"cases"`
+}
+
+// ArchivistLeanAskCasesArchivistAskCasesAsked is archivist_ask_cases_asked of
+// ArchivistLeanAskCases's model.
+type ArchivistLeanAskCasesArchivistAskCasesAsked struct {
+	Operation string          `json:"operation"`
+	UserId    string          `json:"userId"`
+	Payload   json.RawMessage `json:"payload"`
+}
+
+// ArchivistLeanAskCasesArchivistAskCasesRecordedItem is
+// archivist_ask_cases_recorded_item of ArchivistLeanAskCases's model.
+type ArchivistLeanAskCasesArchivistAskCasesRecordedItem struct {
+	Type       string          `json:"type"`
+	UserId     string          `json:"userId"`
+	Instrument json.RawMessage `json:"instrument,omitempty"`
+	Payload    json.RawMessage `json:"payload"`
+}
+
+// ArchivistLeanAskCasesRecorded is recorded of ArchivistLeanAskCases's model.
+type ArchivistLeanAskCasesRecorded struct {
+	Recorded []ArchivistLeanAskCasesArchivistAskCasesRecordedItem `json:"recorded"`
+}
+
+// ArchivistLeanAskCasesRefused is refused of ArchivistLeanAskCases's model.
+type ArchivistLeanAskCasesRefused struct {
+	Refusal string            `json:"refusal"`
+	Filled  map[string]string `json:"filled"`
+}
+
+// ArchivistLeanAskCasesArchivistAskCasesComesTo is
+// archivist_ask_cases_comes_to of ArchivistLeanAskCases's model: one of its
+// members, the field of the one it is set.
+type ArchivistLeanAskCasesArchivistAskCasesComesTo struct {
+	Recorded *ArchivistLeanAskCasesRecorded
+	Refused  *ArchivistLeanAskCasesRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ArchivistLeanAskCasesArchivistAskCasesComesTo) UnmarshalJSON(raw []byte) error {
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"recorded"}, stated: []string{"recorded"}, into: &v.Recorded},
+		{kind: kindObject, required: []string{"refusal", "filled"}, stated: []string{"refusal", "filled"}, into: &v.Refused},
+	})
+}
+
+// ArchivistLeanAskCasesCasesItem is cases_item of ArchivistLeanAskCases's
+// model.
+type ArchivistLeanAskCasesCasesItem struct {
+	Why     string                                        `json:"why"`
+	Axioms  []string                                      `json:"axioms"`
+	Events  []json.RawMessage                             `json:"events"`
+	Asked   ArchivistLeanAskCasesArchivistAskCasesAsked   `json:"asked"`
+	ComesTo ArchivistLeanAskCasesArchivistAskCasesComesTo `json:"comesTo"`
+}
+
+// ArchivistLeanAskCases is the table, as its schema's model states it.
+type ArchivistLeanAskCases struct {
+	Comment string                           `json:"$comment"`
+	Cases   []ArchivistLeanAskCasesCasesItem `json:"cases"`
 }
 
 // ArchivistLeanEventRuleCasesView is view of ArchivistLeanEventRuleCases's
@@ -2610,14 +2727,173 @@ type ClientTiming struct {
 	Timing  []ClientTimingTimingItem `json:"timing"`
 }
 
+// ControlLeanSequenceCasesLine is line of ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesLine struct {
+	What string `json:"what"`
+	Line string `json:"line"`
+}
+
+// ControlLeanSequenceCasesClose is close of ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesClose struct {
+	What string `json:"what"`
+}
+
+// ControlLeanSequenceCasesTell is tell of ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesTell struct {
+	What      string `json:"what"`
+	Operation int    `json:"operation"`
+}
+
+// ControlLeanSequenceCasesGiveUpTurn is give_up_turn of
+// ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesGiveUpTurn struct {
+	What      string `json:"what"`
+	Operation int    `json:"operation"`
+}
+
+// ControlLeanSequenceCasesFinish is finish of ControlLeanSequenceCases's
+// model.
+type ControlLeanSequenceCasesFinish struct {
+	What      string `json:"what"`
+	Operation int    `json:"operation"`
+}
+
+// ControlLeanSequenceCasesControlSequenceCasesDoes is
+// control_sequence_cases_does of ControlLeanSequenceCases's model: one of its
+// members, the field of the one it is set.
+type ControlLeanSequenceCasesControlSequenceCasesDoes struct {
+	Line       *ControlLeanSequenceCasesLine
+	Close      *ControlLeanSequenceCasesClose
+	Tell       *ControlLeanSequenceCasesTell
+	GiveUpTurn *ControlLeanSequenceCasesGiveUpTurn
+	Finish     *ControlLeanSequenceCasesFinish
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ControlLeanSequenceCasesControlSequenceCasesDoes) UnmarshalJSON(raw []byte) error {
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"what", "line"}, stated: []string{"what", "line"}, fixed: map[string]string{"what": "\"line\""}, into: &v.Line},
+		{kind: kindObject, required: []string{"what"}, stated: []string{"what"}, fixed: map[string]string{"what": "\"close\""}, into: &v.Close},
+		{kind: kindObject, required: []string{"what", "operation"}, stated: []string{"what", "operation"}, fixed: map[string]string{"what": "\"tell\""}, into: &v.Tell},
+		{kind: kindObject, required: []string{"what", "operation"}, stated: []string{"what", "operation"}, fixed: map[string]string{"what": "\"give-up-turn\""}, into: &v.GiveUpTurn},
+		{kind: kindObject, required: []string{"what", "operation"}, stated: []string{"what", "operation"}, fixed: map[string]string{"what": "\"finish\""}, into: &v.Finish},
+	})
+}
+
+// ControlLeanSequenceCasesBegins is begins of ControlLeanSequenceCases's
+// model.
+type ControlLeanSequenceCasesBegins struct {
+	What      string `json:"what"`
+	Operation int    `json:"operation"`
+}
+
+// ControlLeanSequenceCasesTold is told of ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesTold struct {
+	What string          `json:"what"`
+	Id   json.RawMessage `json:"id"`
+}
+
+// ControlLeanSequenceCasesControlRequestCasesAnswer is
+// control_request_cases_answer of ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesControlRequestCasesAnswer struct {
+	Id     json.RawMessage `json:"id"`
+	Result bool            `json:"result"`
+}
+
+// ControlLeanSequenceCasesResult is result of ControlLeanSequenceCases's
+// model.
+type ControlLeanSequenceCasesResult struct {
+	What   string                                            `json:"what"`
+	Answer ControlLeanSequenceCasesControlRequestCasesAnswer `json:"answer"`
+}
+
+// ControlLeanSequenceCasesControlRequestCasesData is
+// control_request_cases_data of ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesControlRequestCasesData struct {
+	Code        string    `json:"code"`
+	Retryable   bool      `json:"retryable"`
+	Fields      *[]string `json:"fields,omitempty"`
+	Supported   *[]string `json:"supported,omitempty"`
+	MayStillRun *bool     `json:"mayStillRun,omitempty"`
+}
+
+// ControlLeanSequenceCasesControlRequestCasesError is
+// control_request_cases_error of ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesControlRequestCasesError struct {
+	Code int                                              `json:"code"`
+	Data *ControlLeanSequenceCasesControlRequestCasesData `json:"data,omitempty"`
+}
+
+// ControlLeanSequenceCasesControlRequestCasesItemAnswer is
+// control_request_cases_item_answer of ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesControlRequestCasesItemAnswer struct {
+	Id    json.RawMessage                                  `json:"id"`
+	Error ControlLeanSequenceCasesControlRequestCasesError `json:"error"`
+}
+
+// ControlLeanSequenceCasesError is error of ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesError struct {
+	What   string                                                `json:"what"`
+	Answer ControlLeanSequenceCasesControlRequestCasesItemAnswer `json:"answer"`
+}
+
+// ControlLeanSequenceCasesExits is exits of ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesExits struct {
+	What string `json:"what"`
+}
+
+// ControlLeanSequenceCasesControlSequenceCasesSeenItem is
+// control_sequence_cases_seen_item of ControlLeanSequenceCases's model: one
+// of its members, the field of the one it is set.
+type ControlLeanSequenceCasesControlSequenceCasesSeenItem struct {
+	Begins *ControlLeanSequenceCasesBegins
+	Told   *ControlLeanSequenceCasesTold
+	Result *ControlLeanSequenceCasesResult
+	Error  *ControlLeanSequenceCasesError
+	Exits  *ControlLeanSequenceCasesExits
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ControlLeanSequenceCasesControlSequenceCasesSeenItem) UnmarshalJSON(raw []byte) error {
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"what", "operation"}, stated: []string{"what", "operation"}, fixed: map[string]string{"what": "\"begins\""}, into: &v.Begins},
+		{kind: kindObject, required: []string{"what", "id"}, stated: []string{"what", "id"}, fixed: map[string]string{"what": "\"told\""}, into: &v.Told},
+		{kind: kindObject, required: []string{"what", "answer"}, stated: []string{"what", "answer"}, fixed: map[string]string{"what": "\"result\""}, into: &v.Result},
+		{kind: kindObject, required: []string{"what", "answer"}, stated: []string{"what", "answer"}, fixed: map[string]string{"what": "\"error\""}, into: &v.Error},
+		{kind: kindObject, required: []string{"what"}, stated: []string{"what"}, fixed: map[string]string{"what": "\"exits\""}, into: &v.Exits},
+	})
+}
+
+// ControlLeanSequenceCasesControlSequenceCasesStepsItem is
+// control_sequence_cases_steps_item of ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesControlSequenceCasesStepsItem struct {
+	Does ControlLeanSequenceCasesControlSequenceCasesDoes       `json:"does"`
+	Seen []ControlLeanSequenceCasesControlSequenceCasesSeenItem `json:"seen"`
+}
+
+// ControlLeanSequenceCasesCasesItem is cases_item of
+// ControlLeanSequenceCases's model.
+type ControlLeanSequenceCasesCasesItem struct {
+	Why    string                                                  `json:"why"`
+	Axioms []string                                                `json:"axioms"`
+	Steps  []ControlLeanSequenceCasesControlSequenceCasesStepsItem `json:"steps"`
+}
+
+// ControlLeanSequenceCases is the table, as its schema's model states it.
+type ControlLeanSequenceCases struct {
+	Comment string                              `json:"$comment"`
+	Cases   []ControlLeanSequenceCasesCasesItem `json:"cases"`
+}
+
 // ControlMethodsMethodsItem is methods_item of ControlMethods's model.
 type ControlMethodsMethodsItem struct {
-	Name      string   `json:"name"`
-	Params    string   `json:"params"`
-	Result    string   `json:"result"`
-	Exclusive bool     `json:"exclusive"`
-	Sends     []string `json:"sends"`
-	Docs      string   `json:"docs"`
+	Name        string   `json:"name"`
+	Params      string   `json:"params"`
+	Result      string   `json:"result"`
+	Exclusive   bool     `json:"exclusive"`
+	GivesUpTurn bool     `json:"givesUpTurn"`
+	Sends       []string `json:"sends"`
+	Docs        string   `json:"docs"`
 }
 
 // ControlMethodsControlSender is control_sender of ControlMethods's model.
@@ -2664,10 +2940,11 @@ type ControlRequestCasesResult struct {
 
 // ControlRequestCasesData is data of ControlRequestCases's model.
 type ControlRequestCasesData struct {
-	Code      string    `json:"code"`
-	Retryable bool      `json:"retryable"`
-	Fields    *[]string `json:"fields,omitempty"`
-	Supported *[]string `json:"supported,omitempty"`
+	Code        string    `json:"code"`
+	Retryable   bool      `json:"retryable"`
+	Fields      *[]string `json:"fields,omitempty"`
+	Supported   *[]string `json:"supported,omitempty"`
+	MayStillRun *bool     `json:"mayStillRun,omitempty"`
 }
 
 // ControlRequestCasesErrorError is error_error of ControlRequestCases's
@@ -2709,6 +2986,158 @@ type ControlRequestCasesCasesItem struct {
 type ControlRequestCases struct {
 	Comment string                         `json:"$comment"`
 	Cases   []ControlRequestCasesCasesItem `json:"cases"`
+}
+
+// ControlSequenceCasesLine is line of ControlSequenceCases's model.
+type ControlSequenceCasesLine struct {
+	What string `json:"what"`
+	Line string `json:"line"`
+}
+
+// ControlSequenceCasesClose is close of ControlSequenceCases's model.
+type ControlSequenceCasesClose struct {
+	What string `json:"what"`
+}
+
+// ControlSequenceCasesTell is tell of ControlSequenceCases's model.
+type ControlSequenceCasesTell struct {
+	What      string `json:"what"`
+	Operation int    `json:"operation"`
+}
+
+// ControlSequenceCasesGiveUpTurn is give_up_turn of ControlSequenceCases's
+// model.
+type ControlSequenceCasesGiveUpTurn struct {
+	What      string `json:"what"`
+	Operation int    `json:"operation"`
+}
+
+// ControlSequenceCasesFinish is finish of ControlSequenceCases's model.
+type ControlSequenceCasesFinish struct {
+	What      string `json:"what"`
+	Operation int    `json:"operation"`
+}
+
+// ControlSequenceCasesDoes is does of ControlSequenceCases's model: one of
+// its members, the field of the one it is set.
+type ControlSequenceCasesDoes struct {
+	Line       *ControlSequenceCasesLine
+	Close      *ControlSequenceCasesClose
+	Tell       *ControlSequenceCasesTell
+	GiveUpTurn *ControlSequenceCasesGiveUpTurn
+	Finish     *ControlSequenceCasesFinish
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ControlSequenceCasesDoes) UnmarshalJSON(raw []byte) error {
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"what", "line"}, stated: []string{"what", "line"}, fixed: map[string]string{"what": "\"line\""}, into: &v.Line},
+		{kind: kindObject, required: []string{"what"}, stated: []string{"what"}, fixed: map[string]string{"what": "\"close\""}, into: &v.Close},
+		{kind: kindObject, required: []string{"what", "operation"}, stated: []string{"what", "operation"}, fixed: map[string]string{"what": "\"tell\""}, into: &v.Tell},
+		{kind: kindObject, required: []string{"what", "operation"}, stated: []string{"what", "operation"}, fixed: map[string]string{"what": "\"give-up-turn\""}, into: &v.GiveUpTurn},
+		{kind: kindObject, required: []string{"what", "operation"}, stated: []string{"what", "operation"}, fixed: map[string]string{"what": "\"finish\""}, into: &v.Finish},
+	})
+}
+
+// ControlSequenceCasesBegins is begins of ControlSequenceCases's model.
+type ControlSequenceCasesBegins struct {
+	What      string `json:"what"`
+	Operation int    `json:"operation"`
+}
+
+// ControlSequenceCasesTold is told of ControlSequenceCases's model.
+type ControlSequenceCasesTold struct {
+	What string          `json:"what"`
+	Id   json.RawMessage `json:"id"`
+}
+
+// ControlSequenceCasesControlRequestCasesAnswer is
+// control_request_cases_answer of ControlSequenceCases's model.
+type ControlSequenceCasesControlRequestCasesAnswer struct {
+	Id     json.RawMessage `json:"id"`
+	Result bool            `json:"result"`
+}
+
+// ControlSequenceCasesResult is result of ControlSequenceCases's model.
+type ControlSequenceCasesResult struct {
+	What   string                                        `json:"what"`
+	Answer ControlSequenceCasesControlRequestCasesAnswer `json:"answer"`
+}
+
+// ControlSequenceCasesControlRequestCasesData is control_request_cases_data
+// of ControlSequenceCases's model.
+type ControlSequenceCasesControlRequestCasesData struct {
+	Code        string    `json:"code"`
+	Retryable   bool      `json:"retryable"`
+	Fields      *[]string `json:"fields,omitempty"`
+	Supported   *[]string `json:"supported,omitempty"`
+	MayStillRun *bool     `json:"mayStillRun,omitempty"`
+}
+
+// ControlSequenceCasesControlRequestCasesError is control_request_cases_error
+// of ControlSequenceCases's model.
+type ControlSequenceCasesControlRequestCasesError struct {
+	Code int                                          `json:"code"`
+	Data *ControlSequenceCasesControlRequestCasesData `json:"data,omitempty"`
+}
+
+// ControlSequenceCasesControlRequestCasesItemAnswer is
+// control_request_cases_item_answer of ControlSequenceCases's model.
+type ControlSequenceCasesControlRequestCasesItemAnswer struct {
+	Id    json.RawMessage                              `json:"id"`
+	Error ControlSequenceCasesControlRequestCasesError `json:"error"`
+}
+
+// ControlSequenceCasesError is error of ControlSequenceCases's model.
+type ControlSequenceCasesError struct {
+	What   string                                            `json:"what"`
+	Answer ControlSequenceCasesControlRequestCasesItemAnswer `json:"answer"`
+}
+
+// ControlSequenceCasesExits is exits of ControlSequenceCases's model.
+type ControlSequenceCasesExits struct {
+	What string `json:"what"`
+}
+
+// ControlSequenceCasesSeenItem is seen_item of ControlSequenceCases's model:
+// one of its members, the field of the one it is set.
+type ControlSequenceCasesSeenItem struct {
+	Begins *ControlSequenceCasesBegins
+	Told   *ControlSequenceCasesTold
+	Result *ControlSequenceCasesResult
+	Error  *ControlSequenceCasesError
+	Exits  *ControlSequenceCasesExits
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ControlSequenceCasesSeenItem) UnmarshalJSON(raw []byte) error {
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"what", "operation"}, stated: []string{"what", "operation"}, fixed: map[string]string{"what": "\"begins\""}, into: &v.Begins},
+		{kind: kindObject, required: []string{"what", "id"}, stated: []string{"what", "id"}, fixed: map[string]string{"what": "\"told\""}, into: &v.Told},
+		{kind: kindObject, required: []string{"what", "answer"}, stated: []string{"what", "answer"}, fixed: map[string]string{"what": "\"result\""}, into: &v.Result},
+		{kind: kindObject, required: []string{"what", "answer"}, stated: []string{"what", "answer"}, fixed: map[string]string{"what": "\"error\""}, into: &v.Error},
+		{kind: kindObject, required: []string{"what"}, stated: []string{"what"}, fixed: map[string]string{"what": "\"exits\""}, into: &v.Exits},
+	})
+}
+
+// ControlSequenceCasesStepsItem is steps_item of ControlSequenceCases's
+// model.
+type ControlSequenceCasesStepsItem struct {
+	Does ControlSequenceCasesDoes       `json:"does"`
+	Seen []ControlSequenceCasesSeenItem `json:"seen"`
+}
+
+// ControlSequenceCasesCasesItem is cases_item of ControlSequenceCases's
+// model.
+type ControlSequenceCasesCasesItem struct {
+	Why   string                          `json:"why"`
+	Steps []ControlSequenceCasesStepsItem `json:"steps"`
+}
+
+// ControlSequenceCases is the table, as its schema's model states it.
+type ControlSequenceCases struct {
+	Comment string                          `json:"$comment"`
+	Cases   []ControlSequenceCasesCasesItem `json:"cases"`
 }
 
 // FollowerFollowCasesRefusesItem is refuses_item of FollowerFollowCases's

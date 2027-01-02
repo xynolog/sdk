@@ -593,7 +593,7 @@ pub fn archivist_messages_refusals_turn_not_found(turn_id: &str) -> String {
     ["Turn ", turn_id, " is not in the conversation"].concat()
 }
 
-/// A turn whose message is a resource with no view.
+/// A turn whose message is a resource with no view, or with no display.
 ///
 /// protocol/specs/src/archivist/messages.json, /refusals/30/message.
 pub fn archivist_messages_refusals_message_not_found() -> String {

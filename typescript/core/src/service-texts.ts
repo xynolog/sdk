@@ -727,7 +727,7 @@ export function archivistMessagesRefusalsTurnNotFound(placeholders: {
 }
 
 /**
- * A turn whose message is a resource with no view.
+ * A turn whose message is a resource with no view, or with no display.
  *
  * protocol/specs/src/archivist/messages.json, /refusals/30/message.
  */

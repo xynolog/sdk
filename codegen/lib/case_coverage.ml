@@ -215,6 +215,13 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "The Archivist chooses the representation a read's `Accept` is \
              answered with; no SDK weighs one." );
+    ( "archivist/ask-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "The Archivist's own: it records or refuses what a command asks; \
+             no SDK answers one." );
     ( "archivist/conversation-file-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -236,6 +243,13 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "The Archivist's own: no SDK writes or reads a knowledge base's \
              folder." );
+    ( "archivist/lean-ask-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "The Archivist's own: it records or refuses what a command asks; \
+             no SDK answers one." );
     ( "archivist/lean-event-rule-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -339,6 +353,13 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Ocaml -> Run_by [ "ocaml/sdk/test/shape_cases.ml" ]
       | Swift -> Run_by [ "swift/sdk/Tests/XynologTests/ShapeCasesTests.swift" ]
     );
+    ( "control/lean-sequence-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "The launcher runs the operations of control requests, a turn at a \
+             time; no SDK speaks xynolog control." );
     ( "control/request-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -346,6 +367,13 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "The launcher answers control requests, and Desktop sends them; no \
              SDK speaks xynolog control." );
+    ( "control/sequence-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "The launcher runs the operations of control requests, a turn at a \
+             time; no SDK speaks xynolog control." );
     ( "follower/follow-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml

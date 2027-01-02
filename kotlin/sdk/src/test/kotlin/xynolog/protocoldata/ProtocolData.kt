@@ -55,6 +55,10 @@ public object ProtocolData {
     @JvmStatic
     public fun archivistAcceptCases(root: Path): ArchivistAcceptCasesTable = readTable(root, "specs/src/archivist/accept-cases.json", ArchivistAcceptCasesTable.serializer())
 
+    /** specs/src/archivist/ask-cases.json of the tree laid at `root`, read as `ArchivistAskCasesTable`. */
+    @JvmStatic
+    public fun archivistAskCases(root: Path): ArchivistAskCasesTable = readTable(root, "specs/src/archivist/ask-cases.json", ArchivistAskCasesTable.serializer())
+
     /** specs/src/archivist/conversation-file-cases.json of the tree laid at `root`, read as `ArchivistConversationFileCasesTable`. */
     @JvmStatic
     public fun archivistConversationFileCases(root: Path): ArchivistConversationFileCasesTable = readTable(root, "specs/src/archivist/conversation-file-cases.json", ArchivistConversationFileCasesTable.serializer())
@@ -78,6 +82,10 @@ public object ProtocolData {
     /** specs/src/archivist/layout.json of the tree laid at `root`, read as `ArchivistLayout`. */
     @JvmStatic
     public fun archivistLayout(root: Path): xynolog.types.ArchivistLayout = readTable(root, "specs/src/archivist/layout.json", xynolog.types.ArchivistLayout.serializer())
+
+    /** specs/src/archivist/lean-ask-cases.json of the tree laid at `root`, read as `ArchivistLeanAskCasesTable`. */
+    @JvmStatic
+    public fun archivistLeanAskCases(root: Path): ArchivistLeanAskCasesTable = readTable(root, "specs/src/archivist/lean-ask-cases.json", ArchivistLeanAskCasesTable.serializer())
 
     /** specs/src/archivist/lean-event-rule-cases.json of the tree laid at `root`, read as `ArchivistLeanEventRuleCasesTable`. */
     @JvmStatic
@@ -159,6 +167,10 @@ public object ProtocolData {
     @JvmStatic
     public fun controlCli(root: Path): xynolog.types.ControlCli = readTable(root, "specs/src/control/cli.json", xynolog.types.ControlCli.serializer())
 
+    /** specs/src/control/lean-sequence-cases.json of the tree laid at `root`, read as `ControlLeanSequenceCasesTable`. */
+    @JvmStatic
+    public fun controlLeanSequenceCases(root: Path): ControlLeanSequenceCasesTable = readTable(root, "specs/src/control/lean-sequence-cases.json", ControlLeanSequenceCasesTable.serializer())
+
     /** specs/src/control/methods.json of the tree laid at `root`, read as `ControlMethodsTable`. */
     @JvmStatic
     public fun controlMethods(root: Path): ControlMethodsTable = readTable(root, "specs/src/control/methods.json", ControlMethodsTable.serializer())
@@ -170,6 +182,10 @@ public object ProtocolData {
     /** specs/src/control/rpc-codes.json of the tree laid at `root`, read as `ControlRpcCodes`. */
     @JvmStatic
     public fun controlRpcCodes(root: Path): xynolog.types.ControlRpcCodes = readTable(root, "specs/src/control/rpc-codes.json", xynolog.types.ControlRpcCodes.serializer())
+
+    /** specs/src/control/sequence-cases.json of the tree laid at `root`, read as `ControlSequenceCasesTable`. */
+    @JvmStatic
+    public fun controlSequenceCases(root: Path): ControlSequenceCasesTable = readTable(root, "specs/src/control/sequence-cases.json", ControlSequenceCasesTable.serializer())
 
     /** specs/src/control/service-groups.json of the tree laid at `root`, read as `ControlServiceGroups`. */
     @JvmStatic
@@ -583,12 +599,14 @@ public object ProtocolData {
             Table("annotationsSvgSizeCases", "specs/src/annotations/svg-size-cases.json", AnnotationsSvgSizeCasesTable.serializer()),
             Table("annotationsTextUnderCases", "specs/src/annotations/text-under-cases.json", AnnotationsTextUnderCasesTable.serializer()),
             Table("archivistAcceptCases", "specs/src/archivist/accept-cases.json", ArchivistAcceptCasesTable.serializer()),
+            Table("archivistAskCases", "specs/src/archivist/ask-cases.json", ArchivistAskCasesTable.serializer()),
             Table("archivistConversationFileCases", "specs/src/archivist/conversation-file-cases.json", ArchivistConversationFileCasesTable.serializer()),
             Table("archivistDefaultEntityTypes", "specs/src/archivist/default-entity-types.json", xynolog.types.ArchivistDefaultEntityTypes.serializer()),
             Table("archivistDerived", "specs/src/archivist/derived.json", xynolog.types.ArchivistDerived.serializer()),
             Table("archivistEventRuleCases", "specs/src/archivist/event-rule-cases.json", ArchivistEventRuleCasesTable.serializer()),
             Table("archivistExampleCases", "specs/src/archivist/example-cases.json", ArchivistExampleCasesTable.serializer()),
             Table("archivistLayout", "specs/src/archivist/layout.json", xynolog.types.ArchivistLayout.serializer()),
+            Table("archivistLeanAskCases", "specs/src/archivist/lean-ask-cases.json", ArchivistLeanAskCasesTable.serializer()),
             Table("archivistLeanEventRuleCases", "specs/src/archivist/lean-event-rule-cases.json", ArchivistLeanEventRuleCasesTable.serializer()),
             Table("archivistMessages", "specs/src/archivist/messages.json", xynolog.types.ArchivistMessages.serializer()),
             Table("archivistShardCases", "specs/src/archivist/shard-cases.json", ArchivistShardCasesTable.serializer()),
@@ -609,9 +627,11 @@ public object ProtocolData {
             Table("clientTesting", "specs/src/client/testing.json", xynolog.types.ClientTesting.serializer()),
             Table("clientTiming", "specs/src/client/timing.json", ClientTimingTable.serializer()),
             Table("controlCli", "specs/src/control/cli.json", xynolog.types.ControlCli.serializer()),
+            Table("controlLeanSequenceCases", "specs/src/control/lean-sequence-cases.json", ControlLeanSequenceCasesTable.serializer()),
             Table("controlMethods", "specs/src/control/methods.json", ControlMethodsTable.serializer()),
             Table("controlRequestCases", "specs/src/control/request-cases.json", ControlRequestCasesTable.serializer()),
             Table("controlRpcCodes", "specs/src/control/rpc-codes.json", xynolog.types.ControlRpcCodes.serializer()),
+            Table("controlSequenceCases", "specs/src/control/sequence-cases.json", ControlSequenceCasesTable.serializer()),
             Table("controlServiceGroups", "specs/src/control/service-groups.json", xynolog.types.ControlServiceGroups.serializer()),
             Table("dispatcherMessages", "specs/src/dispatcher/messages.json", xynolog.types.DispatcherMessages.serializer()),
             Table("embeddingRequests", "specs/src/embedding/requests.json", xynolog.types.EmbeddingRequests.serializer()),
@@ -733,6 +753,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
             "https://xynolog.org/protocol/AnnotationsTextUnderCases.json",
             "https://xynolog.org/protocol/ArchivistAcceptCases.json",
+            "https://xynolog.org/protocol/ArchivistAskCases.json",
             "https://xynolog.org/protocol/ArchivistConfig.json",
             "https://xynolog.org/protocol/ArchivistConversationFileCases.json",
             "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
@@ -742,6 +763,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/ArchivistExampleCases.json",
             "https://xynolog.org/protocol/ArchivistHealth.json",
             "https://xynolog.org/protocol/ArchivistLayout.json",
+            "https://xynolog.org/protocol/ArchivistLeanAskCases.json",
             "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json",
             "https://xynolog.org/protocol/ArchivistMessages.json",
             "https://xynolog.org/protocol/ArchivistShardCases.json",
@@ -1256,10 +1278,12 @@ public object ProtocolData {
             "https://xynolog.org/protocol/Cancelled.json",
             "https://xynolog.org/protocol/CodespaceRoot.json",
             "https://xynolog.org/protocol/ControlCli.json",
+            "https://xynolog.org/protocol/ControlLeanSequenceCases.json",
             "https://xynolog.org/protocol/ControlMethods.json",
             "https://xynolog.org/protocol/ControlRequestCases.json",
             "https://xynolog.org/protocol/ControlRpcCodes.json",
             "https://xynolog.org/protocol/ControlSender.json",
+            "https://xynolog.org/protocol/ControlSequenceCases.json",
             "https://xynolog.org/protocol/ControlServiceGroups.json",
             "https://xynolog.org/protocol/DiscoveredKB.json",
             "https://xynolog.org/protocol/ErrorData.json",
@@ -1520,6 +1544,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json" to "specs/src/annotations/AnnotationsSvgSizeCases.json",
             "https://xynolog.org/protocol/AnnotationsTextUnderCases.json" to "specs/src/annotations/AnnotationsTextUnderCases.json",
             "https://xynolog.org/protocol/ArchivistAcceptCases.json" to "specs/src/archivist/ArchivistAcceptCases.json",
+            "https://xynolog.org/protocol/ArchivistAskCases.json" to "specs/src/archivist/ArchivistAskCases.json",
             "https://xynolog.org/protocol/ArchivistConfig.json" to "specs/src/archivist/ArchivistConfig.json",
             "https://xynolog.org/protocol/ArchivistConversationFileCases.json" to "specs/src/archivist/ArchivistConversationFileCases.json",
             "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json" to "specs/src/archivist/ArchivistDefaultEntityTypes.json",
@@ -1529,6 +1554,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/ArchivistExampleCases.json" to "specs/src/archivist/ArchivistExampleCases.json",
             "https://xynolog.org/protocol/ArchivistHealth.json" to "specs/src/archivist/ArchivistHealth.json",
             "https://xynolog.org/protocol/ArchivistLayout.json" to "specs/src/archivist/ArchivistLayout.json",
+            "https://xynolog.org/protocol/ArchivistLeanAskCases.json" to "specs/src/archivist/ArchivistLeanAskCases.json",
             "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json" to "specs/src/archivist/ArchivistLeanEventRuleCases.json",
             "https://xynolog.org/protocol/ArchivistMessages.json" to "specs/src/archivist/ArchivistMessages.json",
             "https://xynolog.org/protocol/ArchivistShardCases.json" to "specs/src/archivist/ArchivistShardCases.json",
@@ -2043,10 +2069,12 @@ public object ProtocolData {
             "https://xynolog.org/protocol/Cancelled.json" to "specs/src/control/Cancelled.json",
             "https://xynolog.org/protocol/CodespaceRoot.json" to "specs/src/control/CodespaceRoot.json",
             "https://xynolog.org/protocol/ControlCli.json" to "specs/src/control/ControlCli.json",
+            "https://xynolog.org/protocol/ControlLeanSequenceCases.json" to "specs/src/control/ControlLeanSequenceCases.json",
             "https://xynolog.org/protocol/ControlMethods.json" to "specs/src/control/ControlMethods.json",
             "https://xynolog.org/protocol/ControlRequestCases.json" to "specs/src/control/ControlRequestCases.json",
             "https://xynolog.org/protocol/ControlRpcCodes.json" to "specs/src/control/ControlRpcCodes.json",
             "https://xynolog.org/protocol/ControlSender.json" to "specs/src/control/ControlSender.json",
+            "https://xynolog.org/protocol/ControlSequenceCases.json" to "specs/src/control/ControlSequenceCases.json",
             "https://xynolog.org/protocol/ControlServiceGroups.json" to "specs/src/control/ControlServiceGroups.json",
             "https://xynolog.org/protocol/DiscoveredKB.json" to "specs/src/control/DiscoveredKB.json",
             "https://xynolog.org/protocol/ErrorData.json" to "specs/src/control/ErrorData.json",

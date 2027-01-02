@@ -5,7 +5,7 @@ namespace Xynolog.Control;
 /// <typeparamref name="TResult"/>. Each is a property of <see cref="ControlMethods"/>.
 /// </summary>
 /// <param name="Name">The method as a request names it.</param>
-/// <param name="Exclusive">Whether a request of it waits for every other exclusive request to end, and holds the others off until it does.</param>
+/// <param name="Exclusive">Whether a request of it waits for its turn, and holds every other exclusive request off while it has it.</param>
 /// <param name="Sends">Every notification a request of it may send.</param>
 /// <param name="ParamsSchema">The <c>$id</c> of the schema a request's params are read against: a key of <see cref="SchemaTexts.ControlSchemas"/>.</param>
 /// <param name="ResultSchema">The <c>$id</c> of the schema its result is read against.</param>

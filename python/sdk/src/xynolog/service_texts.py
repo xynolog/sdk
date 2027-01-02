@@ -942,8 +942,8 @@ def archivist_messages_refusals_turn_not_found(*, turn_id: str) -> str:
 
 
 def archivist_messages_refusals_message_not_found() -> str:
-    """A turn whose message is a resource with no view. protocol/specs/src/archivist/messages.json,
-    /refusals/30/message.
+    """A turn whose message is a resource with no view, or with no display.
+    protocol/specs/src/archivist/messages.json, /refusals/30/message.
     """
     return "Resource not found"
 

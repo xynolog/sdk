@@ -36,6 +36,10 @@ the coming release's, and gathers its changes as they land.
   `stewardWordsFacts`, the words that need code of their own, where it had
   `stewardWordsPredicates`. A part of a rule is a `StewardRulePart`, whose word
   is any there is.
+- The launcher's control API is described as it is now (protocol#356), and no
+  type changed. Of an `ErrorData`, `errorDataMayStillRun` is there for every
+  `control.cancelled`, not for a cancelled `stack.start` alone, and tells
+  whether the operation had begun.
 
 ## 0.8.5
 
