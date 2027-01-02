@@ -545,7 +545,7 @@ jobs:
         run: python3 scripts/codecov.py upload "$LANGUAGE" >> "$GITHUB_OUTPUT"
 
       - name: Upload the language's coverage to Codecov
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         with:
           use_oidc: true
           files: ${{ steps.coverage.outputs.files }}
